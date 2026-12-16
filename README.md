@@ -46,5 +46,5 @@ Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Domyślnie trzyman
 - `vendor/` – chess.js oraz Stockfish 19 Lite (WASM, licencja GPL-3.0 – patrz `STOCKFISH-LICENSE-GPL3.txt`)
 
 ## Uwagi
-- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline.
+- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach do wyboru są trzy zestawy (Drewno, Marimba, Kryształ) i przyciski odsłuchu.
 - Eksplorator Lichess wymaga darmowego tokenu (lichess.org/account/oauth/token, bez uprawnień) wpisanego w Ustawieniach.

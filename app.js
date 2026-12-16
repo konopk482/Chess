@@ -254,89 +254,199 @@ const OPP_MOVE_COOLDOWN_MS=2000;
 async function waitOppCooldown(start){const rem=OPP_MOVE_COOLDOWN_MS-(Date.now()-start);if(rem>0)await new Promise(r=>setTimeout(r,rem))}
 
 /* =====================================================================
-   Dźwięki szachowe (SFX): w pełni syntezowane w Web Audio API (własne, bez plików zewnętrznych).
-   Działają offline i nie zależą od żadnej biblioteki zewnętrznej.
-   Barwa: drewniany stukot (ruch/bicie), dzwonek (szach), fanfara (promocja), gong (koniec),
-   podwójny stuk (roszada), niski zgrzyt (nieprawidłowy ruch).
+   Dźwięki szachowe (SFX): synteza modalna w Web Audio API (własne, bez plików, offline).
+   Trzy zestawy do wyboru: „Drewno” (naturalne uderzenia), „Marimba” (ciepłe perkusyjne nuty),
+   „Kryształ” (miękkie dzwonki). Każde zagranie ma lekką losowość wysokości i głośności,
+   wspólny limiter i cichy pogłos, dzięki czemu nie brzmi mechanicznie.
    ===================================================================== */
 const SFX=(()=>{
  const TYPES=['move','capture','check','castle','promote','end','illegal'];
- const buffers={},status={};let actx=null;
- TYPES.forEach(k=>status[k]='ready');
+ const PACKS={wood:'Drewno',marimba:'Marimba',crystal:'Kryształ'};
+ const PACK_KEY='tp_sfx_pack';
+ let pack='wood';
+ try{const v=localStorage.getItem(PACK_KEY);if(v&&PACKS[v])pack=v}catch(e){}
+ let actx=null,graph=null;
+ const noiseBufs=new Map();
+ const rnd=span=>1+(Math.random()*2-1)*span;
  function getCtx(){
   try{
    if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;actx=new AC()}
    return actx;
   }catch(e){return null}
  }
- /* Odblokowanie AudioContext przy pierwszej interakcji użytkownika (wymagane na iOS) */
  function unlock(){const ctx=getCtx();if(ctx&&ctx.state==='suspended'){try{ctx.resume().catch(()=>{})}catch(e){}}}
  try{
   addEventListener('pointerdown',unlock,{capture:true});
   addEventListener('keydown',unlock,{capture:true});
  }catch(e){}
- /* Pojedynczy ton z obwiednią: częstotliwość schodzi w dół (drewno) lub pozostaje stała (dzwonek) */
- function tone(ctx,t0,{f=230,f1=null,dur=.06,gain=.2,type='triangle',attack=.004}){
+ function getNoise(ctx){
+  let buf=noiseBufs.get(ctx.sampleRate);
+  if(!buf){buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.4),ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseBufs.set(ctx.sampleRate,buf)}
+  return buf;
+ }
+ /* Krótki pogłos „pokoju” generowany w locie (bez plików) */
+ function makeIR(ctx){
+  const dur=.38,len=Math.max(1,Math.floor(ctx.sampleRate*dur)),buf=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,3.4)*.6}}
+  return buf;
+ }
+ /* Wspólny tor: suma sucha + wysyłka do pogłosu + miękki limiter */
+ function makeGraph(ctx){
+  const master=ctx.createDynamicsCompressor();
+  try{master.threshold.value=-10;master.knee.value=12;master.ratio.value=5;master.attack.value=.002;master.release.value=.18}catch(e){}
+  master.connect(ctx.destination);
+  const dry=ctx.createGain();dry.gain.value=.9;dry.connect(master);
+  let conv=null;
+  try{if(ctx.createConvolver){conv=ctx.createConvolver();conv.buffer=makeIR(ctx);conv.connect(master)}}catch(e){conv=null}
+  return{dry,conv};
+ }
+ function ensureGraph(ctx){
+  if(!graph||graph.ctx!==ctx){graph=makeGraph(ctx);graph.ctx=ctx}
+  return graph;
+ }
+ /* Ton z obwiednią (miękki atak, wygaszanie wykładnicze); może trafiać też do pogłosu */
+ function tone(ctx,dest,rev,t0,o){
   try{
-   const o=ctx.createOscillator(),g=ctx.createGain();
-   o.type=type;o.frequency.setValueAtTime(f,t0);
-   if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);
-   g.gain.setValueAtTime(0.0001,t0);
-   g.gain.exponentialRampToValueAtTime(gain,t0+attack);
-   g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-   o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+.03);
+   const f=o.f,dur=o.dur||.1,gain=Math.max(.0001,o.gain==null?.15:o.gain);
+   const os=ctx.createOscillator(),g=ctx.createGain();
+   os.type=o.type||'sine';
+   os.frequency.setValueAtTime(f,t0);
+   if(o.f1)os.frequency.exponentialRampToValueAtTime(Math.max(30,o.f1),t0+dur);
+   g.gain.setValueAtTime(.0001,t0);
+   g.gain.exponentialRampToValueAtTime(gain,t0+(o.attack||.003));
+   g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+   os.connect(g);g.connect(dest);if(rev)g.connect(rev);
+   os.start(t0);os.stop(t0+dur+.03);
   }catch(e){}
  }
- /* Krótki szum z filtrem przepustowo-pasmowym — „drewniany” klik przy uderzeniu figury */
- function noise(ctx,t0,{dur=.04,gain=.12,freq=1400,q=1.2}){
+ /* Krótki transient szumowy z filtrem pasmowym („drewniany klik”) */
+ function noise(ctx,dest,rev,t0,o){
   try{
-   const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
-   const buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
-   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+   const dur=o.dur||.035,buf=getNoise(ctx);
    const src=ctx.createBufferSource();src.buffer=buf;
-   const flt=ctx.createBiquadFilter();flt.type='bandpass';flt.frequency.value=freq;flt.Q.value=q;
-   const g=ctx.createGain();g.gain.value=gain;
-   src.connect(flt);flt.connect(g);g.connect(ctx.destination);src.start(t0);
+   const flt=ctx.createBiquadFilter();flt.type='bandpass';flt.frequency.value=o.freq||1500;flt.Q.value=o.q||1.1;
+   const g=ctx.createGain();
+   g.gain.setValueAtTime(.0001,t0);
+   g.gain.exponentialRampToValueAtTime(Math.max(.0001,o.gain==null?.1:o.gain),t0+(o.attack||.001));
+   g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+   src.connect(flt);flt.connect(g);g.connect(dest);if(rev)g.connect(rev);
+   src.start(t0,Math.random()*.2,dur+.02);
   }catch(e){}
  }
- /* Syntezator: ctx.currentTime odczytywany dopiero PO zakończeniu ctx.resume() */
- async function synth(kind){
-  const ctx=getCtx();if(!ctx)return;
-  if(ctx.state==='suspended'){try{await ctx.resume()}catch(e){}}
-  const t=ctx.currentTime+.005;
-  if(kind==='castle'){
-   tone(ctx,t,{f:230,f1:130,dur:.055,gain:.22});noise(ctx,t,{dur:.035,gain:.10,freq:1200});
-   tone(ctx,t+.1,{f:190,f1:110,dur:.065,gain:.22});noise(ctx,t+.1,{dur:.04,gain:.10,freq:1000});
-  }else if(kind==='check'){
-   tone(ctx,t,{f:880,dur:.12,gain:.14,type:'sine'});
-   tone(ctx,t+.09,{f:1175,dur:.18,gain:.14,type:'sine'});
-  }else if(kind==='promote'){
-   tone(ctx,t,{f:523,dur:.1,gain:.12,type:'sine'});
-   tone(ctx,t+.08,{f:659,dur:.1,gain:.12,type:'sine'});
-   tone(ctx,t+.16,{f:784,dur:.1,gain:.12,type:'sine'});
-   tone(ctx,t+.24,{f:1047,dur:.22,gain:.14,type:'sine'});
-  }else if(kind==='end'){
-   tone(ctx,t,{f:392,dur:.35,gain:.15,type:'sine'});
-   tone(ctx,t,{f:196,dur:.4,gain:.10,type:'triangle'});
-   tone(ctx,t+.16,{f:294,dur:.45,gain:.14,type:'sine'});
-  }else if(kind==='illegal'){
-   tone(ctx,t,{f:140,f1:70,dur:.14,gain:.16,type:'sawtooth'});
-   tone(ctx,t+.05,{f:104,f1:60,dur:.12,gain:.10,type:'square'});
-  }else if(kind==='capture'){
-   tone(ctx,t,{f:180,f1:90,dur:.09,gain:.26});
-   noise(ctx,t,{dur:.07,gain:.20,freq:900,q:.9});
+ /* Drewniane uderzenie figury: transient + rezonanse nieharmoniczne + cichy korpus */
+ function woodHit(ctx,g,rev,t0,o){
+  const f=(o.f||560)*rnd(.035),dur=o.dur||.065,sc=o.gain==null?.5:o.gain;
+  noise(ctx,g.dry,rev,t0,{freq:f*2.9,q:1.3,gain:sc*.32,dur:dur*.55,attack:.0008});
+  const ratios=[1,2.32,3.71,5.23],amps=[1,.5,.28,.15],decs=[1,.55,.34,.24];
+  ratios.forEach((r,i)=>tone(ctx,g.dry,rev,t0,{f:f*r,dur:dur*decs[i],gain:sc*amps[i],type:'sine',attack:.0015}));
+  tone(ctx,g.dry,rev,t0,{f:f*.31,dur:.05,gain:sc*.42,type:'sine',attack:.002});
+ }
+ /* Nuta marimby: podstawa + słabe nieharmoniczne cząstki + delikatny klik malletki */
+ function marimba(ctx,g,rev,t0,o){
+  const f=(o.f||330)*rnd(.012),dur=o.dur||.3,sc=o.gain==null?.18:o.gain;
+  [[1,1,1],[3.98,.3,.28],[9.1,.09,.12]].forEach(([r,a,d])=>tone(ctx,g.dry,rev,t0,{f:f*r,dur:dur*d,gain:sc*a,type:'sine',attack:.004}));
+  noise(ctx,g.dry,rev,t0,{freq:f*4,q:2,gain:sc*.1,dur:.012,attack:.001});
+ }
+ /* Miękki dzwonek kryształowy: nieharmoniczne prążki o różnej długości wygaszania */
+ function bell(ctx,g,rev,t0,o){
+  const f=(o.f||880)*rnd(.005),dur=o.dur||.45,sc=o.gain==null?.12:o.gain;
+  [[1,1,1],[2.76,.4,.62],[5.4,.18,.4],[8.93,.07,.24]].forEach(([r,a,d])=>tone(ctx,g.dry,rev,t0,{f:f*r,dur:dur*d,gain:sc*a,type:'sine',attack:.006}));
+ }
+ const PIECE_F={p:600,n:720,b:700,r:540,q:500,k:480};
+ const CAP_F={p:430,n:360,b:370,r:320,q:280};
+ function wetSend(ctx,g,level){if(!g.conv||!(level>0))return null;const n=ctx.createGain();n.gain.value=level;n.connect(g.conv);return n}
+ function woodEvent(ctx,g,t,k,o){
+  const rev=wetSend(ctx,g,k==='illegal'?.03:.085);
+  if(k==='move')woodHit(ctx,g,rev,t,{f:PIECE_F[o.piece]||600,dur:.06,gain:.58});
+  else if(k==='capture'){
+   woodHit(ctx,g,rev,t,{f:(PIECE_F[o.piece]||640)*1.15,dur:.045,gain:.18});
+   woodHit(ctx,g,rev,t+.042,{f:CAP_F[o.captured]||390,dur:.085,gain:.2});
+   tone(ctx,g.dry,rev,t+.04,{f:150,dur:.09,gain:.1,type:'sine',attack:.004});
+  }else if(k==='castle'){
+   woodHit(ctx,g,rev,t,{f:500,dur:.06,gain:.22});
+   woodHit(ctx,g,rev,t+.115,{f:600,dur:.06,gain:.22});
+  }else if(k==='check'){
+   woodHit(ctx,g,rev,t,{f:560,dur:.06,gain:.46});
+   tone(ctx,g.dry,rev,t+.03,{f:1318.5,dur:.32,gain:.09,type:'sine',attack:.01});
+   tone(ctx,g.dry,rev,t+.05,{f:1975.5,dur:.28,gain:.06,type:'sine',attack:.01});
+  }else if(k==='promote'){
+   [523.25,659.25,783.99,1046.5].forEach((f,i)=>marimba(ctx,g,rev,t+i*.085,{f,dur:.32,gain:.15}));
+  }else if(k==='end'){
+   marimba(ctx,g,rev,t,{f:392,dur:.7,gain:.17});
+   marimba(ctx,g,rev,t+.16,{f:293.66,dur:.8,gain:.16});
   }else{
-   tone(ctx,t,{f:260,f1:160,dur:.055,gain:.22});
-   noise(ctx,t,{dur:.03,gain:.08,freq:1600});
+   woodHit(ctx,g,rev,t,{f:240,dur:.07,gain:.2});
+   woodHit(ctx,g,rev,t+.11,{f:205,dur:.075,gain:.18});
   }
  }
- function play(kind){
+ function marimbaEvent(ctx,g,t,k,o){
+  const rev=wetSend(ctx,g,k==='illegal'?.04:.11);
+  if(k==='move')marimba(ctx,g,rev,t,{f:(PIECE_F[o.piece]||600)*.5,dur:.22,gain:.16});
+  else if(k==='capture'){
+   marimba(ctx,g,rev,t,{f:523.25,dur:.2,gain:.14});
+   marimba(ctx,g,rev,t+.035,{f:349.23,dur:.38,gain:.19});
+  }else if(k==='castle'){
+   marimba(ctx,g,rev,t,{f:392,dur:.24,gain:.16});
+   marimba(ctx,g,rev,t+.12,{f:523.25,dur:.28,gain:.16});
+  }else if(k==='check'){
+   marimba(ctx,g,rev,t,{f:783.99,dur:.42,gain:.15});
+   marimba(ctx,g,rev,t+.11,{f:1046.5,dur:.5,gain:.14});
+  }else if(k==='promote'){
+   [523.25,659.25,783.99,1046.5].forEach((f,i)=>marimba(ctx,g,rev,t+i*.08,{f,dur:.4,gain:.14}));
+  }else if(k==='end'){
+   marimba(ctx,g,rev,t,{f:392,dur:.8,gain:.17});
+   marimba(ctx,g,rev,t+.15,{f:329.63,dur:.8,gain:.15});
+   marimba(ctx,g,rev,t+.3,{f:261.63,dur:.9,gain:.15});
+  }else{
+   marimba(ctx,g,rev,t,{f:196,dur:.14,gain:.15});
+   marimba(ctx,g,rev,t+.11,{f:164.81,dur:.14,gain:.13});
+  }
+ }
+ function crystalEvent(ctx,g,t,k,o){
+  const rev=wetSend(ctx,g,k==='illegal'?.03:.16);
+  if(k==='move')bell(ctx,g,rev,t,{f:1046.5,dur:.24,gain:.1});
+  else if(k==='capture'){
+   bell(ctx,g,rev,t,{f:880,dur:.3,gain:.115});
+   bell(ctx,g,rev,t+.035,{f:659.25,dur:.42,gain:.115});
+  }else if(k==='castle'){
+   bell(ctx,g,rev,t,{f:783.99,dur:.35,gain:.105});
+   bell(ctx,g,rev,t+.12,{f:987.77,dur:.4,gain:.105});
+  }else if(k==='check'){
+   bell(ctx,g,rev,t,{f:1318.5,dur:.55,gain:.1});
+   bell(ctx,g,rev,t+.11,{f:1975.5,dur:.55,gain:.085});
+  }else if(k==='promote'){
+   [523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(ctx,g,rev,t+i*.09,{f,dur:.6,gain:.1}));
+  }else if(k==='end'){
+   bell(ctx,g,rev,t,{f:392,dur:.9,gain:.12});
+   bell(ctx,g,rev,t+.02,{f:293.66,dur:.95,gain:.12});
+  }else{
+   tone(ctx,g.dry,rev,t,{f:210,f1:140,dur:.1,gain:.2,type:'sine',attack:.004});
+   tone(ctx,g.dry,rev,t+.11,{f:180,f1:120,dur:.11,gain:.17,type:'sine',attack:.004});
+  }
+ }
+ function build(ctx,g,t,k,o){
+  if(pack==='crystal')crystalEvent(ctx,g,t,k,o);
+  else if(pack==='marimba')marimbaEvent(ctx,g,t,k,o);
+  else woodEvent(ctx,g,t,k,o);
+ }
+ function play(kind,opts){
   try{
-   if(!S.sound)return;
-   synth(TYPES.includes(kind)?kind:'move');
+   if(!S.sound&&!(opts&&opts.force))return;
+   const k=TYPES.includes(kind)?kind:'move',ctx=getCtx();if(!ctx)return;
+   const run=()=>{try{const g=ensureGraph(ctx);build(ctx,g,ctx.currentTime+.006,k,opts||{})}catch(e){}};
+   if(ctx.state==='suspended')ctx.resume().then(run).catch(run);else run();
   }catch(e){}
  }
- return{play,synth,types:TYPES,buffers,status};
+ /* Render poza czasem rzeczywistym (testy/kontrola jakości) */
+ async function render(kind,opts){
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return null;
+  const ctx=new OAC(2,Math.floor(44100*1.1),44100),g=makeGraph(ctx);
+  build(ctx,g,.01,TYPES.includes(kind)?kind:'move',opts||{});
+  return ctx.startRendering();
+ }
+ function getPack(){return pack}
+ function setPack(v){if(!PACKS[v])return;pack=v;try{localStorage.setItem(PACK_KEY,v)}catch(e){}}
+ return{play,render,types:TYPES,packs:PACKS,getPack,setPack};
 })();
 function playMoveSound(mv,gameAfter){
  try{
@@ -347,12 +457,18 @@ function playMoveSound(mv,gameAfter){
   else if(mv.flags&&(mv.flags.includes('k')||mv.flags.includes('q')))kind='castle';
   else if(mv.promotion)kind='promote';
   else if(mv.captured)kind='capture';
-  SFX.play(kind);
+  SFX.play(kind,{piece:mv.piece,captured:mv.captured});
  }catch(e){}
 }
 function updateSndBtn(){const b=$('#sndBtn');if(b){b.textContent=S.sound?'🔊':'🔇';b.title=S.sound?'Dźwięk ruchów: włączony':'Dźwięk ruchów: wyciszony'}}
 $('#sndBtn').onclick=()=>{S.sound=!S.sound;try{localStorage.setItem('tp_sound',JSON.stringify(S.sound))}catch(e){}updateSndBtn()};
 updateSndBtn();
+/* Wybór zestawu dźwięków i przyciski odsłuchu w Ustawieniach */
+(function initSfxUI(){
+ const sel=$('#sfxPack');
+ if(sel){sel.value=SFX.getPack();sel.onchange=()=>{SFX.setPack(sel.value);SFX.play('move',{force:true,piece:'n'})}}
+ $$('#sfxTest [data-sfx]').forEach(b=>{b.onclick=()=>SFX.play(b.dataset.sfx,{force:true,piece:'n',captured:'p'})});
+})();
 
 /* =====================================================================
    Silniki Stockfish (Web Workery): Stockfish 19 WASM (plik lokalny → CDN)

@@ -1,6 +1,6 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v4';
+const VERSION='v7';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
@@ -58,7 +58,7 @@ async function cacheFirst(req){
 async function appFile(req){
  const c=await caches.open(CORE_CACHE);
  const fromCache=()=>c.match(req,{ignoreSearch:true});
- const net=fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r});
+ const net=fetch(req,{cache:'no-store'}).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r});
  try{
   return await Promise.race([net,new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),3000))]);
  }catch(err){

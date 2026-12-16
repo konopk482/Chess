@@ -696,3 +696,8 @@ details#sumCard:not([open])>summary{margin:0}
  .eng-panel,.board-quick-bar{max-width:none;width:100%}
 }
 @media(max-width:760px){.chartwrap{width:100%;margin-left:0}}
+
+/* Odsłuch dźwięków w Ustawieniach */
+.sfx-test-row{gap:4px!important;margin-top:4px!important}
+.sfx-test-row button{flex:1 1 auto;padding:3px 7px;font-size:11.5px;line-height:1.25;border-radius:6px}
+@media(min-width:1025px){.sfx-test-row button{font-size:13px;padding:4px 8px}}

@@ -48,6 +48,10 @@
        <h3>Ustawienia</h3>
        <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
        <div class="row set-row"><label for="multipvSide">Linie silnika (MultiPV)</label><select id="multipvSide"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
+       <div class="row set-row"><label for="sfxPack">Dźwięki</label><select id="sfxPack"><option value="wood">Drewno</option><option value="marimba">Marimba</option><option value="crystal">Kryształ</option></select></div>
+       <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
+        <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
+       </div>
        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys"> Zapamiętaj klucze między sesjami</label></div>
        <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
        <p id="engStat" class="mu small" style="margin:7px 0 0"></p>
