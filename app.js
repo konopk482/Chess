@@ -254,80 +254,89 @@ const OPP_MOVE_COOLDOWN_MS=2000;
 async function waitOppCooldown(start){const rem=OPP_MOVE_COOLDOWN_MS-(Date.now()-start);if(rem>0)await new Promise(r=>setTimeout(r,rem))}
 
 /* =====================================================================
-   Dźwięki szachowe (SFX): pliki MP3 Chess.com + fallback Web Audio API
+   Dźwięki szachowe (SFX): w pełni syntezowane w Web Audio API (własne, bez plików zewnętrznych).
+   Działają offline i nie zależą od żadnej biblioteki zewnętrznej.
+   Barwa: drewniany stukot (ruch/bicie), dzwonek (szach), fanfara (promocja), gong (koniec),
+   podwójny stuk (roszada), niski zgrzyt (nieprawidłowy ruch).
    ===================================================================== */
 const SFX=(()=>{
- const BASE='https://images.chesscomfiles.com/chess-themes/sounds/_MP3_/default/';
- const FILES={move:'move-self.mp3',capture:'capture.mp3',check:'move-check.mp3',castle:'castle.mp3',promote:'promote.mp3',end:'game-end.mp3',illegal:'illegal.mp3'};
+ const TYPES=['move','capture','check','castle','promote','end','illegal'];
  const buffers={},status={};let actx=null;
+ TYPES.forEach(k=>status[k]='ready');
  function getCtx(){
   try{
    if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;actx=new AC()}
    return actx;
   }catch(e){return null}
  }
- /* Odblokowanie AudioContext przy pierwszej interakcji użytkownika */
+ /* Odblokowanie AudioContext przy pierwszej interakcji użytkownika (wymagane na iOS) */
  function unlock(){const ctx=getCtx();if(ctx&&ctx.state==='suspended'){try{ctx.resume().catch(()=>{})}catch(e){}}}
  try{
   addEventListener('pointerdown',unlock,{capture:true});
   addEventListener('keydown',unlock,{capture:true});
  }catch(e){}
- /* Wstępne pobranie i zdekodowanie MP3 do buforów AudioBuffer — odtwarzanie bez klonowania i bez opóźnień */
- for(const k in FILES){
-  status[k]='loading';
-  try{
-   fetch(BASE+FILES[k])
-    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
-    .then(ab=>{const ctx=getCtx();if(!ctx)throw new Error('no ctx');return ctx.decodeAudioData(ab)})
-    .then(buf=>{buffers[k]=buf;status[k]='ready'})
-    .catch(()=>{status[k]='error'});
-  }catch(e){status[k]='error'}
- }
- function knock(ctx,t0,freq,dur,gain,type){
+ /* Pojedynczy ton z obwiednią: częstotliwość schodzi w dół (drewno) lub pozostaje stała (dzwonek) */
+ function tone(ctx,t0,{f=230,f1=null,dur=.06,gain=.2,type='triangle',attack=.004}){
   try{
    const o=ctx.createOscillator(),g=ctx.createGain();
-   o.type=type||'triangle';
-   o.frequency.setValueAtTime(freq,t0);
-   o.frequency.exponentialRampToValueAtTime(Math.max(40,freq*0.55),t0+dur);
+   o.type=type;o.frequency.setValueAtTime(f,t0);
+   if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);
    g.gain.setValueAtTime(0.0001,t0);
-   g.gain.exponentialRampToValueAtTime(gain,t0+0.007);
+   g.gain.exponentialRampToValueAtTime(gain,t0+attack);
    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-   o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+0.03);
+   o.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+dur+.03);
   }catch(e){}
  }
- /* Syntezator Web Audio: drewniany stukot; podwójny dla roszady, wyższy dla szacha/promocji, niski dla błędu.
-    ctx.currentTime odczytywany dopiero PO zakończeniu ctx.resume() */
+ /* Krótki szum z filtrem przepustowo-pasmowym — „drewniany” klik przy uderzeniu figury */
+ function noise(ctx,t0,{dur=.04,gain=.12,freq=1400,q=1.2}){
+  try{
+   const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+   const buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+   const src=ctx.createBufferSource();src.buffer=buf;
+   const flt=ctx.createBiquadFilter();flt.type='bandpass';flt.frequency.value=freq;flt.Q.value=q;
+   const g=ctx.createGain();g.gain.value=gain;
+   src.connect(flt);flt.connect(g);g.connect(ctx.destination);src.start(t0);
+  }catch(e){}
+ }
+ /* Syntezator: ctx.currentTime odczytywany dopiero PO zakończeniu ctx.resume() */
  async function synth(kind){
   const ctx=getCtx();if(!ctx)return;
   if(ctx.state==='suspended'){try{await ctx.resume()}catch(e){}}
-  const t=ctx.currentTime+0.005;
-  if(kind==='castle'){knock(ctx,t,210,.055,.22);knock(ctx,t+.095,170,.065,.22)}
-  else if(kind==='check'){knock(ctx,t,620,.075,.20,'sine');knock(ctx,t+.085,820,.09,.18,'sine')}
-  else if(kind==='promote'){knock(ctx,t,520,.07,.18,'sine');knock(ctx,t+.075,660,.07,.18,'sine');knock(ctx,t+.15,880,.11,.20,'sine')}
-  else if(kind==='end'){knock(ctx,t,392,.11,.20,'sine');knock(ctx,t+.12,294,.16,.20,'sine')}
-  else if(kind==='illegal'){knock(ctx,t,110,.16,.22,'sawtooth')}
-  else if(kind==='capture'){knock(ctx,t,150,.085,.26);knock(ctx,t+.03,110,.06,.15)}
-  else{knock(ctx,t,230,.06,.22)}
+  const t=ctx.currentTime+.005;
+  if(kind==='castle'){
+   tone(ctx,t,{f:230,f1:130,dur:.055,gain:.22});noise(ctx,t,{dur:.035,gain:.10,freq:1200});
+   tone(ctx,t+.1,{f:190,f1:110,dur:.065,gain:.22});noise(ctx,t+.1,{dur:.04,gain:.10,freq:1000});
+  }else if(kind==='check'){
+   tone(ctx,t,{f:880,dur:.12,gain:.14,type:'sine'});
+   tone(ctx,t+.09,{f:1175,dur:.18,gain:.14,type:'sine'});
+  }else if(kind==='promote'){
+   tone(ctx,t,{f:523,dur:.1,gain:.12,type:'sine'});
+   tone(ctx,t+.08,{f:659,dur:.1,gain:.12,type:'sine'});
+   tone(ctx,t+.16,{f:784,dur:.1,gain:.12,type:'sine'});
+   tone(ctx,t+.24,{f:1047,dur:.22,gain:.14,type:'sine'});
+  }else if(kind==='end'){
+   tone(ctx,t,{f:392,dur:.35,gain:.15,type:'sine'});
+   tone(ctx,t,{f:196,dur:.4,gain:.10,type:'triangle'});
+   tone(ctx,t+.16,{f:294,dur:.45,gain:.14,type:'sine'});
+  }else if(kind==='illegal'){
+   tone(ctx,t,{f:140,f1:70,dur:.14,gain:.16,type:'sawtooth'});
+   tone(ctx,t+.05,{f:104,f1:60,dur:.12,gain:.10,type:'square'});
+  }else if(kind==='capture'){
+   tone(ctx,t,{f:180,f1:90,dur:.09,gain:.26});
+   noise(ctx,t,{dur:.07,gain:.20,freq:900,q:.9});
+  }else{
+   tone(ctx,t,{f:260,f1:160,dur:.055,gain:.22});
+   noise(ctx,t,{dur:.03,gain:.08,freq:1600});
+  }
  }
  function play(kind){
   try{
    if(!S.sound)return;
-   const k=FILES[kind]?kind:'move',buf=buffers[k],ctx=getCtx();
-   if(!ctx)return;
-   if(buf&&status[k]==='ready'){
-    try{
-     /* Natychmiastowe odtworzenie z bufora — każdy dźwięk osobnym AudioBufferSourceNode */
-     const src=ctx.createBufferSource();src.buffer=buf;
-     const g=ctx.createGain();g.gain.value=.7;
-     src.connect(g);g.connect(ctx.destination);
-     src.start();
-     return;
-    }catch(e){/* przejdź do syntezy */}
-   }
-   synth(k);
+   synth(TYPES.includes(kind)?kind:'move');
   }catch(e){}
  }
- return{play,synth,types:Object.keys(FILES),files:FILES,base:BASE,buffers,status};
+ return{play,synth,types:TYPES,buffers,status};
 })();
 function playMoveSound(mv,gameAfter){
  try{

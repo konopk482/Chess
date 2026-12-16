@@ -1,6 +1,6 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v3';
+const VERSION='v4';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
@@ -11,7 +11,7 @@ const CORE=[
 /* Hosty, których odpowiedzi GET zapamiętujemy: najpierw sieć, w razie braku internetu — ostatnia kopia */
 const NETWORK_FIRST=['api.chess.com','lichess.org','explorer.lichess.org'];
 /* Hosty ze statycznymi plikami: kopia z cache, aktualizacja w tle */
-const CACHE_FIRST=['images.chesscomfiles.com','cdn.jsdelivr.net','cdnjs.cloudflare.com'];
+const CACHE_FIRST=['cdn.jsdelivr.net','cdnjs.cloudflare.com'];
 const RUNTIME_LIMIT=150;
 
 self.addEventListener('install',e=>{
