@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trener partii Chess.com</title>
+<meta name="description" content="Analiza partii Chess.com, trening otwarć i powtórki błędów ze Stockfishem — działa offline.">
+<meta name="theme-color" content="#181c20"><meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Trener szachowy">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="cornerBar">
+<button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
+<button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
+<span id="netStatus" class="net-status" role="status" aria-live="polite">Online</span>
+<button id="installBtn" type="button" class="install-btn" hidden title="Zainstaluj jako aplikację">⬇ Zainstaluj</button>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="hdrZone" aria-hidden="true"></div>
+<header id="hdr" aria-label="Wyszukiwarka gracza Chess.com">
+ <div class="hdr-user"><input id="user" list="userList" placeholder="Nazwa użytkownika Chess.com" autocomplete="off" spellcheck="false"><datalist id="userList"></datalist><button id="fetchBtn" class="pri">Pobierz partie</button></div>
+ <div id="savedUsers" class="row" hidden></div>
+</header>
+<main>
+ <aside id="sideMenu" class="col-left">
+  <div id="mobMenu" class="side-panel">
+   <div id="leftCol" class="side-inner">
+    <nav class="modes" id="modeNav" aria-label="Tryby">
+   <button type="button" class="mode-btn on" data-tab="games">Partie</button>
+   <button type="button" class="mode-btn" data-tab="analysis">Analiza</button>
+   <button type="button" class="mode-btn" data-train="retry">Powtórz błędy</button>
+   <button type="button" class="mode-btn" data-train="openings">Ćwicz otwarcia</button>
+   <button type="button" class="mode-btn" data-train="whatif">Wolny trening</button>
+   <button type="button" class="mode-btn" data-tab="ai">Trener AI</button>
+   <span data-tab="train" hidden></span>
+  
+    </nav>
+    <div class="card compact-card" id="sideTrainOpts">
+     <h3>Trening</h3>
+     <div class="sopt">
+      <label>Przeciwnik <select id="opp"><option value="me">Ruszam obiema stronami</option><option value="eng">Silnik (Elo z suwaka)</option></select></label>
+      <label>Gram jako <select id="playCol"><option value="auto">Kolor na ruchu</option><option value="w">Białe</option><option value="b">Czarne</option></select></label>
+      <label>Ruch przeciwnika <select id="replyMode"><option value="auto">Automatycznie</option><option value="manual">Po kliknięciu przycisku</option></select></label>
+     </div>
+     <button id="stepReplyBtnAlt" class="pri step-reply-btn" type="button" hidden>Wykonaj ruch przeciwnika ▶</button>
+    </div>
+    <div class="card" id="sideSettings">
+       <h3>Ustawienia</h3>
+       <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
+       <div class="row set-row"><label for="multipvSide">Linie silnika (MultiPV)</label><select id="multipvSide"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
+       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys"> Zapamiętaj klucze między sesjami</label></div>
+       <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
+       <p id="engStat" class="mu small" style="margin:7px 0 0"></p>
+       <p id="eloNote" class="mu small" style="margin:5px 0 0"></p>
+      </div>
+   </div>
+  </div>
+ </aside>
+ <section class="col-center" id="centerCol">
+ <div id="boardBlock">
+ <div id="capTop" class="capbar" role="group" aria-label="Zbite figury przeciwnika"></div>
+ <div class="bw"><div id="bar"><div id="barw" style="height:50%;bottom:0"></div><span id="bart">0.0</span></div><div class="bwrap"><div id="board"></div><div id="promo" hidden></div><div id="peekTop" class="peek-top" hidden><button id="peekExit" class="peek-exit" type="button" hidden>✕ Wróć do pozycji</button><div id="peekBar" class="peek-bar"></div></div></div></div>
+ <div id="capBot" class="capbar" role="group" aria-label="Zbite figury gracza"></div>
+ </div>
+ <div class="eng-panel" id="engPanel">
+  <div class="eng-head"><span class="eng-title">Linie silnika (MultiPV)</span><select id="multipv" title="Liczba linii silnika (MultiPV)" aria-label="Liczba linii silnika (MultiPV)"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
+  <div id="engLines" class="eng-lines"><span class="eng-empty">Kliknij „Analizuj partię”, aby zobaczyć linie silnika.</span></div>
+ </div>
+ <div class="board-quick-bar">
+  <div class="qb-modes">
+   <button type="button" class="qb-mode on" data-tab="games">Partie</button>
+   <button type="button" class="qb-mode" data-tab="analysis">Analiza</button>
+   <button type="button" class="qb-mode" data-train="retry">Powtórz błędy</button>
+   <button type="button" class="qb-mode" data-train="openings">Ćwicz otwarcia</button>
+   <button type="button" class="qb-mode" data-train="whatif">Wolny trening</button>
+   <button type="button" class="qb-mode" data-tab="ai">Trener AI</button>
+  </div>
+  <div class="qb-tools">
+   <label class="qb-elo" for="elo">Elo <b id="eloV">1600</b><input id="elo" type="range" min="800" max="2400" step="50" value="1600"></label>
+   <label class="qb-layer" title="Strzałka silnika"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
+   <label class="qb-layer" title="Teoria Lichess (1–3)"><input type="checkbox" id="lyT" checked><span>Teoria</span></label>
+   <label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>
+  </div>
+ </div>
+ </section>
+ <aside class="col-right" id="rightCol">
+ <div id="openingName" class="opening" hidden></div>
+ <div id="gameEnd" class="game-end" hidden></div>
+ <div id="pinNotice" class="card pin-notice" hidden></div>
+ <div class="chartwrap"><svg id="chart" viewBox="0 0 600 90" preserveAspectRatio="none"></svg><span id="chartHint">Wykres oceny pojawi się po analizie partii</span></div>
+  <div class="card" id="studyCoach" hidden></div>
+  <div class="card" id="turnLog" aria-live="polite" hidden>
+   <div id="turnLogBody"></div>
+   <button id="stepReplyBtn" class="pri tl-step step-reply-btn" type="button" hidden>Wykonaj ruch przeciwnika ▶</button>
+  </div>
+ <div id="t-games"><div class="card row">
+  <select id="fT"><option value="">Wszystkie tempa</option><option>bullet</option><option>blitz</option><option>rapid</option></select>
+  <select id="fC"><option value="">Oba kolory</option><option value="w">Białe</option><option value="b">Czarne</option></select>
+  <select id="fR"><option value="">Każdy wynik</option><option value="W">Wygrane</option><option value="D">Remisy</option><option value="L">Porażki</option></select></div>
+  <div id="list"><p class="mu">Wpisz nazwę użytkownika i pobierz ostatnie partie.</p></div>
+  <button id="loadOlderBtn" type="button" hidden>Załaduj starsze partie</button>
+  <details class="card"><summary>Wklej własny PGN</summary><textarea id="pgn" rows="5" placeholder="[Event ...] 1. e4 e5 ..."></textarea><button id="pgnBtn" style="margin-top:8px">Wczytaj PGN</button></details></div>
+ <div id="t-analysis" hidden>
+  <div class="card"><div class="row"><label>Głębokość <select id="depth"><option value="10">10 (błyskawiczna)</option><option value="12" selected>12 (zalecana)</option><option value="14">14</option><option value="16">16</option></select></label>
+   <button id="anaBtn" class="pri">Analizuj partię</button>
+   <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę i przelicz partię ponownie Stockfishem">Przelicz ponownie</button>
+   <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button></div>
+   <div class="bar" style="margin-top:10px"><i id="prog"></i></div>
+   <p id="stat" class="mu" style="margin:8px 0 0">Najpierw wczytaj partię.</p></div>
+  <details class="card" id="sumCard" hidden open><summary>Podsumowanie partii</summary><div id="summary"></div></details>
+  <div class="card"><h3>Ruchy partii</h3><div class="move-nav-bar" id="moveNav"><button data-nav="s" title="Początek" aria-label="Początek">⏮</button><button data-nav="p" title="Wstecz" aria-label="Wstecz">◀</button><button data-nav="n" title="Dalej" aria-label="Dalej">▶</button><button data-nav="e" title="Koniec" aria-label="Koniec">⏭</button><button id="flip" title="Obróć szachownicę" aria-label="Obróć szachownicę">⇅</button><button id="sndBtn" type="button" title="Dźwięk ruchów">🔊</button></div><div id="moves"></div><div id="legend" class="legend"></div></div>
+ </div>
+ <div class="card" id="pop"></div>
+ <div id="t-train" hidden>
+  <div class="card" id="openCtrl" hidden>
+   <div class="card-head"><h3>Otwarcia</h3><button type="button" id="openCtrlToggle" class="mini" aria-expanded="true" aria-controls="openCtrlBody">Zwiń ▲</button></div>
+   <div id="openCtrlBody">
+   <div class="open-grid">
+    <label class="open-field">Źródło <select id="openMode"><option value="book">Baza ruchów Lichess (Top 3)</option><option value="study">Kurs / Studium Lichess (z komentarzami)</option><option value="pgn">Własny PGN (kurs z wklejonego tekstu)</option></select></label>
+    <label class="open-field">Kolor <select id="openCol"><option value="w">Białe</option><option value="b">Czarne</option></select></label>
+    <label class="open-field" id="openSrcLabel">Start <select id="openSrc"><option value="game">Z wczytanej partii (od wyjścia z teorii)</option><option value="start">Od pozycji startowej</option></select></label>
+   </div>
+   <div id="studyPanel" hidden>
+    <div class="study-field"><input id="studySearch" type="search" placeholder="Szukaj kursu: Scotch Game, Sicilian, Italian…" autocomplete="off"><button id="studySearchBtn" type="button">Szukaj</button></div>
+    <div class="open-grid" style="margin-top:8px"><label class="open-field">Tryb kursu <select id="studyMode"><option value="normal">Standardowy</option><option value="learn">Tryb Nauki</option><option value="quiz">Test Wiedzy</option></select></label></div>
+    <div id="studyResults" class="study-results"></div>
+    <div class="study-field"><input id="studyUrl" type="text" placeholder="https://lichess.org/study/{id} lub ID" autocomplete="off"><button id="studyLoadBtn" type="button">Wczytaj</button></div>
+    <p id="studyStatus" class="mu small"></p>
+    <div id="studyChapters" class="study-chapters"></div>
+   </div>
+   <div id="pgnOpenPanel" hidden>
+    <div class="study-field"><input id="openPgnName" type="text" placeholder="Nazwa kursu (opcjonalna)" autocomplete="off"></div>
+    <textarea id="openPgnText" rows="6" placeholder="[Event ...] 1. e4 e5 2. Sf3 Sc6 3. Gc4 {komentarz autora} ... — notacja polska (S/G/W/H/K) lub angielska (N/B/R/Q/K), warianty w nawiasach (...)"></textarea>
+    <div class="row" style="margin-top:6px"><button id="openPgnLoadBtn" type="button" class="pri">Wczytaj PGN jako kurs</button></div>
+    <p id="openPgnStatus" class="mu small"></p>
+    <div id="pgnChapters" class="study-chapters"></div>
+   </div>
+   <div class="open-keep-row">
+    <label class="open-keep"><input type="checkbox" id="keepBothArrows" checked> Pokazuj groźby i obrony obu stron (cały ruch)</label>
+    <label class="open-keep"><input type="checkbox" id="openShowBetter" checked> Pokaż lepszy ruch przy błędzie (zielona linia)</label>
+   </div>
+   </div>
+  </div>
+  <div class="card legacy-actions" id="legacyTrainActions" hidden>
+   <div class="row"><button id="retry" class="pri">Powtórz moje błędy</button><button id="whatif">Trenuj od tej pozycji</button><button id="openTrain">Ćwicz otwarcia (książkowe)</button></div>
+  </div>
+  <div class="card" id="retryTrainerCard">
+   <h3>Powtórz błędy</h3>
+   <div class="row"><label class="retry-field">Źródło błędów <select id="retryScope"><option value="current">Bieżąca partia</option><option value="history">Ostatnie partie z historii (IndexedDB)</option></select></label></div>
+   <div id="retryHistOpts" hidden>
+    <div class="row" style="margin-top:8px"><label class="retry-field">Kategoria <select id="retryCat"><option value="all">Wszystkie błędy</option><option value="opening">Błędy w otwarciu</option><option value="blunder">Podstawki taktyczne</option><option value="mistake">Błędy w grze środkowej</option><option value="endgame">Końcówki</option></select></label>
+     <button id="retryHistStartBtn" type="button" class="pri">Rozpocznij powtórkę z historii</button>
+     <button id="retryResetProgBtn" type="button" title="Wyczyść zapisany postęp powtórek z historii">Resetuj postęp</button></div>
+    <p id="retryHistInfo" class="mu small" style="margin:6px 0 0"></p>
+   </div>
+  </div>
+  <div class="card" id="trainMsgCard">
+   <div class="row action-bar" style="margin-bottom:6px"><button id="showBookB" type="button" hidden>Pokaż 3 ruchy książkowe</button><button id="openContB" type="button" hidden>Graj dalej mimo błędu</button><button id="badBackB" type="button" class="pri" hidden>↩ Wróć do pozycji sprzed błędu</button></div>
+   <div id="msg" class="mu">Przeciągnij dowolną figurę. Przed każdym ruchem zobaczysz 3 najpopularniejsze linie.</div>
+   <div class="row" id="tbtn" style="margin-top:8px" hidden><button id="hintB">Podpowiedź</button><button id="showB">Pokaż rozwiązanie</button><button id="contB">Pokaż kontynuację</button><button id="badContB">Pokaż kontynuację złego ruchu</button></div>
+  </div>
+  <div class="card" id="trainMoves" hidden><h3>Ruchy sesji</h3><div id="trainMovesBody"></div></div>
+  <div class="card" id="retryBox" hidden></div>
+ </div>
+ <div id="t-ai" hidden>
+  <div class="card">
+   <details class="ai-set" id="aiSet"><summary>Ustawienia API — OpenAI / Anthropic / Gemini (opcjonalne)</summary>
+    <div class="ai-grid">
+     <label>Dostawca <select id="aiProv"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Google Gemini</option></select></label>
+     <label>Model <input id="aiModel" list="aiModelsList" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini"><datalist id="aiModelsList"></datalist></label>
+     <label>Klucz API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="aiSave" type="button">Zapisz ustawienia</button><button id="aiClear" type="button">Usuń klucz</button><span id="aiCfgMsg" class="mu small"></span></div>
+    <p class="mu small" style="margin:8px 0 0">Klucz jest zapisywany wyłącznie w tej przeglądarce — domyślnie w <code>sessionStorage</code> (usuwany po zamknięciu karty), a w <code>localStorage</code> dopiero po zaznaczeniu opcji „Zapamiętaj klucze między sesjami” w Ustawieniach. Klucz jest wysyłany tylko do wybranego dostawcy API. Bez klucza czat działa w trybie offline jako lokalny asystent oparty na Stockfishu i detektorze taktycznym.</p>
+   </details>
+  </div>
+  <div class="card">
+   <div class="row" id="aiQuick">
+    <button type="button" data-q="Wyjaśnij ten ruch">Wyjaśnij ten ruch</button>
+    <button type="button" data-q="Pokaż plan silnika">Pokaż plan silnika</button>
+    <button type="button" data-q="Co grozi przeciwnikowi? Jakie zagrożenia taktyczne są w aktualnej pozycji?">Co grozi przeciwnik?</button>
+   </div>
+   <p id="aiMode" class="mu small" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card">
+   <div id="aiLog" class="ai-log"></div>
+   <form id="aiForm" class="ai-form" autocomplete="off">
+    <input id="aiQ" placeholder="Zapytaj o aktualną pozycję, np. „Dlaczego ruch silnika jest lepszy?”" autocomplete="off">
+    <button class="pri" type="submit" id="aiSend">Wyślij</button>
+    <button type="button" id="aiReset" title="Wyczyść rozmowę">Wyczyść</button>
+   </form>
+  </div>
+ </div>
+ </aside>
+</main>
+<script src="vendor/chess.min.js"></script>
+<script src="openings-db.js"></script>
+<script src="app.js"></script>
+<script src="pwa.js"></script></body></html>

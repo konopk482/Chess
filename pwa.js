@@ -1,0 +1,57 @@
+/* PWA: rejestracja service workera, wskaźnik online/offline, przycisk instalacji */
+(function(){
+ 'use strict';
+ const $=s=>document.querySelector(s);
+ const net=$('#netStatus'),toast=$('#toast'),installBtn=$('#installBtn');
+ let toastTimer=null;
+ function showToast(msg){
+  if(!toast)return;
+  toast.textContent=msg;toast.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),3800);
+ }
+ function renderNet(announce){
+  const on=navigator.onLine!==false;
+  if(net){
+   net.classList.toggle('off',!on);
+   net.textContent=on?'Online':'Offline';
+   net.title=on?'Połączono z internetem — dostępne partie Chess.com, teoria Lichess i Trener AI.':'Brak internetu — działają analiza silnikiem, zapisane analizy, kursy wbudowane i trening.';
+  }
+  if(announce)showToast(on?'Połączenie wróciło — funkcje online są dostępne.':'Tryb offline — silnik, zapisane analizy i trening nadal działają.');
+ }
+ window.addEventListener('online',()=>renderNet(true));
+ window.addEventListener('offline',()=>renderNet(true));
+ renderNet(false);
+
+ let deferred=null;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(installBtn)installBtn.hidden=false});
+ if(installBtn)installBtn.onclick=async()=>{
+  if(!deferred)return;
+  deferred.prompt();
+  try{await deferred.userChoice}catch(e){}
+  deferred=null;installBtn.hidden=true;
+ };
+ window.addEventListener('appinstalled',()=>{if(installBtn)installBtn.hidden=true;showToast('Zainstalowano — znajdziesz aplikację na ekranie głównym.')});
+
+ /* iOS Safari nie wysyła beforeinstallprompt: pokazujemy jednorazową wskazówkę */
+ const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+ try{
+  if(isIos&&!standalone&&!localStorage.getItem('tp_ios_hint')){
+   localStorage.setItem('tp_ios_hint','1');
+   setTimeout(()=>showToast('Aby zainstalować: Udostępnij → „Dodaj do ekranu początkowego”.'),2500);
+  }
+ }catch(e){}
+
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  window.addEventListener('load',()=>{
+   navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{
+     const w=reg.installing;if(!w)return;
+     w.addEventListener('statechange',()=>{
+      if(w.state==='installed'&&navigator.serviceWorker.controller)showToast('Nowa wersja gotowa — odśwież stronę, aby ją załadować.');
+     });
+    });
+   }).catch(()=>{});
+  });
+ }
+})();
