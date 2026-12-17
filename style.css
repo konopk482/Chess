@@ -997,3 +997,25 @@ body[data-board="purple"]{--l:#efe6f7;--d:#8b6fa8}
  #mRvBoardWrap #mRvBubble{top:8px;left:6px}
  #mRvReview #mRvBoardSlot{padding:0}
 }
+
+/* Błędny ruch w powtórkach: czerwone podświetlenie pól (także bez dźwięku) */
+.sq.wrong{box-shadow:inset 0 0 0 999px rgba(229,72,77,.50)!important;animation:wrongSq .35s ease-in-out 2 alternate}
+@keyframes wrongSq{from{box-shadow:inset 0 0 0 999px rgba(229,72,77,.32)!important}to{box-shadow:inset 0 0 0 999px rgba(229,72,77,.62)!important}}
+@media(max-width:760px){
+ /* Plansza w trybach treningowych wyśrodkowana (holder + dymek przy planszy) */
+ #mTrainWrap{display:none}
+ #t-train[data-view="board"] #mTrainWrap{display:flex!important;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
+ #t-train[data-view="menu"] #mTrainWrap{display:none!important}
+ #mTrainHolder{position:relative;width:fit-content;max-width:100%}
+ #mTrainBoard{display:block!important;flex:none!important;padding:0!important;width:auto!important}
+ #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto}
+ #t-train[data-view="board"] #boardBlock .bw{width:100%!important}
+ #mCoachBubble{top:8px!important;left:6px!important;max-width:64%!important}
+ /* Ustawienia linii i Elo przeniesione z paska pod planszą do menu telefonu */
+ #sideTrainOpts .qb-tools{display:flex!important;flex-wrap:wrap;gap:7px 12px;margin:8px 0 0;width:100%}
+ #sideTrainOpts .qb-btn{display:none!important}
+ #sideTrainOpts .qb-elo{flex:1 1 100%;font-size:14px}
+ #sideTrainOpts .qb-elo input[type=range]{flex:1;min-width:0;width:auto}
+ #sideTrainOpts .qb-tools-lbl{font-size:11px}
+ #sideTrainOpts .qb-layer{font-size:14px}
+}

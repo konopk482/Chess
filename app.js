@@ -1814,7 +1814,8 @@ function curView(){
   if(r.cont&&r.cont.active){
    const co=r.cont,lm=co.moves&&co.moves.length?co.moves[co.moves.length-1]:null;
    const la=lm?liveSituationArrows(co.fen,lm.from,lm.to,lm.color):[];
-   return{fen:co.fen,last:co.last?[co.last.from,co.last.to]:[],arrows:la,hl:co.hint?[co.hint]:[],cp:co.cp!=null?co.cp:null,badge:null};
+   if(co.hintStep>=3&&co.hintMove&&co.hintMove.length>=4)la.push([co.hintMove.slice(0,2),co.hintMove.slice(2,4),'#7fb069',null,'engine',0.9,'engine']);
+   return{fen:co.fen,last:co.last?[co.last.from,co.last.to]:[],arrows:la,hl:co.hint?[co.hint]:[],cp:co.cp!=null?co.cp:null,badge:null,wrong:co.badMove?[co.badMove.from,co.badMove.to]:[]};
   }
   /* Trwa animacja „Pokaż kontynuację” — pokazujemy kolejne pozycje wariantu silnika */
   if(r.anim&&r.anim.idx>0&&r.anim.steps&&r.anim.steps[r.anim.idx]){
@@ -1836,7 +1837,8 @@ function curView(){
   if(r.hintStep>=3&&r.hint&&b&&!r.done&&!r.show&&!tr)arr.push([b.slice(0,2),b.slice(2,4),'#7fb069',null,'engine',0.9,'engine']);
   const hl=(r.hint&&!r.done&&!r.show&&!tr)?[r.hint]:[];
   const cp=r.done?(r.doneCp!=null?r.doneCp:S.ana[i].cp):S.ana[i].cp;
-  return{fen,last,arrows:arr,hl,cp,badge};
+  const wrong=tr&&['inaccuracy','mistake','blunder'].includes(tr.cls)?[tr.from,tr.to]:[];
+  return{fen,last,arrows:arr,hl,cp,badge,wrong};
  }
  if(S.mode=='openings'){
   const o=S.open;if(!o)return{fen:START,last:[],arrows:[],cp:null,badge:null};
@@ -2383,7 +2385,7 @@ function draw(){
   const hang=!!(hangSet&&hangSet.has(sq));
   const isMateKing=sq===mateKingSq,isWinKing=sq===winKingSq;
   const pinCls=pinBreakSet.has(sq)?' pin-break':pinSet.has(sq)?' pinned':'';
-  const cls='sq '+d.dataset.base+(V.last&&V.last.includes(sq)?' last':'')+(S.sel==sq?' sel':'')+(V.hl&&V.hl.includes(sq)?' hl':'')+(rmark?' rmark':'')+(hang?' hang':'')+pinCls+(isMateKing?' mate-king':'')+(isWinKing?' win-king':'');
+  const cls='sq '+d.dataset.base+((V.wrong&&V.wrong.includes(sq))?' wrong':'')+(V.last&&V.last.includes(sq)?' last':'')+(S.sel==sq?' sel':'')+(V.hl&&V.hl.includes(sq)?' hl':'')+(rmark?' rmark':'')+(hang?' hang':'')+pinCls+(isMateKing?' mate-king':'')+(isWinKing?' win-king':'');
   const html=co+(p&&!(DR&&DR.drag&&DR.sq==sq)?pieceSvg(p.color,p.type,'sq-'+sq):'')+(legal.includes(sq)?'<i class="dot"></i>':'')+badge+(hang?'<b class="hang-ic" title="Wisząca / darmowa figura">!</b>':'')+(isMateKing?'<span class="mate-mark" title="Szach-mat">#</span>':'')+(isWinKing?'<span class="win-crown" title="Zwycięski król">👑</span>':'');
   const key=cls+'|'+html;
   if(SC[sq]!==key){SC[sq]=key;d.className=cls;d.innerHTML=html}
@@ -3255,7 +3257,7 @@ async function retryEngineReply(r,token,preUci,preCp){
  busy=false;
  if(g.game_over()){finishRetryContinuation(r);return}
  if(c.playerMoves>=c.maxPlayerMoves){finishRetryContinuation(r);return}
- c.waitingUser=true;c.busy=false;c.game=new Chess(c.fen);c.hint=null;
+ c.waitingUser=true;c.busy=false;c.game=new Chess(c.fen);c.hint=null;c.hintStep=0;c.hintMove=null;c.badMove=null;
  msg(`Kontynuacja (${c.playerMoves}/${c.maxPlayerMoves}): silnik zagrał <b>${plSan(mv.san)}</b>. Znajdź kolejny dobry ruch, aby dokończyć motyw taktyczny.`);
  draw();
 }
@@ -3306,7 +3308,7 @@ async function retryContinuationMove(m){
  if(good){
   const cls=isBest?'best':pn?'excellent':cpLossPawns<0.05?'excellent':'good';
   c.moves.push({san:mv.san,from:mv.from,to:mv.to,color:side,fen:fenAfter,fenBefore,byUser:true});
-  c.fen=fenAfter;c.last={from:mv.from,to:mv.to};c.playerMoves++;c.arrows=retryMoveInfoArrows(fenBefore,mv);c.hint=null;
+  c.fen=fenAfter;c.last={from:mv.from,to:mv.to};c.playerMoves++;c.arrows=retryMoveInfoArrows(fenBefore,mv);c.hint=null;c.hintStep=0;c.hintMove=null;
   const extra={fenAfter,loss};if(pn)extra.pinBreak=pn.label;
   r.tl={my:tlMyEntry(fenBefore,mv,cpBefore,cpAfter,cls,extra),opp:null};
   playMoveSound(mv,g);
@@ -3320,7 +3322,7 @@ async function retryContinuationMove(m){
   /* Zapamiętaj stan kontynuacji sprzed złego ruchu — wracamy tylko o ten jeden ruch, bez resetu zadania */
   const prevLast=c.last,prevMoves=c.moves.slice();
   c.attempts=(c.attempts||0)+1;
-  c.waitingUser=false;c.busy=true;c.fen=fenAfter;c.last={from:mv.from,to:mv.to};c.arrows=retryMoveInfoArrows(fenBefore,mv);c.hint=null;
+  c.waitingUser=false;c.busy=true;c.fen=fenAfter;c.last={from:mv.from,to:mv.to};c.badMove={from:mv.from,to:mv.to};c.arrows=retryMoveInfoArrows(fenBefore,mv);c.hint=null;c.hintStep=0;c.hintMove=null;
   const tl=r.tl||(r.tl=tlFresh());tl.opp=null;
   tl.my=tlMyEntry(fenBefore,mv,cpBefore,cpAfter,cls,{fenAfter,loss});
   playMoveSound(mv,g);SFX.play('illegal');
@@ -3332,7 +3334,7 @@ async function retryContinuationMove(m){
   retryResetTimer=setTimeout(()=>{
    retryResetTimer=null;
    if(S.mode!=='retry'||S.retry!==r||r.token!==token||!r.cont||r.cont!==c)return;
-   busy=false;c.busy=false;c.waitingUser=true;c.fen=fenBefore;c.last=prevLast;c.moves=prevMoves;c.game=new Chess(fenBefore);c.hint=null;c.arrows=[];
+   busy=false;c.busy=false;c.waitingUser=true;c.fen=fenBefore;c.last=prevLast;c.moves=prevMoves;c.game=new Chess(fenBefore);c.hint=null;c.hintStep=0;c.hintMove=null;c.badMove=null;c.arrows=[];
    const t2=r.tl||(r.tl=tlFresh());t2.my=null;t2.opp=null;
    msg(`Wróć do pozycji sprzed złego ruchu i spróbuj ponownie — kontynuacja krok ${Math.min(c.playerMoves+1,c.maxPlayerMoves)}/${c.maxPlayerMoves} (próba ${c.attempts}). Możesz też kliknąć „Podpowiedź”.`);
    draw();
@@ -3391,13 +3393,17 @@ async function retryMove(m){
   const repSan=replyPv&&replyPv[0]?san(t.fen(),replyPv[0]):'';
   msg(`<b class="L">${plSan(mv.san)}</b> — zły ruch: ${esc(why)}${repSan?`; przeciwnik może zagrać <b>${plSan(repSan)}</b>`:''} (strata ok. ${cpLossPawns.toFixed(2)} piona). Wracam do pozycji sprzed błędu…`);
   draw();
+  const triedKey=String(r.pos);r.attemptsByPos=r.attemptsByPos||{};r.attemptsByPos[triedKey]=(r.attemptsByPos[triedKey]||0)+1;
   retryResetTimer=setTimeout(()=>{
    retryResetTimer=null;
    if(S.mode!=='retry'||S.retry!==r||r.token!==token)return;
    showRetry();
-   msg(`Wróć do pozycji sprzed błędu — spróbuj ponownie (błąd ${r.pos+1}/${r.list.length}). Możesz też kliknąć „Podpowiedź”.`);
+   const att=r.attemptsByPos[triedKey]||0;
+   if(att>=5){const bi=r.list[r.pos],bu=S.cls[bi].best,fenB=S.fens[bi];r.hintStep=2;r.hint=bu.slice(0,2);let why='';try{const g=new Chess(fenB),mm=g.move(uci2m(bu));if(mm)why=info(fenB,mm).t.join('; ')||TL_INFO_FALLBACK}catch(e){}
+    msg(`Wróć do pozycji sprzed błędu i spróbuj ponownie (błąd ${r.pos+1}/${r.list.length}, próba ${att}).<br><b>Trener podpowiada:</b> podświetlono figurę na polu <b>${bu.slice(0,2)}</b>. Kliknij „Podpowiedź”, aby zobaczyć ruch.${why?`<br><span class="mu">${esc(why)}</span>`:''}`);
+   }else msg(`Wróć do pozycji sprzed błędu — spróbuj ponownie (błąd ${r.pos+1}/${r.list.length}, próba ${att}). Możesz też kliknąć „Podpowiedź”.`);
    draw();
-  },1200);
+  },1800);
  }
 }
 $('#hintB').onclick=async()=>{
@@ -3405,25 +3411,30 @@ $('#hintB').onclick=async()=>{
  const r=S.retry;
  if(r.cont&&r.cont.active){
   if(!r.cont.waitingUser||r.cont.busy)return;
-  const token=r.token,c=r.cont;msg('Szukam podpowiedzi…');draw();
-  const x=await run(c.fen,{depth:Math.max(9,Math.min(11,S.D)),opts:OFF});
+  const token=r.token,c=r.cont,fenNow=c.fen;
+  if(c.hintMove&&c.hint){c.hintStep=3;msg(`Podpowiedź: zagraj <b>${plSan(san(c.fen,c.hintMove))}</b> (zielona strzałka).`);draw();return}
+  msg('Szukam podpowiedzi…');draw();
+  const x=await run(fenNow,{depth:Math.max(9,Math.min(11,S.D)),opts:OFF});
   if(token!==r.token||S.mode!=='retry'||S.retry!==r||!r.cont||r.cont!==c)return;
   const u=x&&x.lines&&x.lines[0]&&x.lines[0].pv&&x.lines[0].pv[0];
-  if(u){c.hint=u.slice(0,2);msg(`Podpowiedź: najlepszy ruch to <b>${plSan(san(c.fen,u))}</b> — zaznaczono pole startowe.`)}else msg('Brak podpowiedzi silnika.');
+  if(!u){msg('Brak podpowiedzi silnika.');draw();return}
+  c.hintMove=u;c.hint=u.slice(0,2);c.hintStep=2;
+  let why='';try{const g=new Chess(fenNow),mm=g.move(uci2m(u));if(mm)why=info(fenNow,mm).t.join('; ')||TL_INFO_FALLBACK}catch(e){}
+  msg(`Podpowiedź: podświetlono figurę na polu <b>${u.slice(0,2)}</b>.${why?` <span class="mu">${esc(why)}</span>`:''} Kliknij „Podpowiedź” ponownie, aby zobaczyć ruch.`);
   draw();return;
  }
  if(r.done||r.show)return;
  if(retryResetTimer||(r.tried&&r.tried.loss>5)){showRetry()}
  const rr=S.retry;stopRetryAnim(true);
- const bi=rr.list[rr.pos],bestUci=S.cls[bi].best,fenB=S.fens[bi];
- rr.hintStep=((rr.hintStep||0)%3)+1;
- let pc=null;try{pc=new Chess(fenB).get(bestUci.slice(0,2))}catch(e){}
- if(rr.hintStep===1){rr.hint=null;msg(`Podpowiedź (1/3): ruszaj figurą — <b>${NM[(pc&&pc.type)||'p']}</b>. Kliknij „Podpowiedź” ponownie, aby zobaczyć pole.`)}
- else if(rr.hintStep===2){rr.hint=bestUci.slice(0,2);msg(`Podpowiedź (2/3): ta figura stoi na polu <b>${bestUci.slice(0,2)}</b> (podświetlone). Gdzie ją przestawić?`)}
- else{
-  rr.hint=bestUci.slice(0,2);
+ const bi=rr.list[rr.pos],bestUci=S.cls[bi].best,fenB=S.fens[bi],fromSq=bestUci.slice(0,2);
+ if((rr.hintStep||0)<2){
+  rr.hintStep=2;rr.hint=fromSq;
+  let pc=null;try{pc=new Chess(fenB).get(fromSq)}catch(e){}
+  msg(`Podpowiedź: podświetlono figurę — <b>${NM[(pc&&pc.type)||'p']}</b> na polu <b>${fromSq}</b>. Kliknij „Podpowiedź” ponownie, aby zobaczyć ruch.`);
+ }else{
+  rr.hintStep=3;rr.hint=fromSq;
   let why='';try{const g=new Chess(fenB),mm=g.move(uci2m(bestUci));if(mm)why=info(fenB,mm).t.join('; ')||TL_INFO_FALLBACK}catch(e){}
-  msg(`Podpowiedź (3/3): zagraj <b>${plSan(san(fenB,bestUci))}</b> (zielona strzałka).${why?`<br><span class="mu">Dlaczego: ${esc(why)}.</span>`:''}`);
+  msg(`Podpowiedź: zagraj <b>${plSan(san(fenB,bestUci))}</b> (zielona strzałka).${why?`<br><span class="mu">Dlaczego: ${esc(why)}.</span>`:''}`);
  }
  draw();
 };
@@ -5488,7 +5499,11 @@ function initMobileUI(){
   rev.querySelector('.m-back').onclick=()=>mReviewShow('home');
   home.querySelector('#mRvRecalc').onclick=()=>{if(S.moves.length)runGameAnalysis()};
   home.querySelector('#mRvNew').onclick=()=>phoneNav('games');
-  home.querySelector('#mRvStart').onclick=()=>{if(S.moves.length&&S.cls.length===S.moves.length&&!S.analyzing)mReviewShow('review')};
+  home.querySelector('#mRvStart').onclick=()=>{
+   if(!S.moves.length||S.analyzing)return;
+   if(S.cls.length!==S.moves.length||!S.summary){try{classify()}catch(e){}}
+   if(S.cls.length===S.moves.length||S.ana.length===S.fens.length)mReviewShow('review');
+  };
   rev.querySelector('#mRvToHome').onclick=()=>mReviewShow('home');
   rev.querySelector('#mRvBottom').onclick=e=>{const b=e.target.closest('[data-rv]');if(!b)return;const a=b.dataset.rv;
    if(a==='prev')go(S.ply-1);else if(a==='next')go(S.ply+1);
@@ -5515,15 +5530,16 @@ function initMobileUI(){
   const kids=Array.from(tr.children);
   const orderEls=['#studyCoach','#trainMsgCard','#retryBox','#openCtrl','#retryTrainerCard','#turnLog','#trainMoves','#pop'].map(s=>$(s)).filter(Boolean);
   const rc0=$('#retryTrainerCard');
-  const slot=document.createElement('div');slot.id='mTrainBoard';slot.className='m-board-slot';
-  const bubble=document.createElement('div');bubble.id='mCoachBubble';bubble.hidden=true;bubble.onclick=()=>{MUI.coach=false;draw()};
+  const wrap=document.createElement('div');wrap.id='mTrainWrap';
+  wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div><div id="mCoachBubble" hidden></div></div>`;
+  const bubble=wrap.querySelector('#mCoachBubble');bubble.onclick=()=>{MUI.coach=false;draw()};
   const small=document.createElement('div');small.id='mSmallPrint';
   const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact)});
   const body=document.createElement('div');body.id='mTrainBody';body.className='m-screen-body';
   kids.forEach(k=>body.append(k));
   orderEls.forEach(el=>body.append(el));
-  tr.append(mMakeHead('Trening'),slot,bubble,small,bar,body);
+  tr.append(mMakeHead('Trening'),wrap,small,bar,body);
   if(rc0){const rs=document.createElement('button');rs.type='button';rs.id='mRetryStart';rs.className='pri m-only';rs.textContent='▶ Rozpocznij powtórkę';rs.onclick=()=>{const sc=$('#retryScope');if(sc&&sc.value==='history')startRetryHistory();else startRetryCurrent();};rc0.append(rs);}
  })();
  /* --- Zdarzenia paska, nawigacji i przycisków --- */
@@ -5531,6 +5547,9 @@ function initMobileUI(){
  if(menuBtn)menuBtn.onclick=()=>{if(!sm)return;const open=!sm.classList.contains('open');sm.classList.toggle('open',open);menuBtn.setAttribute('aria-expanded',String(open));const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded',String(open))};
  const mc=$('#mMenuClose');if(mc)mc.onclick=()=>closeSideMenu();
  const gb=$('#mGamesBtn');if(gb)gb.onclick=()=>phoneNav('games');
+ /* Na telefonie ustawienia linii i Elo z paska pod planszą przenosimy do menu (☰) */
+ const qbt=document.querySelector('.qb-tools'),sto=$('#sideTrainOpts');
+ if(qbt&&sto){const af=sto.querySelector('.autoflip-row');if(af)sto.insertBefore(qbt,af);else sto.append(qbt)}
  $$('#mTabBar [data-mnav]').forEach(b=>b.onclick=()=>{const k=b.dataset.mnav;if(k==='main')mCloseScreen();else phoneNav(k)});
 }
 function mTrainAction(a){
@@ -5543,6 +5562,8 @@ function mTrainAction(a){
  else if(a==='hint'){const h=$('#hintB');if(h)h.click()}
  else if(a==='show'){const b=$('#showB');if(b)b.click()}
  else if(a==='next'){const ln=$('#studyLearnNext');if(ln)ln.click();else{const b=$('#showB');if(b)b.click()}}
+ else if(a==='cont'){const b=$('#contB');if(b)b.click()}
+ else if(a==='back'){const b=$('#badBackB');if(b&&!b.hidden)b.click();else{showRetry();if(isPhoneUI())draw()}}
 }
 function phoneNav(kind){
  closeSideMenu();
@@ -5621,7 +5642,7 @@ function mRvSide(side){
 function mobileReviewSummaryHtml(){
  const w=mRvSide('w'),b=mRvSide('b');
  const hd=(S.curGame&&S.curGame.headers)||{};
- const rows=[['brilliant','Genialny'],['only','Jedyny'],['best','Najlepszy'],['excellent','Bardzo dobry'],['good','Okej'],['inaccuracy','Niedokładność'],['mistake','Błąd'],['blunder','Podstawka']];
+ const rows=[['book','📖 Książkowy'],['brilliant','Genialny'],['only','Jedyny'],['best','Najlepszy'],['excellent','Bardzo dobry'],['good','Okej'],['inaccuracy','Niedokładność'],['mistake','Błąd'],['blunder','Podstawka']];
  let h=`<div class="m-rv-players"><div class="m-rv-lbl"></div><div class="m-rv-pname">${esc(hd.White||'Białe')}</div><div class="m-rv-pname">${esc(hd.Black||'Czarne')}</div></div>`;
  h+=`<div class="m-rv-acc"><div class="m-rv-lbl">Celność</div><div class="m-rv-box light">${w.acc.toFixed(1)}</div><div class="m-rv-box dark">${b.acc.toFixed(1)}</div></div>`;
  h+='<div class="m-rv-rows">';
@@ -5647,7 +5668,9 @@ function renderMobileReview(){
   else h='<p class="m-rv-wait">Nie wczytano partii. Wybierz partię z listy (📋), aby ją przeanalizować.</p>';
   if(sumEl._h!==h){sumEl._h=h;sumEl.innerHTML=h}
  }
- const start=$('#mRvStart');const ready=!!(S.moves.length&&S.cls.length===S.moves.length&&S.summary&&!loading);if(start)start.disabled=!ready;
+ const analyzed=!!(S.moves.length&&S.ana.length===S.fens.length&&S.ana.every(Boolean)&&!loading);
+ if(analyzed&&(!S.summary||S.cls.length!==S.moves.length)&&!S.analyzing){try{classify()}catch(e){}}
+ const start=$('#mRvStart');if(start)start.disabled=!analyzed;
  const rec=$('#mRvRecalc');if(rec)rec.hidden=!(S.moves.length&&!loading);
  const rev=$('#mRvReview');if(!rev||MUI.reviewView!=='review'||rev.hidden)return;
  /* Pasek notacji u góry (przewijany poziomo) */
@@ -5693,7 +5716,14 @@ function renderMobileTrain(){
    const o=S.open,learn=studyMode()==='learn',finished=!!(o&&o.finished);
    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>${learn?'Zagraj ruch':'Pokaż'}</small></button>`;
   }else if(mode==='retry'){
-   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show"><span>👁</span><small>Rozwiązanie</small></button>`;
+   const rr=S.retry;
+   if(rr&&rr.anim){
+    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="back"><span>↩</span><small>Wróć</small></button>`;
+   }else if(rr&&rr.show&&!rr.contDone){
+    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="cont"><span>▶</span><small>Kontynuacja</small></button><button type="button" data-mact="back"><span>↩</span><small>Wróć</small></button>`;
+   }else{
+    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show"><span>👁</span><small>Rozwiązanie</small></button>`;
+   }
   }
   if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
  }
