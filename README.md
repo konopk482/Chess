@@ -19,7 +19,10 @@ Działa w przeglądarce, **bez serwera i bez instalacji** — wystarczy hosting 
 Wskaźnik **Online/Offline** jest w lewym górnym rogu.
 
 ## Telefon
-Na telefonie (≤ 760 px) aplikacja ma osobny, pełnoekranowy interfejs: górny pasek, planszę „Partia” i dolną nawigację (Partia, Analiza, Powtórki, Otwarcia, Trening). Każda zakładka otwiera własne pełnoekranowe okno (bez przewijania całości — przewijają się tylko listy wewnątrz). Pozostałe opcje (Partie, Trener AI, Ustawienia, dźwięki, klucze, wersja) są w menu ☰. Przycisk 🌡 na górnym pasku włącza/wyłącza termometr oceny.
+Na telefonie (≤ 760 px) aplikacja ma osobny, pełnoekranowy interfejs w stylu chess.com: górny pasek, planszę „Partia” i dolną nawigację (Partia, Analiza, Powtórki, Otwarcia, Trening).
+- **Analiza = Game Review**: najpierw ekran podsumowania (celność, liczba ruchów genialnych/najlepszych/błędów, ocena gry, pasek postępu analizy na tym samym ekranie), przycisk „Rozpocznij przegląd” otwiera widok z przewijaną notacją u góry, dużą planszą, dymkiem trenera w rogu planszy, wyjaśnieniem małym drukiem pod planszą i prostym menu na dole (Opcje, Trener, Wstecz, Dalej).
+- **Otwarcia** i **Powtórki** zaczynają się od pełnoekranowego menu wyboru, a po wybraniu pokazują planszę z dymkiem trenera, małym drukiem i prostym menu na dole.
+- W Ustawieniach można wybrać **typ figur** (Neo jak chess.com, Klasyczne, Nowoczesne) i **kolory planszy** (zielona, brązowa, niebieska, stalowa, fioletowa).
 
 ## Uruchomienie lokalnie
 ```bash

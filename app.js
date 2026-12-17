@@ -9,10 +9,21 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
    ===================================================================== */
 const PIECE_SVG={w:{},b:{}};
 let pieceSvgSeq=0;
-const PIECE_STYLE={
- w:{stroke:'#22272d',detail:'#22272d',dw:'1.25',stops:[['0%','#f6f8fa'],['50%','#d4dae2'],['100%','#aeb7c2']]},
- b:{stroke:'#101316',detail:'#aeb7c0',dw:'1.25',stops:[['0%','#5e6771'],['50%','#393f47'],['100%','#202429']]}
+const PIECE_SETS={
+ neo:{
+  w:{stroke:'#22272d',detail:'#22272d',dw:'1.25',stops:[['0%','#f6f8fa'],['50%','#d4dae2'],['100%','#aeb7c2']]},
+  b:{stroke:'#101316',detail:'#aeb7c0',dw:'1.25',stops:[['0%','#5e6771'],['50%','#393f47'],['100%','#202429']]}
+ },
+ classic:{
+  w:{stroke:'#1c1917',detail:'#1c1917',dw:'1.5',stops:[['0%','#ffffff'],['55%','#f3efe4'],['100%','#e2d9c3']]},
+  b:{stroke:'#080808',detail:'#d8d2c6',dw:'1.15',stops:[['0%','#4a4a4a'],['55%','#242424'],['100%','#101010']]}
+ },
+ modern:{
+  w:{stroke:'#2c4a66',detail:'#4a6f92',dw:'1.3',stops:[['0%','#ffffff'],['55%','#e6f0fa'],['100%','#bfd4e8']]},
+  b:{stroke:'#0c1a27',detail:'#8fb6d8',dw:'1.3',stops:[['0%','#3f5b73'],['55%','#21384c'],['100%','#0f2030']]}
+ }
 };
+let PIECE_STYLE=PIECE_SETS.neo,PIECE_SET='neo';
 const PIECE_SHAPES={
  p:P=>`<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="M18.3 21.5Q22.5 23.4 26.7 21.5M13.8 36.4Q22.5 38 31.2 36.4" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -40,14 +51,19 @@ const PIECE_SHAPES={
 <path d="M22.5 25C22.5 25 27 17.5 25.5 14.5C25.5 14.5 24.5 12 22.5 12C20.5 12 19.5 14.5 19.5 14.5C18 17.5 22.5 25 22.5 25Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="M22.5 5.4V11.8M19.4 8.1H25.6M12.5 30C18 27 27 27 32.5 30M12.5 33.5C18 30.5 27 30.5 32.5 33.5M12.5 37C18 34 27 34 32.5 37M15 24C17.5 20.5 20 19.5 22.5 21.5C25 19.5 27.5 20.5 30 24" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`
 };
-for(const col of ['w','b']){
- const P=PIECE_STYLE[col];
- for(const t of ['p','n','b','r','q','k']){
-  const pal={grad:'url(#@@GID@@)',stroke:P.stroke,detail:P.detail,dw:P.dw};
-  const stops=P.stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
-  PIECE_SVG[col][t]=`<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"><defs><linearGradient id="@@GID@@" x1="0%" y1="0%" x2="0%" y2="100%">${stops}</linearGradient></defs>${PIECE_SHAPES[t](pal)}</svg>`;
+function buildPieceSet(name){
+ PIECE_SET=PIECE_SETS[name]?name:'neo';PIECE_STYLE=PIECE_SETS[PIECE_SET];
+ for(const col of ['w','b']){
+  const P=PIECE_STYLE[col];
+  for(const t of ['p','n','b','r','q','k']){
+   const pal={grad:'url(#@@GID@@)',stroke:P.stroke,detail:P.detail,dw:P.dw};
+   const stops=P.stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
+   PIECE_SVG[col][t]=`<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"><defs><linearGradient id="@@GID@@" x1="0%" y1="0%" x2="0%" y2="100%">${stops}</linearGradient></defs>${PIECE_SHAPES[t](pal)}</svg>`;
+  }
  }
+ try{for(const k in SC)delete SC[k]}catch(e){}
 }
+buildPieceSet('neo');
 function pieceSvg(color,type,seed){
  const c=color==='b'?'b':'w',t=PIECE_SVG[c][type]?type:'p';
  const gid=seed!=null?'pg-'+String(seed).replace(/[^a-zA-Z0-9_-]/g,''):'pg'+(++pieceSvgSeq);
@@ -965,6 +981,7 @@ async function runGameAnalysis(){
  const id=++S.aid,n=S.fens.length;S.D=+$('#depth').value;S.ana=[];S.cls=[];S.quick={};S.opening=null;S.summary=null;S.analyzing=true;
  engineStopAll();
  $('#anaBtn').disabled=true;$('#reanaBtn').hidden=true;$('#sumCard').hidden=true;$('#summary').innerHTML='';$('#prog').style.width='0';$('#stat').textContent='Uruchamiam silniki…';
+ {const mp=$('#mRvProg'),mt=$('#mRvLoadTxt'),ml=$('#mRvLoad');if(mp)mp.style.width='0';if(mt)mt.textContent='Uruchamiam silnik…';if(ml)ml.hidden=false}if(isPhoneUI()&&MUI.screen==='analysis')draw();
  setOpeningBanner(null);
  /* Równolegle z silnikiem: sprawdzanie książki otwarć w Lichess Explorer dla pierwszych 20 półruchów */
  const bookP=prefetchBook();
@@ -988,6 +1005,7 @@ async function runGameAnalysis(){
     res={cp:r&&r.lines&&r.lines.length?r.lines[0].cp:0,lines:r&&r.lines?r.lines:[]};
    }
    S.ana[i]=res;done++;$('#prog').style.width=done/n*100+'%';
+   {const mp=$('#mRvProg'),mt=$('#mRvLoadTxt'),ml=$('#mRvLoad');if(ml)ml.hidden=false;if(mp)mp.style.width=(done/n*100)+'%';if(mt)mt.textContent=`Analizuję pozycję ${done}/${n}…`}
    $('#stat').textContent=`Analizuję pozycję ${done}/${n} (silników: ${engines.length})…`;
    if(i==S.ply&&S.mode=='view')draw();
   }
@@ -1457,7 +1475,7 @@ function info(fen,mv){
  const newDefReal=newDef.filter(s=>!wasBlocked.includes(s));
  for(const s of newDefReal.slice(0,3)){
   const under=attackersOf(B,opp,s);
-  const NMI={p:'pionkiem',n:'skoczkiem',b:'gońcem',r:'wieżą',q:'hetmanem',k:'królem'};
+  const NMI={p:'pionka',n:'skoczka',b:'gońca',r:'wieżę',q:'hetmana',k:'króla'};
   if(under.length)t.push(`broniąc ${NM[B[s].type]} na ${s} (atakowaną przez ${NMI[B[under[0]].type]||NM[B[under[0]].type]} z ${under[0]})`);
   a.push([to,s,'#3B82F6',0,'threats',0.92,'defense']);
  }
@@ -2391,8 +2409,12 @@ function draw(){
  }
  else if($('#retryBox'))$('#retryBox').hidden=true;
  renderStudyCoach();
- {const tt=$('#t-train');if(tt)tt.dataset.mode=(S.mode==='retry'?'retry':S.mode==='openings'?'openings':S.mode==='play'?'play':'idle');
+ {const tt=$('#t-train');if(tt){const ph=isPhoneUI()&&MUI.inited&&MUI.screen&&['retry','openings','play'].includes(MUI.screen);tt.dataset.mode=ph?(MUI.trainMode||MUI.screen):(S.mode==='retry'?'retry':S.mode==='openings'?'openings':S.mode==='play'?'play':'idle')}
   const ma=$('#mPlayAuto');if(ma)ma.classList.toggle('on',autoFlipOn());}
+ if(isPhoneUI()&&MUI.inited){
+  if(MUI.screen==='analysis')renderMobileReview();
+  else if(MUI.screen==='retry'||MUI.screen==='openings'||MUI.screen==='play')renderMobileTrain();
+ }
  if(S.mode!='retry'&&S.mode!='openings'&&!S.prev&&!PEEK.data)ensurePop(V);
  if(promo)positionPromo();
 }
@@ -3152,6 +3174,7 @@ function showRetry(){
  trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.hintStep=0;r.doneCp=null;r.lastFrom=null;r.lastTo=null;r.fenAfter=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};r.token=(r.token||0)+1;
  busy=false;
+ if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='retry'}
  R=new Chess(S.fens[i]);S.mode='retry';S.sel=null;S.prev=null;cancelPlay();applySessionFlip(S.uc);
  setOpeningBanner(S.opening);
  $('#tbtn').hidden=false;const nb=$('#nextB');if(nb)nb.disabled=false;
@@ -3634,6 +3657,7 @@ function startPlay(fen,silent){
  const pcEl=$('#playCol'),pcol=pcEl?pcEl.value:'auto';
  const uc=(pcol==='w'||pcol==='b')?pcol:P.turn();
  PL={token:PL.token+1,fens:[fen],cp:curCp,uc,pv:null,evalFen:null,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:null,branchFlip:null,oppStart:Date.now()};
+ if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  if(!silent)afterMove();else draw();
 }
@@ -3642,7 +3666,7 @@ $('#whatif').onclick=()=>{
  if(S.mode!='play'&&$('#t-train').hidden)tab('train');
  startPlay(START);
 };
-function resetPlaySession(){if(S.mode==='play'){engineStopAll();PL.token++;busy=false;closePromo();startPlay(START)}}
+function resetPlaySession(){if(S.mode==='play'){if(isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play'}engineStopAll();PL.token++;busy=false;closePromo();startPlay(START)}}
 const undoLegacyBtn=$('#undo');if(undoLegacyBtn)undoLegacyBtn.onclick=()=>undoMove();
 function playMove(m){
  clearMarks();
@@ -4328,7 +4352,7 @@ function startStudyChapter(idx){
  renderOpenInfo();renderStudyChapters();
  translateChapterComments(ch);
  const brNote=ch.branchNote&&skip>0?`<br><b>Wspólny początek z kursem „${esc(ch.branchNote.fromName)}” pominięty</b> — start od ruchu ${esc(plyLabel(skip,ch.moves[skip].san))}.`:'';
- if(isPhoneUI()){const tb=$('#mTrainBody');if(tb)tb.scrollTop=0}
+ if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='openings';const tb=$('#mTrainBody');if(tb)tb.scrollTop=0}
  msg(`Kurs: <b>${esc(STUDY.name)}</b> — rozdział <b>${esc(ch.name)}</b>.${brNote}${mode==='learn'?' <span class="mu">Tryb Nauki — trener podświetla figurę, rysuje strzałkę i tłumaczy każdy ruch.</span>':mode==='quiz'?' <span class="mu">Test Wiedzy — bez podpowiedzi.</span>':''}<br>${openTurnMsg()}`);
  draw();
  o.oppStart=Date.now();
@@ -5426,29 +5450,54 @@ async function askAI(q){
    Desktop pozostaje bez zmian (styl tylko w media query max-width:760px).
    ===================================================================== */
 function isPhoneUI(){return !!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches)}
-const MUI={screen:null,inited:false,lastTrain:null};
+const MUI={screen:null,inited:false,lastTrain:null,reviewView:'home',trainView:'menu',trainMode:null,coach:true};
 function mMakeHead(title){
  const d=document.createElement('div');d.className='m-head';
  d.innerHTML=`<button type="button" class="m-back" aria-label="Wróć" title="Wróć">←</button><div class="m-title">${esc(title)}</div><div class="m-head-actions"></div>`;
- d.querySelector('.m-back').onclick=()=>mCloseScreen();
+ d.querySelector('.m-back').onclick=()=>mBack();
  return d;
+}
+function mBack(){
+ if(MUI.screen==='analysis'&&MUI.reviewView==='review'){mReviewShow('home');return}
+ if((MUI.screen==='openings'||MUI.screen==='retry')&&MUI.trainView==='board'){MUI.trainView='menu';if(MUI.screen==='openings')setOpenCtrlCollapsed(false);draw();return}
+ mCloseScreen();
 }
 function initMobileUI(){
  if(MUI.inited||!isPhoneUI())return;MUI.inited=true;
- /* --- Analiza: head + sterowanie + plansza + przewijany panel (podsumowanie, ruchy, silnik) --- */
+ /* --- Analiza = Game Review (ekran podsumowania + przegląd z planszą), jak w chess.com --- */
  (function(){
   const an=$('#t-analysis');if(!an)return;
-  const kids=Array.from(an.children),ctrl=kids[0],sum=$('#sumCard'),mvCard=$('#moves')&&$('#moves').closest('.card'),eng=$('#engPanel'),chart=$('.chartwrap');
-  kids.forEach(k=>k.remove());
-  const slot=document.createElement('div');slot.id='mAnalysisBoard';slot.className='m-board-slot';
-  const body=document.createElement('div');body.id='mAnalysisBody';body.className='m-screen-body';
-  an.append(mMakeHead('Analiza'),ctrl,slot,body);
-  if(chart)body.append(chart);
-  if(sum){sum.open=false;body.append(sum)}
-  if(mvCard)body.append(mvCard);
-  if(eng)body.append(eng);
+  const kids=Array.from(an.children);
+  const old=document.createElement('div');old.id='mAnaOld';old.className='m-ana-old';kids.forEach(k=>old.appendChild(k));
+  const home=document.createElement('div');home.id='mRvHome';
+  home.innerHTML=`<div class="m-head m-rv-head"><button type="button" class="m-back" aria-label="Wróć">✕</button><div class="m-title">Game Review</div><button type="button" id="mRvRecalc" class="m-head-btn" title="Analizuj ponownie">↻</button></div>
+   <div class="m-screen-body" id="mRvHomeBody">
+    <div id="mRvLoad" hidden><div class="m-rv-prog"><i id="mRvProg"></i></div><div id="mRvLoadTxt">Analizuję partię…</div></div>
+    <div id="mRvSummary"></div>
+    <button type="button" id="mRvStart" class="m-rv-start" disabled>▶ Rozpocznij przegląd</button>
+    <button type="button" id="mRvNew" class="m-rv-new">Wybierz inną partię</button>
+   </div>`;
+  const rev=document.createElement('div');rev.id='mRvReview';rev.hidden=true;
+  rev.innerHTML=`<div class="m-head m-rv-head"><button type="button" class="m-back" aria-label="Wróć">✕</button><div class="m-title">Game Review</div><button type="button" id="mRvToHome" class="m-head-btn" title="Podsumowanie">📊</button></div>
+   <div id="mRvMoves" aria-label="Notacja ruchów"></div>
+   <div id="mRvBoardWrap"><div id="mRvHolder"><div id="mRvBoardSlot" class="m-board-slot"></div><div id="mRvBubble" hidden></div></div></div>
+   <div id="mRvExpl"></div>
+   <div id="mRvBottom" class="m-simple-bar"><button type="button" data-rv="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-rv="coach"><span>💬</span><small>Trener</small></button><button type="button" data-rv="prev"><span>◀</span><small>Wstecz</small></button><button type="button" data-rv="next"><span>▶</span><small>Dalej</small></button></div>`;
+  an.append(old,home,rev);
+  home.querySelector('.m-back').onclick=()=>mCloseScreen();
+  rev.querySelector('.m-back').onclick=()=>mReviewShow('home');
+  home.querySelector('#mRvRecalc').onclick=()=>{if(S.moves.length)runGameAnalysis()};
+  home.querySelector('#mRvNew').onclick=()=>phoneNav('games');
+  home.querySelector('#mRvStart').onclick=()=>{if(S.moves.length&&S.cls.length===S.moves.length&&!S.analyzing)mReviewShow('review')};
+  rev.querySelector('#mRvToHome').onclick=()=>mReviewShow('home');
+  rev.querySelector('#mRvBottom').onclick=e=>{const b=e.target.closest('[data-rv]');if(!b)return;const a=b.dataset.rv;
+   if(a==='prev')go(S.ply-1);else if(a==='next')go(S.ply+1);
+   else if(a==='opts'){const sm=$('#sideMenu');if(sm){sm.classList.add('open');const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded','true')}}
+   else if(a==='coach'){MUI.coach=!MUI.coach;draw()}};
+  const bub=rev.querySelector('#mRvBubble');if(bub)bub.onclick=()=>{MUI.coach=false;draw()};
+  rev.querySelector('#mRvMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(b)go(+b.dataset.ply)});
  })();
- /* --- Trener AI: tylko nagłówek --- */
+ /* --- Trener AI --- */
  (function(){const ai=$('#t-ai');if(ai&&!ai.querySelector('.m-head'))ai.prepend(mMakeHead('Trener AI'))})();
  /* --- Partie: nagłówek + wyszukiwarka + lista --- */
  (function(){
@@ -5460,18 +5509,22 @@ function initMobileUI(){
   kids.forEach(k=>body.append(k));
   g.append(head,slot,body);if(hdr)slot.append(hdr);
  })();
- /* --- Trening (powtórki / otwarcia / wolny trening): head + plansza + pasek + przewijany panel --- */
+ /* --- Tryby treningowe: plansza + dymek trenera + mały druk + proste menu na dole + panel menu wstępnego --- */
  (function(){
   const tr=$('#t-train');if(!tr)return;
-  const kids=Array.from(tr.children);kids.forEach(k=>k.remove());
+  const kids=Array.from(tr.children);
+  const orderEls=['#studyCoach','#trainMsgCard','#retryBox','#openCtrl','#retryTrainerCard','#turnLog','#trainMoves','#pop'].map(s=>$(s)).filter(Boolean);
+  const rc0=$('#retryTrainerCard');
   const slot=document.createElement('div');slot.id='mTrainBoard';slot.className='m-board-slot';
-  const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only';
-  bar.innerHTML=`<button type="button" id="mPlayUndo">↶ Cofnij</button><button type="button" id="mPlayReset">↺ Reset</button><button type="button" id="mPlayAuto">⇅ Auto obrót</button><button type="button" id="mPlaySet">⚙ Ustawienia</button>`;
+  const bubble=document.createElement('div');bubble.id='mCoachBubble';bubble.hidden=true;bubble.onclick=()=>{MUI.coach=false;draw()};
+  const small=document.createElement('div');small.id='mSmallPrint';
+  const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact)});
   const body=document.createElement('div');body.id='mTrainBody';body.className='m-screen-body';
   kids.forEach(k=>body.append(k));
-  const order=[$('#studyCoach'),$('#trainMsgCard'),$('#retryBox'),$('#openCtrl'),$('#retryTrainerCard'),$('#turnLog'),$('#trainMoves'),$('#pop')];
-  order.forEach(el=>{if(el)body.append(el)});
-  tr.append(mMakeHead('Trening'),slot,bar,body);
+  orderEls.forEach(el=>body.append(el));
+  tr.append(mMakeHead('Trening'),slot,bubble,small,bar,body);
+  if(rc0){const rs=document.createElement('button');rs.type='button';rs.id='mRetryStart';rs.className='pri m-only';rs.textContent='▶ Rozpocznij powtórkę';rs.onclick=()=>{const sc=$('#retryScope');if(sc&&sc.value==='history')startRetryHistory();else startRetryCurrent();};rc0.append(rs);}
  })();
  /* --- Zdarzenia paska, nawigacji i przycisków --- */
  const menuBtn=$('#mMenuBtn'),sm=$('#sideMenu');
@@ -5479,10 +5532,17 @@ function initMobileUI(){
  const mc=$('#mMenuClose');if(mc)mc.onclick=()=>closeSideMenu();
  const gb=$('#mGamesBtn');if(gb)gb.onclick=()=>phoneNav('games');
  $$('#mTabBar [data-mnav]').forEach(b=>b.onclick=()=>{const k=b.dataset.mnav;if(k==='main')mCloseScreen();else phoneNav(k)});
- const bu=$('#mPlayUndo');if(bu)bu.onclick=()=>undoMove();
- const br=$('#mPlayReset');if(br)br.onclick=()=>{resetPlaySession();if(isPhoneUI())mOpenScreen('play')};
- const ba=$('#mPlayAuto');if(ba)ba.onclick=()=>{setAutoFlip(!autoFlipOn());};
- const bs=$('#mPlaySet');if(bs)bs.onclick=()=>{if(!sm)return;sm.classList.add('open');menuBtn&&menuBtn.setAttribute('aria-expanded','true')};
+}
+function mTrainAction(a){
+ const o=S.open,r=S.retry;
+ if(a==='opts'){const sm=$('#sideMenu');if(sm){sm.classList.add('open');}}
+ else if(a==='coach'){MUI.coach=!MUI.coach;draw()}
+ else if(a==='undo'){undoMove()}
+ else if(a==='reset'){resetPlaySession();if(isPhoneUI())mOpenScreen('play')}
+ else if(a==='auto'){setAutoFlip(!autoFlipOn())}
+ else if(a==='hint'){const h=$('#hintB');if(h)h.click()}
+ else if(a==='show'){const b=$('#showB');if(b)b.click()}
+ else if(a==='next'){const ln=$('#studyLearnNext');if(ln)ln.click();else{const b=$('#showB');if(b)b.click()}}
 }
 function phoneNav(kind){
  closeSideMenu();
@@ -5490,47 +5550,196 @@ function phoneNav(kind){
  if(kind==='games'||kind==='analysis'||kind==='ai'){tab(kind);return}
  MUI.lastTrain=kind;
  $$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train===kind));
- if(kind==='retry'){tabCore('train');const r=$('#retry');if(r)r.click();mOpenScreen('retry');return}
- if(kind==='openings'){tabCore('train');startOpenings();mOpenScreen('openings');return}
- if(kind==='whatif'){tabCore('train');const w=$('#whatif');if(w)w.click();mOpenScreen('play');return}
+ if(kind==='retry'){MUI.trainMode='retry';MUI.trainView='menu';tabCore('train');mOpenScreen('retry');return}
+ if(kind==='openings'){MUI.trainMode='openings';MUI.trainView='menu';tabCore('train');startOpenings();MUI.trainMode='openings';MUI.trainView='menu';setOpenCtrlCollapsed(false);mOpenScreen('openings');return}
+ if(kind==='whatif'){MUI.trainMode='play';MUI.trainView='board';tabCore('train');const w=$('#whatif');if(w)w.click();mOpenScreen('play');return}
 }
 function mMountBoardHome(){
  const bb=$('#boardBlock'),home=$('#centerCol'),qb=$('.board-quick-bar');
  if(bb&&home&&bb.parentElement!==home)home.insertBefore(bb,qb||home.firstChild);
 }
-function mOrderTrainBody(){
- const body=$('#mTrainBody');if(!body)return;
- ['#studyCoach','#trainMsgCard','#retryBox','#openCtrl','#retryTrainerCard','#turnLog','#trainMoves','#pop'].forEach(s=>{const el=$(s);if(el)body.append(el)});
-}
 function mOpenScreen(name){
  if(!isPhoneUI())return;
  if(!MUI.inited)initMobileUI();
  closeSideMenu();
- if(name==='retry'||name==='openings'||name==='play'){mOrderTrainBody();const tb=$('#mTrainBody');if(tb)tb.scrollTop=0}
  const map={games:'#t-games',analysis:'#t-analysis',retry:'#t-train',openings:'#t-train',play:'#t-train',ai:'#t-ai'};
  MUI.screen=name;
  document.body.classList.add('m-screen-open');
  document.body.dataset.mscreen=name;
  const scr=$(map[name]);
- const boardScreens=['analysis','retry','openings','play'];
- if(boardScreens.includes(name)){
-  const slot=name==='analysis'?$('#mAnalysisBoard'):$('#mTrainBoard');
+ if(name==='analysis'){
+  /* Zawsze najpierw ekran podsumowania Game Review (z paskiem ładowania, jeśli analiza trwa) */
+  if($('#mRvHome'))$('#mRvHome').hidden=false;
+  if($('#mRvReview'))$('#mRvReview').hidden=true;
+  MUI.reviewView='home';document.body.classList.remove('m-review');
+  mMountBoardHome();
+ }else if(name==='retry'||name==='openings'||name==='play'){
+  MUI.trainMode=name;
+  const slot=$('#mTrainBoard');
   if(slot&&$('#boardBlock'))slot.append($('#boardBlock'));
- }else mMountBoardHome();
+  const tb=$('#mTrainBody');if(tb)tb.scrollTop=0;
+ }else{
+  document.body.classList.remove('m-review');
+  mMountBoardHome();
+ }
  const titles={games:'Partie',analysis:'Analiza',retry:'Powtórz błędy',openings:'Otwarcia',play:'Wolny trening',ai:'Trener AI'};
  if(scr){const t=scr.querySelector('.m-head .m-title');if(t)t.textContent=titles[name]||''}
  $$('#mTabBar [data-mnav]').forEach(b=>b.classList.toggle('on',b.dataset.mnav===(name==='play'?'whatif':name)));
- const tt=$('#t-train');if(tt)tt.dataset.mode=name==='play'?'play':name==='openings'?'openings':name==='retry'?'retry':'idle';
+ const tt=$('#t-train');if(tt){tt.dataset.mode=(name==='play'||name==='openings'||name==='retry')?name:(S.mode==='retry'?'retry':S.mode==='openings'?'openings':S.mode==='play'?'play':'idle');if(name==='retry'||name==='openings')tt.dataset.view=MUI.trainView==='board'?'board':'menu';}
  draw();
 }
 function mCloseScreen(){
  if(!isPhoneUI())return;
- MUI.screen=null;document.body.classList.remove('m-screen-open');delete document.body.dataset.mscreen;
+ MUI.screen=null;MUI.reviewView='home';
+ document.body.classList.remove('m-screen-open','m-review');delete document.body.dataset.mscreen;
  mMountBoardHome();
  $$('#mTabBar [data-mnav]').forEach(b=>b.classList.toggle('on',b.dataset.mnav==='main'));
  draw();
 }
-/* Termometr oceny: opcja w Ustawieniach + przycisk na górnym pasku telefonu */
+function mReviewShow(view){
+ MUI.reviewView=view;
+ const home=$('#mRvHome'),rev=$('#mRvReview');
+ if(view==='review'){
+  if(home)home.hidden=true;if(rev)rev.hidden=false;
+  document.body.classList.add('m-review');
+  const slot=$('#mRvBoardSlot');if(slot&&$('#boardBlock'))slot.append($('#boardBlock'));
+ }else{
+  if(rev)rev.hidden=true;if(home)home.hidden=false;
+  document.body.classList.remove('m-review');
+  mMountBoardHome();
+ }
+ draw();
+}
+/* --- Game Review: podsumowanie (ekran ładowania = ten sam ekran z paskiem) --- */
+function mRvSide(side){
+ const sm=S.summary;if(!sm)return{acc:0,acpl:0,cnt:{},rating:0};
+ const off=sm.officialAcc||{},o=side==='w'?off.w:off.b,d=sm[side]||{};
+ const acc=o!=null?o:(d.acc||0),acpl=d.acpl||0;
+ const rating=estimateElo(acpl,acc,(sm.pgnRating||{})[side]);
+ return{acc,acpl,cnt:d.cnt||{},rating};
+}
+function mobileReviewSummaryHtml(){
+ const w=mRvSide('w'),b=mRvSide('b');
+ const hd=(S.curGame&&S.curGame.headers)||{};
+ const rows=[['brilliant','Genialny'],['only','Jedyny'],['best','Najlepszy'],['excellent','Bardzo dobry'],['good','Okej'],['inaccuracy','Niedokładność'],['mistake','Błąd'],['blunder','Podstawka']];
+ let h=`<div class="m-rv-players"><div class="m-rv-lbl"></div><div class="m-rv-pname">${esc(hd.White||'Białe')}</div><div class="m-rv-pname">${esc(hd.Black||'Czarne')}</div></div>`;
+ h+=`<div class="m-rv-acc"><div class="m-rv-lbl">Celność</div><div class="m-rv-box light">${w.acc.toFixed(1)}</div><div class="m-rv-box dark">${b.acc.toFixed(1)}</div></div>`;
+ h+='<div class="m-rv-rows">';
+ for(const [k,label] of rows){
+  const c=CL[k],nw=(w.cnt[k]||0),nb=(b.cnt[k]||0),fg=(k==='blunder'||k==='brilliant'||k==='only')?'#fff':'#14171a';
+  h+=`<div class="m-rv-row"><div class="m-rv-lbl">${esc(label)}</div><div class="m-rv-cnt" style="color:${c[2]}">${nw}</div><div class="m-rv-badge"><span style="background:${c[2]};color:${fg}">${esc(c[0])}</span></div><div class="m-rv-cnt" style="color:${c[2]}">${nb}</div></div>`;
+ }
+ h+='</div>';
+ h+=`<div class="m-rv-acc m-rv-rate"><div class="m-rv-lbl">Ocena gry</div><div class="m-rv-box light">${w.rating}</div><div class="m-rv-box dark">${b.rating}</div></div>`;
+ h+=`<div class="m-rv-extra">Twoja strona: <b>${S.uc==='b'?'czarne':'białe'}</b>${S.opening&&S.opening.name?` · Debiut: <b>${esc((S.opening.eco?S.opening.eco+' — ':'')+S.opening.name)}</b>`:''}</div>`;
+ return h;
+}
+function renderMobileReview(){
+ const home=$('#mRvHome');if(!home)return;
+ const loading=!!S.analyzing;
+ const loadEl=$('#mRvLoad');if(loadEl)loadEl.hidden=!loading;
+ const sumEl=$('#mRvSummary');
+ if(sumEl){
+  let h;
+  if(S.moves.length&&S.cls.length===S.moves.length&&S.summary&&!loading)h=mobileReviewSummaryHtml();
+  else if(loading)h='<p class="m-rv-wait">Silnik ocenia pozycje… Wyniki pojawią się tutaj automatycznie.</p>';
+  else if(S.moves.length)h='<p class="m-rv-wait">Partia jest wczytana. Kliknij ↻ u góry, aby ją przeanalizować.</p>';
+  else h='<p class="m-rv-wait">Nie wczytano partii. Wybierz partię z listy (📋), aby ją przeanalizować.</p>';
+  if(sumEl._h!==h){sumEl._h=h;sumEl.innerHTML=h}
+ }
+ const start=$('#mRvStart');const ready=!!(S.moves.length&&S.cls.length===S.moves.length&&S.summary&&!loading);if(start)start.disabled=!ready;
+ const rec=$('#mRvRecalc');if(rec)rec.hidden=!(S.moves.length&&!loading);
+ const rev=$('#mRvReview');if(!rev||MUI.reviewView!=='review'||rev.hidden)return;
+ /* Pasek notacji u góry (przewijany poziomo) */
+ const strip=$('#mRvMoves');
+ let h='';
+ if(!S.moves.length)h='<span class="m-rv-mvempty">Brak ruchów</span>';
+ else S.moves.forEach((m,i)=>{
+  if(i%2===0)h+=`<span class="m-rv-num">${Math.floor(i/2)+1}.</span>`;
+  const c=S.cls[i],k=c?CL[c.c]:null,fg=c&&(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a';
+  h+=`<button type="button" class="m-rv-tok${i+1===S.ply?' on':''}" data-ply="${i+1}">${k?`<i class="m-rv-ic" style="background:${k[2]};color:${fg}">${esc(k[0])}</i>`:''}<span>${esc(plSan(m.san))}</span></button>`;
+ });
+ if(strip&&strip._h!==h){strip._h=h;strip.innerHTML=h}
+ if(strip&&strip.scrollWidth>strip.clientWidth){
+  const act=strip.querySelector('.m-rv-tok.on');
+  if(act){const target=act.offsetLeft-strip.clientWidth/2+act.offsetWidth/2;strip.scrollLeft=Math.max(0,target)}
+ }
+ const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
+ let expl='',bubHtml='';
+ if(mv&&c){
+  const k=CL[c.c];let why='';try{const ii=info(S.fens[i],mv);why=ii.t&&ii.t.length?ii.t.join('; '):''}catch(e){}
+  if(!why)why='spokojny ruch pozycyjny — poprawia ustawienie figur';
+  expl=`<b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a'}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(S.ana[S.ply]?S.ana[S.ply].cp:0))}</span><br><span class="m-rv-why">${esc(why)}</span>`;
+  bubHtml=`<div class="m-rv-bub-h"><span class="m-rv-bub-ic" style="background:${k[2]};color:${(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a'}">${esc(k[0])}</span> <b>${esc(moveLabel(i,mv.san))}</b> — ${esc(k[1])}</div><div class="m-rv-bub-t">${esc(why.length>220?why.slice(0,217)+'…':why)}${c.best&&c.u!==c.best?`<br><b>Lepszy ruch:</b> ${esc(plSan(san(S.fens[i],c.best)))}`:''}</div>`;
+ }else expl='<span class="mu">Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</span>';
+ const expEl=$('#mRvExpl');if(expEl&&expEl._h!==expl){expEl._h=expl;expEl.innerHTML=expl}
+ const bub=$('#mRvBubble');
+ if(bub){
+  if(bubHtml&&MUI.coach){if(bub._h!==bubHtml){bub._h=bubHtml;bub.innerHTML=bubHtml}bub.hidden=false}else bub.hidden=true;
+ }
+}
+/* --- Tryby treningowe na telefonie: plansza + dymek trenera + mały druk + proste menu --- */
+function renderMobileTrain(){
+ const tr=$('#t-train');if(!tr)return;
+ const mode=(isPhoneUI()&&MUI.trainMode)?MUI.trainMode:S.mode;
+ const menuView=(MUI.trainView==='menu')&&(mode==='openings'||mode==='retry');
+ tr.dataset.view=menuView?'menu':'board';
+ const bar=$('#mPlayBar');
+ if(bar){
+  let btns='';
+  if(mode==='play'){
+   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button><button type="button" data-mact="auto" class="${autoFlipOn()?'on':''}"><span>⇅</span><small>Auto obrót</small></button>`;
+  }else if(mode==='openings'){
+   const o=S.open,learn=studyMode()==='learn',finished=!!(o&&o.finished);
+   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>${learn?'Zagraj ruch':'Pokaż'}</small></button>`;
+  }else if(mode==='retry'){
+   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="coach" class="${MUI.coach?'on':''}"><span>💬</span><small>Trener</small></button><button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show"><span>👁</span><small>Rozwiązanie</small></button>`;
+  }
+  if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
+ }
+ if(menuView)return;
+ const bubble=$('#mCoachBubble'),small=$('#mSmallPrint');
+ let bubText='',smallText='';
+ if(mode==='openings'&&S.open&&S.open.study){
+  const o=S.open,exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
+  if(o.finished){
+   bubText='Kurs ukończony! Wybierz polecany wariant z menu (☰) albo wróć strzałką, aby zmienić kurs.';
+  }else if(exp&&exp.color===o.col&&!o.busy){
+   bubText=studyExpectedExplain(o,exp).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  }else if(last){
+   let why=last.comment?commentDisplay(last.comment):'';
+   if(!why&&o.fens&&o.fens.length>1){const fb=o.fens[o.fens.length-2];try{const t=new Chess(fb);const mm=t.move({from:last.from,to:last.to,promotion:last.promotion||undefined});if(mm)why=studyMoveExplain(fb,mm)}catch(e){}}
+   bubText=plSan(last.san)+' — '+(why||'ruch z kursu');
+  }else bubText='Wybierz ruch na planszy.';
+  smallText=(()=>{if(o.finished)return 'Ukończono rozdział „'+esc(STUDY.activeChapter?STUDY.activeChapter.name:'')+'”';if(exp&&exp.color===o.col){const mv=exp.san?plSan(exp.san):'';return 'Twój ruch: '+(mv||'zagraj ruch z kursu')+' · '+(exp.comment?commentDisplay(exp.comment):'')}if(last)return 'Ostatni ruch: '+plSan(last.san)+(last.comment?' — '+commentDisplay(last.comment):'');return ''})();
+ }else if(mode==='retry'){
+  const r=S.retry,m=$('#msg');
+  bubText=(m?m.innerText:'').replace(/\s+/g,' ').trim();
+  smallText=bubText;
+  if(r&&r.cont&&r.cont.active)smallText='Kontynuacja taktyki: krok '+Math.min(r.cont.playerMoves+1,r.cont.maxPlayerMoves)+'/'+r.cont.maxPlayerMoves;
+  else{
+   const i=r?r.list[r.pos]:-1;const mv=i>=0&&S.moves[i]?S.moves[i]:null;
+   if(mv)smallText=(i%2===0?`${Math.floor(i/2)+1}. `:`${Math.floor(i/2)+1}... `)+plSan(mv.san)+' było błędem — znajdź lepszy ruch';
+   if(r&&r.tried&&r.tried.cls){const k=CL[r.tried.cls];smallText+=` · ${k[0]} ${k[1]}`}
+  }
+ }else if(mode==='play'){
+  const tl=PL&&PL.tl;const e=tl&&(tl.opp||tl.my);const m=$('#msg');
+  if(e)bubText=tlMoveText(e)+' — '+(e.infoText||'ruch pozycyjny');
+  smallText=(m?m.innerText.replace(/\s+/g,' ').trim():'')+(PL&&PL.cp!=null?' · Ocena: '+evalShort(PL.cp):'');
+ }
+ if(small){
+  const st=(smallText||'').replace(/\s+/g,' ').trim();
+  if(small._h!==st){small._h=st;small.innerHTML=esc(st)}
+ }
+ if(bubble){
+  const showBubble=!!bubText&&MUI.coach;
+  if(showBubble){
+   const short=bubText.length>260?bubText.slice(0,257)+'…':bubText;
+   if(bubble._h!==short){bubble._h=short;bubble.innerHTML=`<div class="m-bub-t">${esc(short)}</div>`}
+   bubble.hidden=false;
+  }else bubble.hidden=true;
+ }
+}
 function thermoOn(){const cb=$('#showThermo');return cb?!!cb.checked:true}
 function applyThermo(on,save){
  document.body.classList.toggle('no-thermo',!on);
@@ -5544,9 +5753,8 @@ function applyThermo(on,save){
  const cb=$('#showThermo');if(cb)cb.onchange=()=>applyThermo(cb.checked,true);
  const b=$('#mThermoBtn');if(b)b.onclick=()=>applyThermo(!thermoOn(),true);
 })();
-initMobileUI();
-
 /* ---------- Start ---------- */
+initMobileUI();
 draw();
 placeMoveNav();
 /* Po odświeżeniu strony: przywróć ostatnio otwartą partię razem z analizą z IndexedDB */
