@@ -1272,7 +1272,8 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #navTools .set-lines{gap:6px;margin:8px 0 0}
  #navTools .qb-layer{gap:6px;font-size:13px;white-space:nowrap}
  #navTools .qb-layer input{width:16px;height:16px}
- #rightCol>#engPanel{width:100%;margin:0 0 8px;flex:none}
+ /* Panel „Linie silnika (MultiPV)” jest na samym dole pod planszą (w środkowej kolumnie) */
+ #centerCol>#engPanel{width:calc(100% - var(--off));margin:8px 0 0 var(--off);flex:none}
 }
 @media(min-width:1024px) and (max-width:1279px){
  #navTools{display:none}

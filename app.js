@@ -269,8 +269,8 @@ function initDesktopNav(){
  if(window.ResizeObserver&&hdr)new ResizeObserver(syncDesktopLayout).observe(hdr);
  syncDesktopLayout();
 }
-/* Desktop: sekcja „Narzędzia” w kolumnie (Auto obrót, Reset, warstwy) i panel linii silnika w prawej kolumnie */
-const NAV_TOOLS={moved:false,qbParent:null,qbNext:null,linesParent:null,linesNext:null,engParent:null,engNext:null};
+/* Desktop: sekcja „Narzędzia” w kolumnie (Auto obrót, Reset, warstwy). Panel linii silnika zostaje pod planszą na samym dole. */
+const NAV_TOOLS={moved:false,qbParent:null,qbNext:null};
 function syncDesktopTools(){
  let nav=$('#navTools');
  if(!nav){
@@ -288,21 +288,14 @@ function syncDesktopTools(){
  if(desktop){
   if(!NAV_TOOLS.moved){
    const qb=document.querySelector('.board-quick-bar .qb-tools');
-   const eng=$('#engPanel');
    if(qb){NAV_TOOLS.qbParent=qb.parentNode;NAV_TOOLS.qbNext=qb.nextSibling;}
-   if(eng&&eng.parentElement){
-    NAV_TOOLS.engParent=eng.parentElement;NAV_TOOLS.engNext=eng.nextSibling;
-    const right=$('#rightCol'),chart=right&&right.querySelector('.chartwrap');
-    if(right){if(chart&&chart.parentElement===right)chart.after(eng);else right.prepend(eng)}
-   }
    if(qb)body.insertBefore(qb,body.firstChild);
    NAV_TOOLS.moved=true;
   }
  }else{
   if(NAV_TOOLS.moved){
-   const qb=document.querySelector('.qb-tools'),eng=$('#engPanel');
+   const qb=document.querySelector('.qb-tools');
    if(NAV_TOOLS.qbParent&&qb)NAV_TOOLS.qbParent.insertBefore(qb,NAV_TOOLS.qbNext);
-   if(NAV_TOOLS.engParent&&eng)NAV_TOOLS.engParent.insertBefore(eng,NAV_TOOLS.engNext);
    NAV_TOOLS.moved=false;
   }
  }
