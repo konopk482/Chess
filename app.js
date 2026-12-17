@@ -979,6 +979,20 @@ const ANALYSIS_VER=3;
 function anaValidCount(){return Array.from(S.ana||[]).filter(a=>a&&!a.error&&Number.isFinite(a.cp)).length}
 /* Kompletna analiza: każda pozycja partii ma poprawną ocenę (puste sloty tablicy też ją psują) */
 function anaComplete(){return !!(S.moves&&S.moves.length&&Array.isArray(S.ana)&&S.fens&&S.ana.length===S.fens.length&&S.ana.length>0&&Array.from(S.ana).every(a=>a&&!a.error&&Number.isFinite(a.cp)))}
+/* Czy analiza powstała z MultiPV 1, a użytkownik oczekuje teraz Top 3 linii? */
+function analysisNeedsTop3(){
+ if(S.engMpv!==3||!Array.isArray(S.ana)||!S.ana.length||S.ana.length!==S.fens.length)return false;
+ for(let i=0;i<S.ana.length;i++){
+  const a=S.ana[i];if(!a||a.error||!Array.isArray(a.lines))continue;
+  if(a.lines.length>=3)continue;
+  try{
+   const g=new Chess(S.fens[i]);
+   if(g.game_over())continue;
+   if(g.moves().length>=3)return true;
+  }catch(e){}
+ }
+ return false;
+}
 function buildAnalysisRecord(status='complete'){
  const partial=status==='partial';
  const cg=S.curGame||{},sm=partial?null:(S.summary||null);
@@ -994,7 +1008,7 @@ function buildAnalysisRecord(status='complete'){
   user:S.user||null,url:cg.url||null,
   headers:cg.headers?Object.assign({},cg.headers):{},
   pgn:cg.pgn||'',color:S.uc,
-  depth:S.D,nMoves:S.moves.length,
+  depth:S.D,mpv:analysisMpv(),nMoves:S.moves.length,
   moves:S.moves.map(m=>({san:m.san,from:m.from,to:m.to,promotion:m.promotion||null,color:m.color,captured:m.captured||null,flags:m.flags||''})),
   fens:S.fens.slice(),
   ana,cls,summary:sm,opening:partial?null:(S.opening||null)
@@ -1051,6 +1065,11 @@ async function tryRestoreAnalysis(id){
   $('#exportPgnBtn').hidden=false;
   $('#prog').style.width='100%';
   draw();
+  /* Wczytana analiza bez Top 3 linii, choć opcja jest włączona — dolicz linie automatycznie */
+  if(analysisNeedsTop3()){
+   notify('Przeliczam analizę ponownie, aby wygenerować Top 3 linie silnika…','stat');
+   setTimeout(()=>{try{if(!S.analyzing&&S.curGameId===id&&S.moves.length)runGameAnalysis()}catch(e){}},80);
+  }
   return true;
  }catch(e){return false}
 }
@@ -1350,7 +1369,7 @@ async function runGameAnalysis(){
  try{if(S.curGameId)saved=await IDB.get(S.curGameId)}catch(e){}
  if(id!=S.aid)return;
  let resumed=0;
- if(saved&&saved.status==='partial'&&saved.ver===ANALYSIS_VER&&saved.nMoves===S.moves.length&&Array.isArray(saved.ana)&&saved.ana.length===n){
+ if(saved&&saved.status==='partial'&&saved.ver===ANALYSIS_VER&&saved.nMoves===S.moves.length&&(saved.mpv||1)===analysisMpv()&&Array.isArray(saved.ana)&&saved.ana.length===n){
   saved.ana.forEach((a,i)=>{
    if(a&&!a.error&&Number.isFinite(a.cp)){
     S.ana[i]={cp:a.cp,lines:Array.isArray(a.lines)?a.lines.map(l=>({cp:l.cp,pv:(l.pv||[]).slice()})):[]};
@@ -2906,6 +2925,10 @@ function renderEngLines(){
    const mate=Math.abs(l.cp)>=9000;
    h+=`<div class="eng-line${k?' eng-alt':''}"><span class="eng-rank" style="background:${ENG_LINE_COLS[k%3]};color:${k===2?'#fff':'#14171a'}">${k+1}</span><b class="eng-score${mate?' eng-mate':''}">${esc(engScore(l.cp))}</b><span class="eng-moves">${moves?esc(moves):'—'}</span></div>`;
   }
+  /* Analiza zapisana przy MultiPV 1 nie ma 3 wariantów — pokaż czytelną podpowiedź zamiast tylko 1 linii */
+  if(S.engMpv===3&&n<3&&(()=>{try{return !new Chess(fen).game_over()}catch(e){return true}})()){
+   h+=`<div class="eng-empty">Dostępnych jest ${n} z 3 linii — <button type="button" id="engTop3Btn" class="mini">Przelicz z Top 3</button></div>`;
+  }
  }
  const showPanel=!!(canShow&&h);
  panel.hidden=!showPanel;
@@ -3378,8 +3401,18 @@ function setMultipv(v){
  LS.set('tp_multipv',S.engMpv);
  ['#multipv','#multipvSide'].forEach(id=>{const el=$(id);if(el&&String(el.value)!==String(S.engMpv))el.value=String(S.engMpv)});
  updateEloNote();if(S.summary)renderSummaryDom();draw();
+ /* Włączenie Top 3 przy analizie wykonanej na 1 linii: dolicz brakujące linie od razu */
+ if(S.engMpv===3&&!S.analyzing&&S.moves.length&&anaValidCount()>0&&analysisNeedsTop3()){
+  notify('Przeliczam analizę ponownie, aby wygenerować Top 3 linie silnika…','stat');
+  runGameAnalysis();
+ }
 }
 ['#multipv','#multipvSide'].forEach(id=>{const el=$(id);if(el){el.value=String(S.engMpv);el.onchange=()=>setMultipv(+el.value)}});
+if($('#engLines'))$('#engLines').addEventListener('click',async e=>{
+ const b=e.target.closest('#engTop3Btn');if(!b||S.analyzing||!S.moves.length)return;
+ if(S.curGameId){try{await IDB.del(S.curGameId)}catch(err){}}
+ runGameAnalysis();
+});
 /* Wersja aplikacji (z parametru ?v= w adresie app.js — ten sam numer co VERSION w sw.js) — wyświetlana małym drukiem w menu */
 (function showAppVersion(){
  try{

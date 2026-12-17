@@ -1,6 +1,6 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API Chess.com/Lichess) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v59';
+const VERSION='v60';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
