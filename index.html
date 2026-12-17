@@ -8,13 +8,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=21"></head><body>
+<link rel="stylesheet" href="style.css?v=22"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
 <span id="netStatus" class="net-status" role="status" aria-live="polite">Online</span>
 <button id="installBtn" type="button" class="install-btn" hidden title="Zainstaluj jako aplikację">⬇ Zainstaluj</button>
 </div>
+<span id="appVerTop" class="app-ver-top" aria-label="Wersja aplikacji"></span>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="mAppBar" class="m-only" role="banner">
  <button id="mMenuBtn" type="button" aria-label="Menu" title="Menu">☰</button>
@@ -22,6 +23,7 @@
  <div class="m-app-actions">
   <button id="mThermoBtn" type="button" title="Termometr oceny" aria-label="Termometr oceny" aria-pressed="true">🌡</button>
   <button id="mGamesBtn" type="button" title="Moje partie" aria-label="Moje partie">📋</button>
+  <span id="mAppVer" class="m-app-ver" aria-label="Wersja aplikacji"></span>
  </div>
 </div>
 <nav id="mTabBar" class="m-only" aria-label="Nawigacja główna">
@@ -68,7 +70,6 @@
        <div class="set-grp" data-sgrp="look">
         <div class="look-field"><div class="look-label">Figury</div><div class="look-grid piece-grid" id="pieceSet" role="radiogroup" aria-label="Zestaw figur"></div></div>
         <div class="look-field"><div class="look-label">Kolory planszy</div><div class="look-grid board-grid" id="boardTheme" role="radiogroup" aria-label="Kolory planszy"></div></div>
-        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
        </div>
        <div class="set-grp" data-sgrp="lines" hidden>
         <div class="set-lines">
@@ -87,6 +88,7 @@
         <div class="row set-row" style="margin-top:8px"><label class="qb-elo" for="elo">Elo silnika <b id="eloV">1600</b><input id="elo" type="range" min="800" max="2400" step="50" value="1600"></label></div>
         <p id="eloNote" class="mu small" style="margin:4px 0 0"></p>
         <label class="autoflip-row"><input type="checkbox" id="autoFlip"> Auto obrót planszy po każdym ruchu (strona na ruchu na dole)</label>
+        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
         <div class="row play-tools-row"><button id="playResetBtn" type="button" class="pri">↺ Nowa gra / Reset</button></div>
        </div>
        <div class="set-grp" data-sgrp="analyze" hidden>
@@ -109,10 +111,9 @@
        </div>
        <div class="set-grp" data-sgrp="info" hidden>
         <p id="engStat" class="mu small" style="margin:0"></p>
-        <p class="mu small" style="margin:6px 0 0">Trener partii — analiza, otwarcia i powtórki błędów offline. Wersja widoczna na dole menu.</p>
+        <p class="mu small" style="margin:6px 0 0">Trener partii — analiza, otwarcia i powtórki błędów offline. Numer wersji widoczny w prawym górnym rogu.</p>
        </div>
       </div>
-      <div id="appVer" class="app-ver" aria-label="Wersja aplikacji"></div>
    </div>
   </div>
  </aside>
@@ -122,6 +123,7 @@
  <div class="bw"><div id="bar"><div id="barw" style="height:50%;bottom:0"></div><span id="bart">0.0</span></div><div class="bwrap"><div id="board"></div><div id="promo" hidden></div><div id="peekTop" class="peek-top" hidden><button id="peekExit" class="peek-exit" type="button" hidden>✕ Wróć do pozycji</button><div id="peekBar" class="peek-bar"></div></div></div></div>
  <div id="capBot" class="capbar" role="group" aria-label="Zbite figury gracza"></div>
  </div>
+ <div class="card" id="trainMoves" hidden><h3>Ruchy sesji</h3><div id="trainMovesBody"></div></div>
  <div class="eng-panel" id="engPanel">
   <div class="eng-head"><span class="eng-title">Linie silnika (MultiPV)</span><select id="multipv" title="Liczba linii silnika (MultiPV)" aria-label="Liczba linii silnika (MultiPV)"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
   <div id="engLines" class="eng-lines"><span class="eng-empty">Kliknij „Analizuj partię”, aby zobaczyć linie silnika.</span></div>
@@ -216,7 +218,6 @@
    <div id="msg" class="mu">Przeciągnij dowolną figurę. Przed każdym ruchem zobaczysz 3 najpopularniejsze linie.</div>
    <div class="row" id="tbtn" style="margin-top:8px" hidden><button id="hintB">Podpowiedź</button><button id="showB">Pokaż rozwiązanie</button><button id="contB">Pokaż kontynuację</button><button id="badContB">Pokaż kontynuację złego ruchu</button></div>
   </div>
-  <div class="card" id="trainMoves" hidden><h3>Ruchy sesji</h3><div id="trainMovesBody"></div></div>
   <div class="card" id="retryBox" hidden></div>
  </div>
  <div id="t-ai" hidden>
@@ -251,7 +252,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=21"></script>
-<script src="pieces.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="pwa.js?v=21"></script></body></html>
+<script src="openings-db.js?v=22"></script>
+<script src="pieces.js?v=22"></script>
+<script src="app.js?v=22"></script>
+<script src="pwa.js?v=22"></script></body></html>
