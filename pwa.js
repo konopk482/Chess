@@ -1,4 +1,11 @@
 /* PWA: rejestracja service workera, wskaźnik online/offline, przycisk instalacji */
+/* Blokada zoomowania aplikacji na telefonie (pinch-zoom i gesty Safari iOS) */
+(function(){
+ const blockMulti=e=>{if(e.touches&&e.touches.length>1)e.preventDefault()};
+ document.addEventListener('touchstart',blockMulti,{passive:false});
+ document.addEventListener('touchmove',blockMulti,{passive:false});
+ ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+})();
 (function(){
  'use strict';
  const $=s=>document.querySelector(s);

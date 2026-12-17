@@ -3505,8 +3505,30 @@ BD.addEventListener('click',e=>{
  e.preventDefault();
  doStepReply();
 });
-let ghost=null,rmbFrom=null;
+let ghost=null,ghostRaf=0,rmbFrom=null;
 const dragOffset=pt=>pt==='touch'?BD.clientWidth/8*0.8:0;
+function stopGhostRaf(){if(ghostRaf){cancelAnimationFrame(ghostRaf);ghostRaf=0}}
+function ghostFollowStep(){
+ ghostRaf=0;
+ if(!ghost||!DR||!DR.drag)return;
+ const tx=DR.tx,ty=DR.ty;
+ ghost._x+=(tx-ghost._x)*0.38;ghost._y+=(ty-ghost._y)*0.38;
+ const dx=tx-ghost._x,dy=ty-ghost._y;
+ if(Math.abs(dx)<0.35&&Math.abs(dy)<0.35){ghost._x=tx;ghost._y=ty}
+ ghost.style.left=ghost._x+'px';ghost.style.top=ghost._y+'px';
+ if(ghost._x!==tx||ghost._y!==ty)ghostRaf=requestAnimationFrame(ghostFollowStep);
+}
+function startGhostFollow(){stopGhostRaf();ghostRaf=requestAnimationFrame(ghostFollowStep)}
+function animateGhostDrop(targetSq){
+ if(!ghost)return;
+ const el=ghost;ghost=null;stopGhostRaf();
+ const sq=targetSq&&SQE[targetSq]?SQE[targetSq]:null;
+ if(!sq){el.remove();return}
+ const r=sq.getBoundingClientRect();
+ el.classList.remove('lift');el.classList.add('drop-anim');
+ el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.top+r.height/2)+'px';
+ setTimeout(()=>el.remove(),170);
+}
 function setDropSq(t){
  if(!DR||DR.drop===t)return;
  if(DR.drop&&SQE[DR.drop])SQE[DR.drop].classList.remove('drop');
@@ -3528,10 +3550,16 @@ BD.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointermove',e=>{if(!DR||!DR.own)return;
  const touch=DR.pt==='touch',thr=touch?10:6;
- if(!DR.drag){if(Math.hypot(e.clientX-DR.x,e.clientY-DR.y)<thr)return;DR.drag=true;S.sel=DR.sq;draw();
-  ghost=document.createElement('div');ghost.className='ghost '+DR.p.color;ghost.innerHTML=pieceSvg(DR.p.color,DR.p.type,'ghost');const gs=BD.clientWidth/8;ghost.style.width=gs+'px';ghost.style.height=gs+'px';document.body.append(ghost)}
  const off=dragOffset(DR.pt);
- ghost.style.left=e.clientX+'px';ghost.style.top=(e.clientY-off)+'px';
+ if(!DR.drag){
+  if(Math.hypot(e.clientX-DR.x,e.clientY-DR.y)<thr)return;
+  DR.drag=true;DR.tx=e.clientX;DR.ty=e.clientY-off;S.sel=DR.sq;draw();
+  ghost=document.createElement('div');ghost.className='ghost '+DR.p.color;ghost.innerHTML=pieceSvg(DR.p.color,DR.p.type,'ghost');const gs=BD.clientWidth/8;ghost.style.width=gs+'px';ghost.style.height=gs+'px';
+  ghost._x=DR.tx;ghost._y=DR.ty;ghost.style.left=DR.tx+'px';ghost.style.top=DR.ty+'px';
+  document.body.append(ghost);void ghost.offsetWidth;ghost.classList.add('lift');
+ }
+ DR.tx=e.clientX;DR.ty=e.clientY-off;
+ if(!ghostRaf)startGhostFollow();
  setDropSq(sqAt(e.clientX,e.clientY-off));
 });
 addEventListener('pointerup',e=>{
@@ -3554,13 +3582,20 @@ addEventListener('pointerup',e=>{
  rmbFrom=null;
  if(!DR)return;const d=DR;DR=null;
  if(d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
- if(ghost){ghost.remove();ghost=null}
  const off=d.drag?dragOffset(d.pt):0;
  const t=sqAt(e.clientX,e.clientY-off);
- if(d.drag){if(!t||!tryMove(d.sq,t))S.sel=null;draw()}else if(t)onSq(t)});
+ if(d.drag){
+  let ok=false;if(t)ok=tryMove(d.sq,t);
+  if(!ok)S.sel=null;
+  animateGhostDrop(ok?t:d.sq);
+  draw();
+ }else{
+  if(ghost){stopGhostRaf();ghost.remove();ghost=null}
+  if(t)onSq(t);
+ }});
 addEventListener('pointercancel',()=>{
  if(DR&&DR.drop&&SQE[DR.drop])SQE[DR.drop].classList.remove('drop');
- DR=null;rmbFrom=null;if(ghost){ghost.remove();ghost=null}draw()
+ stopGhostRaf();DR=null;rmbFrom=null;if(ghost){ghost.remove();ghost=null}draw()
 });
 
 /* =====================================================================
@@ -6692,6 +6727,7 @@ function initMobileUI(){
   const rc0=$('#retryTrainerCard');
   const wrap=document.createElement('div');wrap.id='mTrainWrap';
   wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div></div>`;
+  {const holder=$('#mTrainHolder');if(holder){const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=()=>{const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};holder.append(cb);}}
   const movesStrip=document.createElement('div');movesStrip.id='mTrainMoves';movesStrip.setAttribute('aria-label','Notacja ruchów');
   wrap.insertBefore(movesStrip,wrap.firstChild);
   const small=document.createElement('div');small.id='mSmallPrint';
@@ -6900,6 +6936,34 @@ function renderMobileReview(){
  }else expl='<span class="mu">Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</span>';
  const expEl=$('#mRvExpl');if(expEl&&expEl._h!==expl){expEl._h=expl;expEl.innerHTML=expl}
 }
+/* --- Tryby treningowe na telefonie: dymek trenera z komentarzem (np. ze studium Lichess) nad planszą --- */
+function mobileCoachBubbleHtml(mode){
+ if(mode!=='openings'||!S.open||!S.open.study||studyMode()==='quiz')return '';
+ const o=S.open,ch=o.studyChapter;
+ if(o.preview||o.finished||o.lesson)return '';
+ const exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
+ let body='',isComment=false;
+ if(exp&&exp.color===o.col&&!o.busy&&!o.pendingReply){
+  body=studyExpectedExplain(o,exp);
+  isComment=!!exp.comment;
+ }else if(last&&last.comment){
+  body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(commentDisplay(last.comment))}</div>`;
+  isComment=true;
+ }else if(last&&!last.byUser&&o.fens&&o.fens.length>1){
+  const fb=o.fens[o.fens.length-2];let why='';
+  try{const t=new Chess(fb);const mm=t.move({from:last.from,to:last.to,promotion:last.promotion||undefined});if(mm)why=studyMoveExplain(fb,mm)}catch(e){}
+  if(why)body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(why)}</div>`;
+ }
+ if(!body&&ch&&ch.idea)body=`<div class="coach-explain">${esc(commentDisplay(ch.idea))}</div>`;
+ if(!body)return '';
+ return `<div class="m-bub-q">${isComment?'💬 Komentarz':'🎓 Trener'}</div><div class="m-bub-t">${body}</div>`;
+}
+function renderMobileCoachBubble(mode){
+ const b=$('#mCoachBubble');if(!b)return;
+ const h=mobileCoachBubbleHtml(mode);
+ if(b._h!==h){b._h=h;b.innerHTML=h;b.scrollTop=0}
+ b.hidden=!h;
+}
 /* --- Tryby treningowe na telefonie: plansza + dymek trenera + mały druk + proste menu --- */
 function renderMobileTrain(){
  const tr=$('#t-train');if(!tr)return;
@@ -6913,16 +6977,17 @@ function renderMobileTrain(){
    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button><button type="button" data-mact="auto" class="${autoFlipOn()?'on':''}"><span>⇅</span><small>Auto obrót</small></button>`;
   }else if(mode==='openings'){
    const o=S.open,finished=!!(o&&o.finished),smode=studyMode();
+   const navBtns=`<button type="button" data-mact="undo" title="Poprzedni ruch" aria-label="Poprzedni ruch"><span>◀</span><small>Wstecz</small></button><button type="button" data-mact="fwd" disabled aria-disabled="true" title="Następny ruch — niedostępny w ćwiczeniu" aria-label="Następny ruch"><span>▶</span><small>Dalej</small></button>`;
    if(o&&o.study){
     const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
-    const base=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button>`;
+    const base=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+navBtns;
     if(o.preview)btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+courseBtn+`<button type="button" data-mact="startCourse" class="pri"><span>▶</span><small>Rozpocznij kurs</small></button>`;
     else if(smode==='learn')btns=base+`<button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>Zagraj ruch</small></button>`+courseBtn;
     else if(smode==='normal')btns=base+(finished?'':`<button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="next"><span>▶</span><small>Pokaż ruch</small></button>`)+courseBtn;
     else btns=base+courseBtn;
    }else{
     const hasLesson=!!(o&&o.lesson&&!o.lesson.continued);
-    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button><button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa"><span>▶</span><small>Podpowiedź</small></button>${hasLesson?`<button type="button" data-mact="continueOpen"><span>▶</span><small>Graj dalej</small></button>`:''}`;
+    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+navBtns+`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button><button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa"><span>▶</span><small>Podpowiedź</small></button>${hasLesson?`<button type="button" data-mact="continueOpen"><span>▶</span><small>Graj dalej</small></button>`:''}`;
    }
   }else if(mode==='retry'){
    const rr=S.retry;
@@ -6939,6 +7004,7 @@ function renderMobileTrain(){
   if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
  }
  if(menuView)return;
+ renderMobileCoachBubble(mode);
  const small=$('#mSmallPrint');
  let smallText='';
  if(mode==='openings'&&S.open&&S.open.study){
