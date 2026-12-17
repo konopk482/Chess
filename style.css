@@ -1443,3 +1443,54 @@ html,body{touch-action:pan-x pan-y}
 .ghost .piece{filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
 .ghost.lift{transform:translate(-50%,-50%) scale(1.17);filter:drop-shadow(0 16px 14px rgba(0,0,0,.52)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .ghost.drop-anim{transform:translate(-50%,-50%) scale(.96);opacity:.9;transition:left .14s cubic-bezier(.2,.8,.3,1),top .14s cubic-bezier(.2,.8,.3,1),transform .14s ease,opacity .14s ease}
+
+/* ===== Przełączniki-opcje: aktywny = normalna ikona, wyłączony = przekreślona ikona (bez żółtego podświetlenia) ===== */
+#mThermoBtn{position:relative}
+#mThermoBtn.on{background:var(--p2);color:var(--tx);border-color:var(--line);font-weight:400}
+#mThermoBtn:not(.on)::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:2px;border-radius:2px;background:#f5f0e3;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none;opacity:.9}
+
+.m-info-btn{position:relative}
+.m-info-btn[data-info="train"].on,.m-info-btn[data-info="review"].on{background:var(--p2);color:var(--tx);border-color:var(--line)}
+.m-info-btn[data-info="train"]:not(.on)::after,.m-info-btn[data-info="review"]:not(.on)::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:2px;border-radius:2px;background:#f5f0e3;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none;opacity:.9}
+
+.qb-btn.on{background:var(--p2);color:var(--tx);border-color:var(--line);font-weight:inherit;box-shadow:none}
+.qb-btn.on:hover:not(:disabled){border-color:var(--ac)}
+#qbFlip .qb-ic{position:relative;display:inline-block}
+#qbFlip:not(.on) .qb-ic::after{content:"";position:absolute;left:50%;top:50%;width:17px;height:2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none}
+
+#mPlayBar button.on{background:var(--p2);color:#c9d1d8;border-color:var(--line);font-weight:400}
+.m-simple-bar button.on{color:#c9d1d8}
+.m-simple-bar button.on span{color:#c9d1d8}
+#mPlayBar button[data-mact="auto"] span,#mPlayBar button[data-mact="book"] span{position:relative;display:inline-block}
+#mPlayBar button[data-mact="auto"]:not(.on) span::after,#mPlayBar button[data-mact="book"]:not(.on) span::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none}
+
+/* ===== Komputer 1024–1279 px: lupa nie znika, gdy rozwinięte menu po lewej przykrywa róg ===== */
+@media(min-width:1024px) and (max-width:1279px){
+ header{position:fixed;z-index:72}
+ #sideMenu.col-left:hover,#sideMenu.col-left:focus-within{z-index:64}
+ header:hover,header:focus-within{z-index:76}
+}
+
+/* ===== Telefon: Game Review — oceny ruchów pod notacją i nad szachownicą, strzałki Wstecz/Dalej pod planszą ===== */
+@media(max-width:760px){
+ #mRvExpl{border-top:0;border-bottom:1px solid #ffffff12;padding:5px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left))}
+ #mRvBoardWrap{flex:none;padding:2px 0 4px;overflow:visible}
+ #mRvReview #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 286px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ #mRvNav{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));background:var(--p)}
+ #mRvNav button{flex:1 1 0;max-width:170px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:9px;background:var(--p2);border:1px solid var(--line);color:#e9edf1;font-size:13.5px;font-weight:700}
+ #mRvNav button span{font-size:17px;line-height:1}
+ #mRvNav button small{font-size:13px;line-height:1.1}
+ #mRvNav button:disabled{opacity:.35}
+ #mRvReview #mRvBottom{margin-top:auto}
+ #mRvReview #mRvBottom button{max-width:42%}
+ #mSmallPrint:empty{display:none}
+}
+@media(max-width:760px){#t-train[data-mode="play"] #mSmallPrint{display:none!important}}
+
+/* ===== Telefon: termometr oceny widoczny również w trybach gry/analizy (gdy włączony w Ustawieniach) ===== */
+@media(max-width:760px){
+ body.m-screen-open #bar{display:block}
+ body.no-thermo #bar{display:none!important}
+ #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ #mRvReview #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 318px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+}

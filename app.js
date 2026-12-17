@@ -2387,7 +2387,7 @@ function curView(){
   const h=P.history({verbose:true}).pop();
   /* Kopia tablicy strzałek — do cached info.a dopisujemy strzałkę silnika tylko w lokalnej kopii */
   const arr=h?info(PL.fens[PL.fens.length-2],h).a.slice():[];
-  return{fen:P.fen(),last:h?[h.from,h.to]:[],arrows:arr,cp:PL.cp,badge:null};
+  return{fen:P.fen(),last:h?[h.from,h.to]:[],arrows:arr,cp:PL.cp,badge:tlMyBadge(PL.tl)};
  }
  if(S.mode=='retry'){
   const r=S.retry,i=r.list[r.pos],c=S.cls[i],b=c.best,ms=S.moves[i],arr=[],tr=r.tried||null;
@@ -2423,7 +2423,7 @@ function curView(){
   else if(ms&&ms.to)badge={sq:ms.to,c:c.c};
   if(r.hintStep>=3&&r.hint&&b&&!r.done&&!r.show&&!tr)arr.push([b.slice(0,2),b.slice(2,4),'#7fb069',null,'engine',0.9,'engine']);
   const hl=(r.hint&&!r.done&&!r.show&&!tr)?[r.hint]:[];
-  const cp=r.done?(r.doneCp!=null?r.doneCp:anaCp(S.ana[i])):anaCp(S.ana[i]);
+  const cp=r.done?(r.doneCp!=null?r.doneCp:anaCp(S.ana[i])):(tr&&tr.cp!=null?tr.cp:anaCp(S.ana[i]));
   const wrong=tr&&['inaccuracy','mistake','blunder'].includes(tr.cls)?[tr.from,tr.to]:[];
   return{fen,last,arrows:arr,hl,cp,badge,wrong};
  }
@@ -3483,8 +3483,10 @@ function tryMove(from,to,promoChoice){
   if(S.mode=='view'){
    /* Ruch eksploracyjny z Analizy: zapamiętaj punkt rozgałęzienia branchPly = K */
    const bp=S.ply,bf=S.flip;
+   const startCp=anaCp(S.ana[bp]);
+   const startBest=(S.ana[bp]&&S.ana[bp].lines&&S.ana[bp].lines[0]&&S.ana[bp].lines[0].pv&&S.ana[bp].lines[0].pv[0])||null;
    tab('train');startPlay(S.fens[bp],true);
-   PL.branchPly=bp;PL.branchFlip=bf;
+   PL.branchPly=bp;PL.branchFlip=bf;PL.branchBest=startBest;PL.cp=startCp;curCp=startCp;
    if(isPhoneUI())mOpenScreen('play');
   }
   playMove(m);
@@ -3506,7 +3508,7 @@ BD.addEventListener('click',e=>{
  doStepReply();
 });
 let ghost=null,ghostRaf=0,rmbFrom=null;
-const dragOffset=pt=>pt==='touch'?BD.clientWidth/8*0.8:0;
+const dragOffset=pt=>0;
 function stopGhostRaf(){if(ghostRaf){cancelAnimationFrame(ghostRaf);ghostRaf=0}}
 function ghostFollowStep(){
  ghostRaf=0;
@@ -4568,9 +4570,10 @@ function startPlay(fen,silent){
  closePromo();P=new Chess(fen);
  const pcEl=$('#playCol'),pcol=pcEl?pcEl.value:'auto';
  const uc=(pcol==='w'||pcol==='b')?pcol:P.turn();
- PL={token:PL.token+1,fens:[fen],cp:null,uc,pv:null,evalFen:null,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:null,branchFlip:null,oppStart:Date.now()};curCp=null;
+ PL={token:PL.token+1,fens:[fen],cp:null,uc,pv:null,evalFen:null,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:null,branchFlip:null,branchBest:null,oppStart:Date.now()};curCp=null;
  if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+ msg('');$('#mSmallPrint')&&($('#mSmallPrint').innerHTML='');
  if(!silent)afterMove();else draw();
 }
 function resetPlaySession(){if(S.mode==='play'){if(isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play'}engineStopAll('training');PL.token++;busy=false;closePromo();startPlay(START)}}
@@ -4586,12 +4589,50 @@ function playMove(m){
  tl.my=tlMyEntry(fenBefore,mv,cpBefore,null,cpBefore!=null?'good':null,{fenAfter});
  tl.my.pendingEval=true;
  PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;
- playMoveSound(mv,P);
+ playMoveSound(mv,P);msg('');
  afterMove();
+}
+/* Zakończony wolny trening → automatyczny przegląd (Game Review / Analiza) partii tymczasowej */
+function finishPlayToReview(){
+ if(S.mode!=='play'||!P)return false;
+ const hv=P.history({verbose:true});if(!hv.length)return false;
+ const startFen=(PL.fens&&PL.fens[0])||START;
+ let fens=(PL.fens||[]).slice(0,hv.length+1);
+ if(fens.length!==hv.length+1){
+  const g=new Chess(startFen);fens=[g.fen()];
+  for(const m of hv){try{g.move({from:m.from,to:m.to,promotion:m.promotion})}catch(e){}fens.push(g.fen())}
+ }
+ let result='*';
+ try{if(P.in_checkmate())result=P.turn()==='w'?'0-1':'1-0';else if(P.game_over())result='1/2-1/2'}catch(e){}
+ const my=PL.uc==='b'?'b':'w',oppEng=$('#opp')&&$('#opp').value==='eng';
+ const oppName=oppEng?'Silnik':'Przeciwnik';
+ const now=new Date(),pad=n=>String(n).padStart(2,'0');
+ const hd={Event:'Wolny trening',Site:'Trener szachowy',Date:`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())}`,Round:'-',White:my==='w'?'Ty':oppName,Black:my==='b'?'Ty':oppName,Result:result};
+ let body='';
+ for(let i=0;i<hv.length;i++){if(i%2===0)body+=(Math.floor(i/2)+1)+'. ';body+=hv[i].san+' ';}
+ const pgn=Object.keys(hd).map(k=>`[${k} "${hd[k]}"]`).join('\n')+'\n\n'+body.trim()+' '+result;
+ clearMarks();engineStopAll('training');cancelPlay();closePromo();
+ S.moves=hv;S.fens=fens;S.ana=[];S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
+ S.curGameId='play_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+ S.curGame={pgn,headers:hd,url:null,color:my};
+ S.mode='view';S.ply=0;S.uc=my;S.flip=my==='b';S.sel=null;S.prev=null;S.analyzing=false;S.anaCancelled=false;S.aid=(S.aid||0)+1;
+ setOpeningBanner(null);
+ $('#anaBtn').disabled=false;$('#anaBtn').textContent='Analizuj partię';$('#reanaBtn').hidden=true;$('#exportPgnBtn').hidden=false;
+ $('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#sumCard').hidden=true;$('#summary').innerHTML='';$('#prog').style.width='0';
+ if(isPhoneUI()){tabCore('analysis');mOpenScreen('analysis');}
+ else tab('analysis');
+ runGameAnalysis();
+ return true;
+}
+function applyPlayBestStatus(my){
+ if(!my||!PL||!PL.branchBest)return;
+ const u=my.from+my.to;
+ if(u===String(PL.branchBest).slice(0,4))my.status='best';
 }
 async function afterMove(){
  const t=++PL.token;draw();
  if(P.game_over()){
+  try{if(P.history({verbose:true}).length){finishPlayToReview();return}}catch(e){}
   PL.cp=P.in_checkmate()?(P.turn()=='w'?-10000:10000):0;PL.evalFen=P.fen();PL.pv=[];
   if(PL.tl&&PL.tl.my&&PL.tl.my.pendingEval)updateTlMyEval(PL.tl.my,PL.cp);
   draw();
@@ -4614,7 +4655,7 @@ async function afterMove(){
    if(t!=PL.token||S.mode!=='play')return;
    const cpAfter=r&&r.lines&&r.lines[0]?r.lines[0].cp:null;
    if(cpAfter!=null){PL.cp=cpAfter;PL.evalFen=null}
-   updateTlMyEval(my,cpAfter);
+   updateTlMyEval(my,cpAfter);applyPlayBestStatus(my);
    if(r&&r.lines&&r.lines[0]&&r.lines[0].pv&&r.lines[0].pv.length)my.pvText=lineText(pvSan(P.fen(),r.lines[0].pv,5),P.fen(),5);
    draw();
   }
@@ -4627,13 +4668,13 @@ async function afterMove(){
   }
   return playEngineReply(t);
  }
- msg(playTurnMsg());
+ msg('');
  const r=await run(P.fen(),{depth:10,opts:OFF,timeoutMs:8000});
  if(t!=PL.token||!r||S.mode!=='play')return;
  if(r.lines&&r.lines[0]){
   PL.cp=r.lines[0].cp;PL.pv=r.lines[0].pv;PL.evalFen=P.fen();setBar(PL.cp);
   const my=PL.tl&&PL.tl.my,opp=PL.tl&&PL.tl.opp;
-  if(my&&my.pendingEval){updateTlMyEval(my,PL.cp);const pv=r.lines[0].pv;if(pv&&pv.length)my.pvText=lineText(pvSan(P.fen(),pv,5),P.fen(),5)}
+  if(my&&my.pendingEval){updateTlMyEval(my,PL.cp);applyPlayBestStatus(my);const pv=r.lines[0].pv;if(pv&&pv.length)my.pvText=lineText(pvSan(P.fen(),pv,5),P.fen(),5)}
   if(opp){opp.cp=PL.cp;opp.pendingEval=false;const pv2=r.lines[0].pv;if(pv2&&pv2.length)opp.pvText=lineText(pvSan(P.fen(),pv2,5),P.fen(),5)}
   draw();
  }
@@ -4717,7 +4758,7 @@ $('#opp').onchange=()=>{
  engineStopAll('training');PL.token++;busy=false;closePromo();
  if($('#opp').value!=='eng')PL.pendingReply=false;
  if($('#opp').value=='eng'&&P.turn()!=PL.uc&&!P.game_over())afterMove();
- else{msg(playTurnMsg());draw()}
+ else{msg('');draw()}
 };
 /* Wybór koloru gracza w wolnym treningu: Czarne => PL.uc='b', obrót planszy i ruch silnika białymi */
 $('#playCol').onchange=()=>{
@@ -4727,7 +4768,7 @@ $('#playCol').onchange=()=>{
  if(S.mode==='play'&&P){
   engineStopAll('training');PL.token++;busy=false;closePromo();PL.pendingReply=false;
   if($('#opp').value=='eng'&&P.turn()!=PL.uc&&!P.game_over())afterMove();
-  else{msg(playTurnMsg());draw()}
+  else{msg('');draw()}
  }else draw();
 };
 
@@ -5053,6 +5094,7 @@ function showStudyPreview(ch){
  const chIdea=ch.idea?commentDisplay(ch.idea):'';
  msg(`<b>Pozycja końcowa kursu „${esc(ch.name)}”</b>${chIdea?`<br><b>Cel otwarcia:</b> ${esc(chIdea)}`:''}<br>Kliknij „Rozpocznij kurs”, aby przejść do pierwszego ruchu.`);
  draw();
+ refreshOpeningsEval(o);
 }
 /* ===== Katalog polecanych kursów (bez konieczności znajomości nazwy) ===== */
 const POPULAR_COURSES=['italian-game','sicilian-defense','ruy-lopez','london-system','queens-gambit','french-defense','caro-kann','scotch-game','kings-gambit','vienna-game'];
@@ -5170,6 +5212,25 @@ function expectedStudyMove(o){
  return o.studyChapter.moves[o.studyPly]||null;
 }
 function advanceStudyPly(o){if(o.altPath){o.altPath.idx=(o.altPath.idx||0)+1}else o.studyPly++}
+/* Ocena pozycji dla termometru w kursach otwarć (aktualizowana po każdym ruchu, bez blokowania UI) */
+function setOpenEvalCp(o,cp){
+ if(!o.cps)o.cps=[cp];else if(o.cps.length)o.cps[o.cps.length-1]=cp;else o.cps.push(cp);
+ draw();
+}
+function refreshOpeningsEval(o){
+ if(!o||!o.study||S.open!==o||S.mode!=='openings')return;
+ const tok=(o.evalTok=(o.evalTok||0)+1);
+ const fen=curOpenFen();
+ try{
+  const g=new Chess(fen);
+  if(g.game_over()){setOpenEvalCp(o,g.in_checkmate()?(g.turn()==='w'?-10000:10000):0);return}
+ }catch(e){}
+ run(fen,{depth:10,opts:OFF,timeoutMs:5000}).then(r=>{
+  if(tok!==o.evalTok||S.open!==o||S.mode!=='openings')return;
+  const cp=r&&r.lines&&r.lines[0]?r.lines[0].cp:null;
+  if(cp!=null)setOpenEvalCp(o,cp);
+ }).catch(()=>{});
+}
 /* Wspólne zastosowanie poprawnego ruchu gracza w kursie */
 function applyStudyMove(o,tmp,mv,exp,fenBefore){
  o.game=tmp;o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.prev=null;S.sel=null;clearMarks();
@@ -5182,6 +5243,7 @@ function applyStudyMove(o,tmp,mv,exp,fenBefore){
  tl.opp=null;
  tl.my=tlMyEntry(fenBefore,mv,null,null,'book',{fenAfter:tmp.fen(),comment:(exp&&exp.comment)||''});
  playMoveSound(mv,tmp);
+ refreshOpeningsEval(o);
  return tmp.game_over();
 }
 /* Po poprawnym ruchu: odpowiedź przeciwnika z kursu albo zakończenie */
@@ -5215,7 +5277,7 @@ function studyQuizMove(o,m){
  o.cps.push(o.cps.length?o.cps[o.cps.length-1]:0);
  const tl=o.tl||(o.tl=tlFresh());
  tl.opp=null;tl.my=tlMyEntry(q.fen,mv,null,null,'book',{fenAfter:tmp.fen()});
- playMoveSound(mv,tmp);
+ playMoveSound(mv,tmp);refreshOpeningsEval(o);
  o.quiz.queue.shift();o.quiz.active=null;
  if(o.quiz.queue.length){msg(`<b class="W">Dobrze!</b> Pozostało ${o.quiz.queue.length} pozycji do zaliczenia.`);draw();quizNext(o);return}
  o.quiz.done=true;o.finished=true;
@@ -5230,6 +5292,7 @@ function quizNext(o){
  o.game=new Chess(q.fen);o.fens=[q.fen];o.moves=[];o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.sel=null;S.prev=null;clearMarks();o.tl={my:null,opp:null};o.hintStep=0;o.ideaArrows=null;o.altPath=null;
  msg(`Test Wiedzy — powtórka: ${o.quiz.queue.length} ${o.quiz.queue.length===1?'pozycja':'pozycji'} do zaliczenia (błędy: ${o.quiz.mistakes}). Zagraj poprawny ruch.`);
  draw();
+ refreshOpeningsEval(o);
 }
 function studyFinish(o){
  if(!o)return;
@@ -5273,6 +5336,7 @@ async function studyAutoOpponent(o,token){
  const tl=o.tl||(o.tl=tlFresh());
  tl.opp=tlOppEntry(fenBefore,mv,(STUDY.kind==='pgn'?'Kurs PGN':'Kurs Lichess'),null,o.cps[o.cps.length-1]||null,{fenAfter:o.game.fen(),comment:exp.comment||''});
  playMoveSound(mv,o.game);
+ refreshOpeningsEval(o);
  if(o.game.game_over()){
   if(o.quiz&&studyMode()==='quiz'&&!o.quiz.done){o.busy=false;studyFinish(o);return}
   o.finished=true;o.busy=false;msg(`<b>Koniec partii w wariancie kursu.</b>`);draw();return;
@@ -5317,12 +5381,13 @@ function startStudyChapter(idx){
  if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='openings';const tb=$('#mTrainBody');if(tb)tb.scrollTop=0;MUI.trainWarn=wnote?htmlToPlain(wnote):''}
  msg(`Kurs: <b>${esc(STUDY.name)}</b> — rozdział <b>${esc(ch.name)}</b>.${brNote}${wnote}${mode==='learn'?' <span class="mu">Tryb Nauki — trener podświetla figurę, rysuje strzałkę i tłumaczy każdy ruch.</span>':mode==='quiz'?' <span class="mu">Test Wiedzy — bez podpowiedzi.</span>':''}<br>${openTurnMsg()}`);
  draw();
+ refreshOpeningsEval(o);
  o.oppStart=Date.now();
  studyAutoOpponent(o,o.token);
 }
 function studyUndo(o){
  engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.lesson=null;o.pendingReply=null;S.sel=null;S.prev=null;clearMarks();o.hintStep=0;o.ideaArrows=null;
- if(o.quiz&&o.quiz.active){o.game=new Chess(o.quiz.active.fen);o.fens=[o.quiz.active.fen];o.moves=[];o.tried=null;o.tl={my:null,opp:null};o.altPath=null;msg(openTurnMsg());draw();return}
+ if(o.quiz&&o.quiz.active){o.game=new Chess(o.quiz.active.fen);o.fens=[o.quiz.active.fen];o.moves=[];o.tried=null;o.tl={my:null,opp:null};o.altPath=null;msg(openTurnMsg());draw();refreshOpeningsEval(o);return}
  let k=-1;for(let j=o.moves.length-1;j>=0;j--){if(o.moves[j].byUser){k=j;break}}
  if(k<0){msg(openTurnMsg());draw();return}
  o.moves=o.moves.slice(0,k);o.fens=o.fens.slice(0,k+1);o.cps=(o.cps||[]).slice(0,k+1);o.game=new Chess(o.fens[o.fens.length-1]);o.finished=false;o.tried=null;o.tl={my:null,opp:null};
@@ -5334,7 +5399,7 @@ function studyUndo(o){
  }else{
   o.studyPly=k;
  }
- msg(openTurnMsg('Cofnięto ruch. '));draw();
+ msg(openTurnMsg('Cofnięto ruch. '));draw();refreshOpeningsEval(o);
 }
 function studyUserMove(o,m){
  const ch=o.studyChapter;if(!ch)return;
@@ -6685,9 +6750,10 @@ function initMobileUI(){
   const rev=document.createElement('div');rev.id='mRvReview';rev.hidden=true;
   rev.innerHTML=`<div class="m-head m-rv-head"><button type="button" class="m-back" aria-label="Wróć">✕</button><div class="m-title">Game Review</div>${mInfoBtnHtml('review')}${optsBtn}<button type="button" id="mRvToHome" class="m-head-btn" title="Podsumowanie">📊</button></div>
    <div id="mRvMoves" aria-label="Notacja ruchów"></div>
-   <div id="mRvBoardWrap"><div id="mRvHolder"><div id="mRvBoardSlot" class="m-board-slot"></div></div></div>
    <div id="mRvExpl"></div>
-   <div id="mRvBottom" class="m-simple-bar"><button type="button" data-rv="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-rv="prev"><span>◀</span><small>Wstecz</small></button><button type="button" data-rv="next"><span>▶</span><small>Dalej</small></button></div>`;
+   <div id="mRvBoardWrap"><div id="mRvHolder"><div id="mRvBoardSlot" class="m-board-slot"></div></div></div>
+   <div id="mRvNav" class="m-rv-nav"><button type="button" data-rv="prev"><span>◀</span><small>Wstecz</small></button><button type="button" data-rv="next"><span>▶</span><small>Dalej</small></button></div>
+   <div id="mRvBottom" class="m-simple-bar"><button type="button" data-rv="opts"><span>☰</span><small>Opcje</small></button></div>`;
   const chartWrap=document.querySelector('.col-right>.chartwrap');
   if(chartWrap){home.querySelector('#mRvSummary').after(chartWrap);chartWrap.hidden=MUI.chartHidden}
   an.append(old,home,rev);
@@ -6702,9 +6768,9 @@ function initMobileUI(){
    if(S.cls.length===S.moves.length&&S.summary)mReviewShow('review');
   };
   rev.querySelector('#mRvToHome').onclick=()=>mReviewShow('home');
-  rev.querySelector('#mRvBottom').onclick=e=>{const b=e.target.closest('[data-rv]');if(!b)return;const a=b.dataset.rv;
+  rev.addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b||b.disabled)return;const a=b.dataset.rv;
    if(a==='prev')go(S.ply-1);else if(a==='next')go(S.ply+1);
-   else if(a==='opts'){const sm=$('#sideMenu');if(sm){sm.classList.add('open');syncInertPanels();const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded','true')}}};
+   else if(a==='opts'){const sm=$('#sideMenu');if(sm){sm.classList.add('open');syncInertPanels();const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded','true')}}});
   rev.querySelector('#mRvMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(b)go(+b.dataset.ply)});
  })();
  /* --- Trener AI --- */
@@ -6913,6 +6979,7 @@ function renderMobileReview(){
  const start=$('#mRvStart');if(start)start.disabled=!analyzed;
  const rec=$('#mRvRecalc');if(rec)rec.hidden=!(S.moves.length&&!loading);
  const rev=$('#mRvReview');if(!rev||MUI.reviewView!=='review'||rev.hidden)return;
+ {const pb=rev.querySelector('#mRvNav [data-rv="prev"]'),nb=rev.querySelector('#mRvNav [data-rv="next"]');if(pb)pb.disabled=S.ply<=0;if(nb)nb.disabled=S.ply>=S.moves.length}
  /* Pasek notacji u góry (przewijany poziomo) */
  const strip=$('#mRvMoves');
  let h='';
@@ -6974,10 +7041,10 @@ function renderMobileTrain(){
  if(bar){
   let btns='';
   if(mode==='play'){
-   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button><button type="button" data-mact="auto" class="${autoFlipOn()?'on':''}"><span>⇅</span><small>Auto obrót</small></button>`;
+   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button>`;
   }else if(mode==='openings'){
    const o=S.open,finished=!!(o&&o.finished),smode=studyMode();
-   const navBtns=`<button type="button" data-mact="undo" title="Poprzedni ruch" aria-label="Poprzedni ruch"><span>◀</span><small>Wstecz</small></button><button type="button" data-mact="fwd" disabled aria-disabled="true" title="Następny ruch — niedostępny w ćwiczeniu" aria-label="Następny ruch"><span>▶</span><small>Dalej</small></button>`;
+   const navBtns=`<button type="button" data-mact="undo" title="Poprzedni ruch" aria-label="Poprzedni ruch"><span>◀</span><small>Wstecz</small></button>`;
    if(o&&o.study){
     const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
     const base=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+navBtns;
@@ -7047,8 +7114,7 @@ function renderMobileTrain(){
    if(r&&r.tried&&r.tried.cls){const k=CL[r.tried.cls];smallText+=` · ${k[0]} ${k[1]}`}
   }
  }else if(mode==='play'){
-  const m=$('#msg');
-  smallText=(m?htmlToPlain(m.innerHTML):'')+(PL&&PL.cp!=null?' · Ocena: '+evalShort(PL.cp):'');
+  smallText='';
  }
  if(mode==='openings'&&S.open&&S.open.study&&MUI.trainWarn&&S.open.studyPly===0&&!(S.open.moves||[]).some(m=>m.byUser))smallText=MUI.trainWarn+(smallText?' '+smallText:'');
  if(small){
