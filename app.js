@@ -2161,6 +2161,25 @@ function cancelPopular(fen){
  if(p&&p.ctrl&&!p.ctrl.signal.aborted){p.ctrl.abort();if(PEND[k]===p)delete PEND[k]}
 }
 let popCurFen=null,popNextTimer=null,popNextFen=null;
+/* Panel „Najpopularniejsze ruchy” jest zwijany; domyślnie zwinięty, wybór użytkownika zapisany (tp_pop_open) */
+let popOpen=LS.get('tp_pop_open',false)===true;
+function setPopOpen(open,save){
+ popOpen=!!open;
+ const box=$('#pop'),body=$('#popBody'),btn=$('#popToggle');
+ if(box)box.classList.toggle('open',popOpen);
+ if(btn)btn.setAttribute('aria-expanded',String(popOpen));
+ if(body)body.hidden=!popOpen;
+ if(save)LS.set('tp_pop_open',popOpen);
+ if(popOpen){
+  popHtml='';bookPopHtml='';
+  if(body)body.innerHTML='';
+  cancelNextPopPrefetch();
+  if(!S.prev&&!PEEK.data)draw();
+ }else{
+  cancelNextPopPrefetch();
+  if(box)box.classList.remove('ld');
+ }
+}
 function cancelNextPopPrefetch(exceptFen){
  if(popNextTimer){clearTimeout(popNextTimer);popNextTimer=null}
  if(popNextFen&&popNextFen!==exceptFen)cancelPopular(popNextFen);
@@ -2188,6 +2207,12 @@ function ensurePop(V){
  const box=$('#pop'),fen=V.fen,k=pk(fen);
  if(curFen()!==fen)return;
  box.hidden=false;
+ if(!popOpen){
+  /* Zwinięty panel nie pobiera i nie przerysowuje tabeli — brak migotania przy zmianie ruchu */
+  cancelNextPopPrefetch();box.classList.remove('ld');
+  const t=$('#popTitle');if(t)t.textContent=`Najpopularniejsze ruchy — gracze Elo ${rat()[0]}+ (Lichess)`;
+  return;
+ }
  if(popCurFen!==fen){
   const old=popCurFen;
   cancelNextPopPrefetch(fen);
@@ -2197,10 +2222,10 @@ function ensurePop(V){
  if(EX[k]){box.classList.remove('ld');renderPop(fen);scheduleNextPopPrefetch(fen);return}
  if(EXE[k]){box.classList.remove('ld');renderPop(fen);return}
  box.classList.add('ld');
- popular(fen).then(()=>{if(!S.prev&&curFen()===fen)draw()}).catch(e=>{
+ popular(fen).then(()=>{if(popOpen&&!S.prev&&curFen()===fen)draw()}).catch(e=>{
   if(e&&e.name==='AbortError')return;
   EXE[k]=e.message=='auth'?'Eksplorator Lichess wymaga tokenu: wygeneruj go na lichess.org/account/oauth/token (bez uprawnień) i wklej w pole obok suwaka Elo.':e instanceof TypeError?'Nie udało się połączyć z explorer.lichess.org.':'Błąd eksploratora: '+e.message;
-  if(!S.prev&&curFen()===fen)draw();
+  if(popOpen&&!S.prev&&curFen()===fen)draw();
  });
 }
 let popHtml='',bookPopHtml='';
@@ -2220,37 +2245,53 @@ function popRowSummaryHtml(fen,l,i,curOp,extraClass){
 }
 function renderBookPop(fen){
  const L=EX[pk(fen)]||[],k=pk(fen),curOp=OPEN[k]||null;
- let h=`<h3 style="margin:0 0 4px">3 ruchy książkowe — gracze Elo ${rat()[0]}+ (Lichess)</h3><div class="mu small">Kliknij linię, aby zobaczyć pozycję po ruchu wraz z zagrożeniami (czerwone: atak lub związanie, niebieskie: obrona).</div>`;
+ const title=$('#popTitle');if(title)title.textContent=`3 ruchy książkowe — gracze Elo ${rat()[0]}+ (Lichess)`;
+ let h=`<div class="mu small">Kliknij linię, aby zobaczyć pozycję po ruchu wraz z zagrożeniami (czerwone: atak lub związanie, niebieskie: obrona).</div>`;
  if(!L.length){const isEmpty=Object.prototype.hasOwnProperty.call(EX,k)&&Array.isArray(EX[k])&&EX[k].length===0&&!EXE[k];h+=`<p class="mu" style="margin:8px 0 0">${esc(EXE[k]||(isEmpty?'Poza teorią — brak ruchów książkowych w bazie dla tej pozycji':'Pobieram ruchy książkowe…'))}</p>`;if(isEmpty&&S.open&&S.open.showBook)msg('Poza teorią — brak ruchów książkowych w bazie dla tej pozycji.');}
  L.forEach((l,i)=>{
   h+=`<div class="hint pv bookhint" data-i="${i}"><span class="num" style="background:${BCOL[i%3]};color:${i===2?'#fff':'#14171a'}">${i+1}</span><b>${l.san}</b><span>${l.share.toFixed(0)}% · ${l.n.toLocaleString('pl-PL')} partii</span>${popRowSummaryHtml(fen,l,i,curOp,'bookhint')}</div>`;
  });
- if(h!==bookPopHtml){const _pb=$('#pop'),_op=captureDetailsOpen(_pb);bookPopHtml=h;_pb.innerHTML=h;restoreDetailsOpen(_pb,_op)}
+ if(h!==bookPopHtml){const _pb=$('#popBody');if(!_pb)return;const _op=captureDetailsOpen(_pb);bookPopHtml=h;_pb.innerHTML=h;restoreDetailsOpen(_pb,_op)}
 }
 function ensureBookPop(fen){
  const box=$('#pop'),k=pk(fen);box.hidden=false;
+ if(!popOpen){
+  box.classList.remove('ld');
+  const t=$('#popTitle');if(t)t.textContent=`3 ruchy książkowe — gracze Elo ${rat()[0]}+ (Lichess)`;
+  return;
+ }
  if(EX[k]){box.classList.remove('ld');renderBookPop(fen);return}
  if(EXE[k]){box.classList.remove('ld');renderBookPop(fen);return}
  box.classList.add('ld');renderBookPop(fen);
- popular(fen).then(()=>{if(S.mode==='openings'&&S.open&&S.open.showBook&&curFen()===fen)draw()}).catch(e=>{
+ popular(fen).then(()=>{if(popOpen&&S.mode==='openings'&&S.open&&S.open.showBook&&curFen()===fen)draw()}).catch(e=>{
   if(e&&e.name==='AbortError')return;
   EXE[k]=e.message=='auth'?'Eksplorator Lichess wymaga tokenu: wygeneruj go na lichess.org/account/oauth/token (bez uprawnień) i wklej w pole obok suwaka Elo.':e instanceof TypeError?'Nie udało się połączyć z explorer.lichess.org.':'Błąd eksploratora: '+e.message;
-  if(S.mode==='openings'&&S.open&&S.open.showBook&&curFen()===fen)draw();
+  if(popOpen&&S.mode==='openings'&&S.open&&S.open.showBook&&curFen()===fen)draw();
  });
 }
 function renderPop(fen){
  const L=EX[pk(fen)]||[],k=pk(fen),curOp=OPEN[k]||null,nx=S.mode=='view'?S.moves[S.ply]:null,lm=S.mode=='view'&&S.ply?S.moves[S.ply-1]:null,c=lm&&S.cls[S.ply-1];
- let h=`<h3 style="margin:0 0 4px">Najpopularniejsze ruchy — gracze Elo ${rat()[0]}+ (Lichess)</h3><div class="mu small">Kliknij linię, aby zobaczyć pozycję po ruchu wraz z zagrożeniami (czerwone: atak lub związanie, niebieskie: obrona).</div>`;
+ const title=$('#popTitle');if(title)title.textContent=`Najpopularniejsze ruchy — gracze Elo ${rat()[0]}+ (Lichess)`;
+ let h=`<div class="mu small">Kliknij linię, aby zobaczyć pozycję po ruchu wraz z zagrożeniami (czerwone: atak lub związanie, niebieskie: obrona).</div>`;
  if(!L.length){
   const off=S.mode==='view'?ecoOfflineLookup(S.moves,S.ply):null;
   h+=`<p class="mu" style="margin:8px 0 0">${esc(EXE[k]||(off?`Debiut (słownik offline): ${off.eco} — ${off.name}`:'Brak danych dla tej pozycji — jesteś już poza teorią.'))}</p>`;
  }
  h+=L.map((l,i)=>`<div class="hint pv" data-i="${i}"><span class="num" style="background:${PCOL[i]}">${i+1}</span><b>${l.san}</b><span>${l.share.toFixed(0)}% · ${l.n.toLocaleString('pl-PL')} partii</span>${nx&&nx.san==l.san?'<span class="star">zagrano w tej partii</span>':''}${popRowSummaryHtml(fen,l,i,curOp,'')}</div>`).join('');
  if(nx&&L.length&&!L.some(l=>l.san==nx.san))h+=`<p class="mu" style="margin:6px 0 0">W partii zagrano ${nx.san} — poza top 3.</p>`;
- if(h!==popHtml){const _pp=$('#pop'),_op=captureDetailsOpen(_pp);popHtml=h;_pp.innerHTML=h;restoreDetailsOpen(_pp,_op)}
+ if(h!==popHtml){const _pp=$('#popBody');if(!_pp)return;const _op=captureDetailsOpen(_pp);popHtml=h;_pp.innerHTML=h;restoreDetailsOpen(_pp,_op)}
 }
 $('#pop').onclick=e=>{if(e.target.closest('.more-det'))return;const r=e.target.closest('.pv');if(!r)return;const fen=curFen(),l=(EX[pk(fen)]||[])[+r.dataset.i];if(!l)return;
  if(S.prev&&S.prev.idx==r.dataset.i){S.prev=null}else{const ii=info(fen,l.mv);S.prev={fen:ii.fen,last:[ii.from,ii.to],arrows:ii.a,idx:r.dataset.i}}S.sel=null;closePromo();draw()};
+(function initPopPanel(){
+ const box=$('#pop'),body=$('#popBody'),btn=$('#popToggle');
+ if(body)body.hidden=!popOpen;
+ if(box)box.classList.toggle('open',popOpen);
+ if(btn){
+  btn.setAttribute('aria-expanded',String(popOpen));
+  btn.onclick=e=>{e.preventDefault();e.stopPropagation();setPopOpen(!popOpen,true)};
+ }
+})();
 
 /* =====================================================================
    Plansza: stały DOM, rysowanie różnicowe, współrzędne, ikonki, strzałki
