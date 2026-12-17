@@ -43,14 +43,30 @@
  }catch(e){}
 
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+  /* Strona była już kontrolowana przez starszy service worker = to jest aktualizacja, a nie pierwsza instalacja */
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloading=false;
+  /* Nowy service worker przejął kontrolę (skipWaiting + clients.claim) → automatycznie ładujemy świeżą wersję aplikacji */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(!hadController||reloading)return;
+   reloading=true;
+   showToast('Aktualizuję aplikację do nowej wersji…');
+   setTimeout(()=>location.reload(),350);
+  });
   window.addEventListener('load',()=>{
-   navigator.serviceWorker.register('sw.js').then(reg=>{
+   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     reg.addEventListener('updatefound',()=>{
      const w=reg.installing;if(!w)return;
      w.addEventListener('statechange',()=>{
-      if(w.state==='installed'&&navigator.serviceWorker.controller)showToast('Nowa wersja gotowa — odśwież stronę, aby ją załadować.');
+      if(w.state==='installed'&&navigator.serviceWorker.controller)showToast('Nowa wersja aplikacji — wczytuję…');
      });
     });
+    /* Sprawdzaj aktualizacje przy starcie, powrocie do karty/aplikacji, odzyskaniu internetu i co 15 minut */
+    const check=()=>{try{reg.update().catch(()=>{})}catch(e){}};
+    check();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+    window.addEventListener('online',check);
+    setInterval(check,15*60*1000);
    }).catch(()=>{});
   });
  }

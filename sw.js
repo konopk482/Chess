@@ -1,6 +1,6 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v7';
+const VERSION='v14';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
@@ -14,8 +14,14 @@ const NETWORK_FIRST=['api.chess.com','lichess.org','explorer.lichess.org'];
 const CACHE_FIRST=['cdn.jsdelivr.net','cdnjs.cloudflare.com'];
 const RUNTIME_LIMIT=150;
 
+/* Instalacja nowej wersji: pliki aplikacji pobierane z pominięciem pamięci HTTP przeglądarki,
+   żeby nowy service worker od razu miał świeże index.html / app.js / style.css (a nie kopię z cache HTTP). */
 self.addEventListener('install',e=>{
- e.waitUntil(caches.open(CORE_CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
+ e.waitUntil(
+  caches.open(CORE_CACHE).then(c=>Promise.all(CORE.map(u=>
+   fetch(new Request(u,{cache:'reload'})).then(r=>{if(r&&r.ok)return c.put(u,r)}).catch(()=>{})
+  ))).then(()=>self.skipWaiting())
+ );
 });
 self.addEventListener('activate',e=>{
  e.waitUntil(
@@ -53,14 +59,14 @@ async function cacheFirst(req){
  putRuntime(req,res);
  return res;
 }
-/* Pliki aplikacji (HTML/CSS/JS): świeża wersja z sieci, a gdy sieci brak lub jest wolna (>3 s) — kopia z cache.
+/* Pliki aplikacji (HTML/CSS/JS): świeża wersja z sieci, a gdy sieci brak lub jest bardzo wolna (>6 s) — kopia z cache.
    Dzięki temu aktualizacje docierają od razu, a offline aplikacja nadal działa. */
 async function appFile(req){
  const c=await caches.open(CORE_CACHE);
  const fromCache=()=>c.match(req,{ignoreSearch:true});
  const net=fetch(req,{cache:'no-store'}).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r});
  try{
-  return await Promise.race([net,new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),3000))]);
+  return await Promise.race([net,new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),6000))]);
  }catch(err){
   const hit=await fromCache();
   if(hit)return hit;

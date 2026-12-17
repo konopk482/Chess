@@ -4,11 +4,11 @@ Aplikacja webowa (PWA) do analizy partii Chess.com, treningu otwarć i powtórek
 Działa w przeglądarce, **bez serwera i bez instalacji** — wystarczy hosting plików statycznych.
 
 ## Funkcje
-- **Partie** – pobieranie ostatnich partii z Chess.com (lista zapisuje się i jest dostępna offline) lub wklejenie PGN.
+- **Partie** – pobieranie ostatnich partii z Chess.com (lista zapisuje się i jest dostępna offline) lub wklejenie PGN. Po odświeżeniu strony aplikacja zawsze otwiera się w zakładce Partie (ostatnia partia i jej analiza są wczytywane w tle).
 - **Analiza** – Stockfish 19 (lokalnie, offline), klasyfikacja ruchów, celność, wykres oceny, eksport PGN. Analizy zapisują się w IndexedDB.
-- **Powtórz błędy** – ćwiczenie własnych pomyłek z bieżącej partii lub z historii.
-- **Ćwicz otwarcia** – wbudowane kursy (działają offline), kursy Lichess (link/ID studium), własny PGN. Wskazówka trenera działa stopniowo: figura → pole → ruch.
-- **Wolny trening** – gra z silnikiem na wybranym poziomie Elo.
+- **Powtórz błędy** – ćwiczenie własnych pomyłek z bieżącej partii lub z historii; błąd w kontynuacji cofa tylko o jeden ruch (nie resetuje zadania), dźwięki również w animacjach „Pokaż kontynuację”.
+- **Ćwicz otwarcia** – katalog polecanych kursów (wbudowane, działają offline), kursy Lichess (link/ID studium), własny PGN. Tryby: Tryb Nauki (domyślny — trener podświetla figurę, rysuje strzałkę i wyjaśnia ruch), Standardowy (wskazówka figura → pole → ruch) oraz Test Wiedzy. Po ukończeniu kursu trener poleca warianty tej samej rodziny otwarcia (np. Obrona Pirca → Atak Austriacki, Atak Byrne'a, System 150). Wybrany wariant zaczyna się od pierwszego zmienionego ruchu, z adnotacją trenera: co jest wspólne, od którego ruchu linie się rozchodzą i dlaczego dana strona gra inaczej.
+- **Wolny trening** – gra z silnikiem na wybranym poziomie Elo, reset (nowa gra od pozycji startowej), „Graj od tej pozycji” z analizy, obrót planszy (klawisz F) oraz przycisk „⇅ Auto obrót” pod planszą (podświetlony na żółto) — plansza obraca się po każdym ruchu tak, by strona na ruchu była na dole.
 - **Trener AI** – opcjonalnie z kluczem OpenAI / Anthropic / Gemini; bez klucza działa lokalny asystent oparty na silniku.
 
 ## Offline i online
@@ -30,15 +30,15 @@ Pliku nie da się otworzyć przez `file://` — przeglądarka zablokuje zapytani
 2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
 3. Po minucie aplikacja jest pod adresem `https://<użytkownik>.github.io/<repozytorium>/`.
 
-Po zmianie plików aplikacji podbij `VERSION` w `sw.js`, żeby użytkownicy dostali świeży cache.
+Po zmianie plików aplikacji podbij `VERSION` w `sw.js` oraz parametr `?v=` przy `style.css`, `openings-db.js`, `app.js` i `pwa.js` w `index.html` (wymusza pobranie świeżych plików nawet u użytkowników bez aktywnego service workera). Numer z `?v=` jest pokazywany jako „Wersja aplikacji” małym drukiem na dole menu. Service worker pobiera wtedy świeże pliki z pominięciem cache HTTP, a strona automatycznie przeładowuje się po przejęciu kontroli przez nową wersję (aktualizacja sprawdzana jest przy starcie, powrocie do karty i co 15 minut).
 
 ## Dodanie do ekranu głównego (telefon)
 - **iPhone (Safari):** Udostępnij → *Dodaj do ekranu początkowego*.
 - **Android (Chrome):** przycisk **⬇ Zainstaluj** w aplikacji lub menu ⋮ → *Zainstaluj aplikację*.
 
 ## Klucze i prywatność
-Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Domyślnie trzymane są tylko do końca sesji
-(`sessionStorage`); zapis na stałe włącza opcja „Zapamiętaj klucze” w Ustawieniach. Nic nie trafia na żaden serwer poza wybranym dostawcą API.
+Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Są zapisywane trwale na urządzeniu użytkownika
+(`localStorage`) i przetrwają zamknięcie aplikacji oraz aktualizacje; można je usunąć przyciskiem „Wyczyść zapisane klucze”. Nic nie trafia na żaden serwer poza wybranym dostawcą API.
 
 ## Struktura
 - `index.html`, `style.css`, `app.js`, `openings-db.js` – aplikacja
@@ -46,5 +46,5 @@ Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Domyślnie trzyman
 - `vendor/` – chess.js oraz Stockfish 19 Lite (WASM, licencja GPL-3.0 – patrz `STOCKFISH-LICENSE-GPL3.txt`)
 
 ## Uwagi
-- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach do wyboru są trzy zestawy (Drewno, Marimba, Kryształ) i przyciski odsłuchu.
+- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach do wyboru są trzy zestawy (Drewno, Marimba, Kryształ) i przyciski odsłuchu. Ustawienia (warstwy Linie: Silnik / Popularne / Zagrożenia, Elo, głębokość analizy, przeciwnik, tryb odpowiedzi, tryb i kolor kursu, kolor otwarć) zapisują się na urządzeniu i są przywracane po odświeżeniu.
 - Eksplorator Lichess wymaga darmowego tokenu (lichess.org/account/oauth/token, bez uprawnień) wpisanego w Ustawieniach.

@@ -701,3 +701,58 @@ details#sumCard:not([open])>summary{margin:0}
 .sfx-test-row{gap:4px!important;margin-top:4px!important}
 .sfx-test-row button{flex:1 1 auto;padding:3px 7px;font-size:11.5px;line-height:1.25;border-radius:6px}
 @media(min-width:1025px){.sfx-test-row button{font-size:13px;padding:4px 8px}}
+
+/* Wolny trening: auto obrót, reset; przyciski na pasku szybkim */
+.autoflip-row{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:var(--mu);cursor:pointer}
+.autoflip-row input{accent-color:var(--ac)}
+.play-tools-row{margin-top:7px!important}
+.play-tools-row button{flex:1 1 auto}
+.qb-btn{padding:3px 9px;font-size:12px;border-radius:6px;line-height:1.3;white-space:nowrap}
+@media(max-width:1024px){.qb-btn{font-size:13.5px;padding:5px 10px}}
+
+/* Katalog polecanych kursów */
+.study-catalog{display:flex;flex-direction:column;gap:8px;margin-top:4px;max-height:260px;overflow:auto}
+.cat-group{display:flex;flex-direction:column;gap:4px}
+.cat-title{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:#d9c59b;font-weight:700;margin:2px 0}
+.cat-item{text-align:left;width:100%;background:var(--p2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:12.5px;line-height:1.35;cursor:pointer}
+.cat-item:hover{border-color:var(--ac);background:#343d46}
+.cat-item .cat-name{font-weight:700;color:#f5f0e3}
+.cat-item .cat-line{display:block;color:var(--mu);font-size:11.5px;margin-top:1px}
+.cat-item .cat-desc{display:block;color:#cdbf9f;font-size:11.5px;margin-top:2px}
+.cat-item .cat-tag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;background:#3d4a35;color:#bfe0a8;font-size:10.5px;font-weight:600;vertical-align:middle}
+@media(max-width:1024px){.cat-item{font-size:15px}.cat-item .cat-line,.cat-item .cat-desc{font-size:13px}}
+
+/* Trener w kursach: wyjaśnienie ruchu */
+#studyCoach .coach-explain{margin:6px 0 0;padding:7px 9px;background:#283038;border:1px solid #3c4a56;border-left:3px solid #d9c59b;border-radius:6px;font-size:13px;line-height:1.45;color:#e8eef3}
+#studyCoach .coach-explain b{color:#fff}
+#studyCoach .coach-explain .coach-mv{color:#bfe0a8;font-weight:700}
+
+/* Plansza czekająca na kliknięcie (ręczny ruch przeciwnika) */
+#board.board-wait{box-shadow:0 0 0 3px var(--ac),0 0 18px rgba(240,180,80,.45);cursor:pointer}
+
+/* Przycisk auto obrotu pod planszą: podświetlony na żółto, gdy włączony */
+.qb-btn.on{background:#f0b450!important;color:#1b1305!important;border-color:#f0b450!important;font-weight:700;box-shadow:0 0 0 2px rgba(240,180,80,.35)}
+
+/* Otwarcia: nagłówek z przyciskiem „Zwiń / Zmień kurs” podąża za przewijaniem */
+#openCtrl .card-head{position:sticky;top:0;z-index:6;background:var(--p);padding:8px 0 6px;margin:-8px 0 6px;border-radius:10px 10px 0 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.7)}
+#openCtrl:has(#openCtrlBody[hidden]) .card-head{position:static;margin:0;padding:0;box-shadow:none}
+@media(max-width:1024px){#sideMenu #openCtrl .card-head{top:-12px;margin:-12px -13px 8px;padding:12px 13px 8px;border-radius:13px 13px 0 0}}
+
+/* Trener: polecane warianty po ukończeniu kursu */
+#studyCoach .coach-related{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#studyCoach .coach-related .cat-item{font-size:12.5px}
+@media(max-width:1024px){#studyCoach .coach-related .cat-item{font-size:15px}}
+
+/* Adnotacja trenera: ten sam początek, zmiana od wskazanego ruchu */
+#studyCoach .coach-branch{margin:0 0 10px;padding:8px 10px;background:#2a2f38;border:1px solid #4a5568;border-left:3px solid #4aa3ff;border-radius:7px}
+#studyCoach .coach-branch .coach-q{color:#9cc9ff;margin:0 0 5px}
+#studyCoach .coach-branch p{margin:5px 0 0;font-size:13px;line-height:1.45;color:#e8eef3}
+#studyCoach .coach-branch b{color:#fff}
+
+/* Pasek pod planszą: podpis „Linie” małym drukiem przed warstwami */
+.qb-tools-lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);opacity:.85;font-weight:600;white-space:nowrap}
+@media(max-width:1024px){.qb-tools-lbl{font-size:11.5px}}
+
+/* Wersja aplikacji małym drukiem w menu */
+.app-ver{margin:2px 4px 10px;font-size:10.5px;letter-spacing:.03em;color:var(--mu);opacity:.75;text-align:center}
+@media(max-width:1024px){.app-ver{font-size:12px}}

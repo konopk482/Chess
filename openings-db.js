@@ -198,6 +198,27 @@ const DB=[
   question:'Jaka figura będzie najważniejsza w obronie Pirca?',
   idea:'Goniec g7 — po roszadzie kontroluje długą przekątną i wspiera kontratak na centrum (skoczek f6 naciska na e4).'
   },
+ {
+  id:'pirc-austrian',name:'Obrona Pirca: Atak Austriacki',group:'black',color:'b',
+  keywords:'pirc austriacki austrian attack f4 duże centrum e5 poświęcenie pionka wariant czarne',
+  pgn:`1. e4 d6 {Obrona Pirca — czarne oddają centrum, by zaatakować je później.} 2. d4 Sf6 3. Sc3 g6 4. f4 {Atak Austriacki: białe budują duży środek pionków.} Gg7 5. Sf3 c5 6. Gb5+ {Szach wymusza osłabienie struktury czarnych.} Gd7 7. e5 Sg4 8. e6 {Poświęcenie pionka za inicjatywę.} fxe6 9. Sg5 Gxb5 10. Sxb5 Hd7 11. Sxe6 Hxe6+ 12. He2 Hxe2+ 13. Kxe2 Sf6 14. Ge3 O-O {Czarne mają pionka więcej, białe inicjatywę — ocena niejednoznaczna.}`,
+  question:'Za co białe oddają pionka w Ataku Austriackim?',
+  idea:'Poświęcenie e6 otwiera linię e i daje białym przewagę w rozwoju; czarne muszą bronić się dokładnie.'
+ },
+ {
+  id:'pirc-byrne',name:'Obrona Pirca: Atak Byrne\'a (Gg5)',group:'black',color:'b',
+  keywords:'pirc byrne gg5 hd2 h6 g5 długa roszada atak czarne',
+  pgn:`1. e4 d6 2. d4 Sf6 3. Sc3 g6 4. Gg5 {Atak Byrne'a: goniec od razu wiąże skoczka f6 i przygotowuje długą roszadę.} Gg7 5. Hd2 {Hetman wspiera gońca i szykuje O-O-O.} h6 {Czarne pytają gońca o decyzję.} 6. Gh4 g5 {Czarne wypychają gońca, zdobywając przestrzeń na skrzydle królewskim.} 7. Gg3 Sh5 {Skoczek chce zbić gońca g3 i zniszczyć jego pozycję.} 8. O-O-O Sxg3 9. hxg3 {Białe otwierają kolumnę h do ataku.} Sc6 10. Sf3 Gg4 {Czarne rozwijają się i wiążą skoczka f3.}`,
+  question:'Po co czarne grają h6 i g5 w Ataku Byrne\'a?',
+  idea:'Czarne odpychają gońca z g5 i zdobywają przestrzeń, zamiast pozwolić na wiązanie skoczka f6.'
+ },
+ {
+  id:'pirc-150',name:'Obrona Pirca: System 150',group:'black',color:'b',
+  keywords:'pirc system 150 atak 150 Ge3 Hd2 b5 c6 Sbd7 Sh3 Sf2 czarne',
+  pgn:`1. e4 d6 2. d4 Sf6 3. Sc3 g6 4. Ge3 {System 150: goniec na e3 od razu patrzy na centrum.} c6 5. Hd2 b5 {Czarne przygotowują fianchetto i grę na skrzydle hetmańskim.} 6. f3 Sbd7 7. Sh3 Gb7 8. Sf2 e5 {Czarne uderzają w centrum.} 9. d5 {Białe zamykają pozycję i przenoszą grę na skrzydła.}`,
+  question:'Po co białe grają Sh3 i Sf2 w Systemie 150?',
+  idea:'Skoczek z h3 przez f2 wzmacnia centrum i przygotowuje grę na skrzydle królewskim.'
+ },
   {
    id:'sicilian-najdorf',name:'Obrona Sycylijska: Wariant Najdorfa',group:'black',color:'b',
   keywords:'najdorf sycylijska sicilian a6 e5 Ge3 Gg5 atak angielski english attack O-O-O',
@@ -297,6 +318,28 @@ const DB=[
   idea:'Atak na skrzydle królewskim: pionki f5-g6, manewr He8 i przełamywanie e5 — goniec g7 strzela po długiej przekątnej.'
  }
 ];
+
+/* Opisy wariantów (używane, gdy po ukończeniu kursu wybierasz polecany wariant tej samej rodziny otwarcia):
+   krótko wyjaśniają, co charakteryzuje wariant i dlaczego strona gra w nim dany ruch. */
+window.OPENINGS_BRANCH={
+ 'ruy-lopez':'Białe cofają gońca na a4 i utrzymują napięcie wokół skoczka c6, który pilnuje pionka e5. Nie spieszą się z wymianą: szybka roszada i spokojna presja w centrum dają długą, bogatą grę pozycyjną.',
+ 'ruy-lopez-exchange':'Białe od razu wymieniają gońca na skoczka c6. Czarne dostają podwójne pionki na kolumnie c, a białe zdrową większość pionków na skrzydle królewskim, co daje im przewagę w końcówce. W zamian czarne mają parę gońców i łatwy rozwój.',
+ 'sicilian-defense':'Białe wracają skoczkiem na f3 i spokojnie bronią pionka e4. Dzięki temu czarne mogą rozwinąć się naturalnie (Ge7, roszada) i walczyć o centrum bez ryzyka szybkiego ataku.',
+ 'sicilian-najdorf':'Białe cofają skoczka na b3, by nie dać się wymienić i utrzymać kontrolę nad centrum, a czarne odpowiadają Ge6, kontrolując pole d5 i przygotowując plan z b5 oraz atakiem na skrzydle hetmańskim. To najostrzejsza i najczęściej grana wersja Sycylijskiej.',
+ 'sicilian-dragon':'Czarne grają g6 i Gg7: goniec na długiej przekątnej „smoka” celuje w skrzydło hetmańskie białych. Białe odpowiadają zwykle długą roszadą i atakiem pionkami h i g na króla czarnych — gra jest bardzo ostra i taktyczna.',
+ 'sicilian-alapin':'Białe grają c3, żeby zbudować duże centrum d4 i uniknąć teorii otwartych wariantów Sycylijskiej. Czarne odpowiadają Sf6 i d5 albo c5xd4, szybko uderzając w centrum, zanim białe je umocnią.',
+ 'french-defense':'Białe rozwijają skoczka na c3, a czarne wiążą go gońcem b4 i uderzają w centrum pionkiem c5. Każda ze stron walczy o inicjatywę na przeciwnym skrzydle: białe na królewskim, czarne na hetmańskim.',
+ 'french-winawer':'Czarne wiążą skoczka c3 gońcem b4 i po e5 c5 niszczą pionkowy łańcuch białych. Białe dostają parę gońców, ale mają osłabione pionki na skrzydle hetmańskim — gra jest ostra, z wymianami i kontratakiem.',
+ 'french-tarrasch':'Białe grają Sd2 zamiast Sc3, by uniknąć wiązania gońcem b4 i zachować pionek e4. Gra jest spokojniejsza i pozycyjna, z walką o centrum i punkt d4/d5.',
+ 'caro-kann':'Białe grają klasycznie Sc3 i po wymianie na e4 oddają centrum, ale zachowują lepszy rozwój. Czarne wyprowadzają gońca c8 przed zamknięciem pionkami (Gf5) i mają bardzo solidną strukturę.',
+ 'caro-kann-advance':'Białe przesuwają pionka na e5, zdobywając przestrzeń i zamykając linię gońca c8. Czarne odpowiadają Gf5 i e6, a plan to uderzenie c5 w centrum białych; gra jest manewrowa, z walką o pole d4 i słabość c3.',
+ 'pirc-defense':'Białe rozwijają się spokojnie (Sf3, Ge2, roszada). Czarne budują fianchetto i walczą o centrum od flanki, a po pozycyjnym rozwoju mogą zaatakować środek ruchami c5 lub e5.',
+ 'pirc-austrian':'Białe budują duże centrum e4-d4-f4 i dążą do ataku pionkami. Czarne nie przestraszają się — odpowiadają kontratakiem w centrum (c5, Sg4) i atakiem na pionki e5/f4, bo duża przewaga przestrzeni daje też białym słabe punkty.',
+ 'pirc-byrne':'Białe wiążą skoczka f6 gońcem g5 i szykują długą roszadę oraz atak. Czarne odpowiadają h6 i g5, wypychając gońca i zdobywając przestrzeń, zanim białe zdążą użyć wiązania.',
+ 'pirc-150':'Białe grają Ge3, Hd2 i f3, szykując długą roszadę i atak pionkami na skrzydle królewskim. Czarne odpowiadają c6 i b5 — kontrą na skrzydle hetmańskim, gdzie białe są słabsze.',
+ 'queens-gambit':'Białe oferują pionka c4, żeby odciągnąć pionka d5 z centrum. Jeśli czarne go przyjmą, białe odzyskają go z lepszym rozwojem i dużym centrum.',
+ 'qgd-orthodox':'Czarne odrzucają gambit (e6) i budują solidną pozycję, a białe wymieniają pionki w wariancie wymiennym. Powstaje struktura z presją na skrzydle hetmańskim białych (plan mniejszości) i spokojną grą czarnych.'
+};
 window.OPENINGS_DB=DB;
 /* =====================================================================
    Lokalny słownik ECO offline — window.ECO_OFFLINE

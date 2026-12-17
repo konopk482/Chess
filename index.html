@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=14"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -42,6 +42,8 @@
       <label>Gram jako <select id="playCol"><option value="auto">Kolor na ruchu</option><option value="w">Białe</option><option value="b">Czarne</option></select></label>
       <label>Ruch przeciwnika <select id="replyMode"><option value="auto">Automatycznie</option><option value="manual">Po kliknięciu przycisku</option></select></label>
      </div>
+     <label class="autoflip-row"><input type="checkbox" id="autoFlip"> Auto obrót planszy po każdym ruchu (strona na ruchu na dole)</label>
+     <div class="row play-tools-row"><button id="playResetBtn" type="button" class="pri">↺ Nowa gra / Reset</button></div>
      <button id="stepReplyBtnAlt" class="pri step-reply-btn" type="button" hidden>Wykonaj ruch przeciwnika ▶</button>
     </div>
     <div class="card" id="sideSettings">
@@ -52,11 +54,12 @@
        <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
         <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
        </div>
-       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys"> Zapamiętaj klucze między sesjami</label></div>
+       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys" checked disabled> Klucze zapisywane na tym urządzeniu (przetrwają aktualizacje)</label></div>
        <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
        <p id="engStat" class="mu small" style="margin:7px 0 0"></p>
        <p id="eloNote" class="mu small" style="margin:5px 0 0"></p>
       </div>
+      <div id="appVer" class="app-ver" aria-label="Wersja aplikacji"></div>
    </div>
   </div>
  </aside>
@@ -81,9 +84,12 @@
   </div>
   <div class="qb-tools">
    <label class="qb-elo" for="elo">Elo <b id="eloV">1600</b><input id="elo" type="range" min="800" max="2400" step="50" value="1600"></label>
-   <label class="qb-layer" title="Strzałka silnika"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
-   <label class="qb-layer" title="Teoria Lichess (1–3)"><input type="checkbox" id="lyT" checked><span>Teoria</span></label>
+   <span class="qb-tools-lbl" title="Warstwy strzałek na planszy">Linie</span>
+   <label class="qb-layer" title="Linie silnika (najlepszy ruch)"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
+   <label class="qb-layer" title="Najpopularniejsze ruchy (baza Lichess)"><input type="checkbox" id="lyT" checked><span>Popularne</span></label>
    <label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>
+   <button type="button" class="qb-btn" id="qbFlip" title="Auto obrót szachownicy" aria-label="Auto obrót szachownicy po każdym ruchu" aria-pressed="false">⇅ Auto obrót</button>
+   <button type="button" class="qb-btn pri" id="qbReset" title="Nowa gra od pozycji startowej" hidden>↺ Reset</button>
   </div>
  </div>
  </section>
@@ -108,7 +114,8 @@
   <div class="card"><div class="row"><label>Głębokość <select id="depth"><option value="10">10 (błyskawiczna)</option><option value="12" selected>12 (zalecana)</option><option value="14">14</option><option value="16">16</option></select></label>
    <button id="anaBtn" class="pri">Analizuj partię</button>
    <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę i przelicz partię ponownie Stockfishem">Przelicz ponownie</button>
-   <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button></div>
+   <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button>
+   <button id="playHereBtn" type="button" hidden title="Rozpocznij wolny trening od pozycji pokazanej na planszy">♟ Graj od tej pozycji</button></div>
    <div class="bar" style="margin-top:10px"><i id="prog"></i></div>
    <p id="stat" class="mu" style="margin:8px 0 0">Najpierw wczytaj partię.</p></div>
   <details class="card" id="sumCard" hidden open><summary>Podsumowanie partii</summary><div id="summary"></div></details>
@@ -120,13 +127,15 @@
    <div class="card-head"><h3>Otwarcia</h3><button type="button" id="openCtrlToggle" class="mini" aria-expanded="true" aria-controls="openCtrlBody">Zwiń ▲</button></div>
    <div id="openCtrlBody">
    <div class="open-grid">
-    <label class="open-field">Źródło <select id="openMode"><option value="book">Baza ruchów Lichess (Top 3)</option><option value="study">Kurs / Studium Lichess (z komentarzami)</option><option value="pgn">Własny PGN (kurs z wklejonego tekstu)</option></select></label>
+    <label class="open-field">Źródło <select id="openMode"><option value="book">Baza ruchów Lichess (Top 3)</option><option value="study" selected>Kurs / Studium Lichess (z komentarzami)</option><option value="pgn">Własny PGN (kurs z wklejonego tekstu)</option></select></label>
     <label class="open-field">Kolor <select id="openCol"><option value="w">Białe</option><option value="b">Czarne</option></select></label>
     <label class="open-field" id="openSrcLabel">Start <select id="openSrc"><option value="game">Z wczytanej partii (od wyjścia z teorii)</option><option value="start">Od pozycji startowej</option></select></label>
    </div>
    <div id="studyPanel" hidden>
-    <div class="study-field"><input id="studySearch" type="search" placeholder="Szukaj kursu: Scotch Game, Sicilian, Italian…" autocomplete="off"><button id="studySearchBtn" type="button">Szukaj</button></div>
-    <div class="open-grid" style="margin-top:8px"><label class="open-field">Tryb kursu <select id="studyMode"><option value="normal">Standardowy</option><option value="learn">Tryb Nauki</option><option value="quiz">Test Wiedzy</option></select></label></div>
+    <p class="mu small" style="margin:0 0 4px">Nie znasz nazwy? Wybierz kurs z listy polecanych — pogrupowane według popularności i koloru:</p>
+    <div id="studyCatalog" class="study-catalog" aria-label="Polecane kursy"></div>
+    <div class="study-field" style="margin-top:8px"><input id="studySearch" type="search" placeholder="Filtruj kursy: Scotch, Sycylijska, gambit…" autocomplete="off"><button id="studySearchBtn" type="button">Szukaj</button></div>
+    <div class="open-grid" style="margin-top:8px"><label class="open-field">Tryb kursu <select id="studyMode"><option value="learn" selected>Tryb Nauki</option><option value="normal">Standardowy</option><option value="quiz">Test Wiedzy</option></select></label></div>
     <div id="studyResults" class="study-results"></div>
     <div class="study-field"><input id="studyUrl" type="text" placeholder="https://lichess.org/study/{id} lub ID" autocomplete="off"><button id="studyLoadBtn" type="button">Wczytaj</button></div>
     <p id="studyStatus" class="mu small"></p>
@@ -175,7 +184,7 @@
      <label>Klucz API <input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."></label>
     </div>
     <div class="row" style="margin-top:8px"><button id="aiSave" type="button">Zapisz ustawienia</button><button id="aiClear" type="button">Usuń klucz</button><span id="aiCfgMsg" class="mu small"></span></div>
-    <p class="mu small" style="margin:8px 0 0">Klucz jest zapisywany wyłącznie w tej przeglądarce — domyślnie w <code>sessionStorage</code> (usuwany po zamknięciu karty), a w <code>localStorage</code> dopiero po zaznaczeniu opcji „Zapamiętaj klucze między sesjami” w Ustawieniach. Klucz jest wysyłany tylko do wybranego dostawcy API. Bez klucza czat działa w trybie offline jako lokalny asystent oparty na Stockfishu i detektorze taktycznym.</p>
+    <p class="mu small" style="margin:8px 0 0">Klucz jest zapisywany wyłącznie na tym urządzeniu (w <code>localStorage</code> tej przeglądarki) i przetrwa zamknięcie aplikacji oraz aktualizacje z naszej strony. Możesz go w każdej chwili usunąć przyciskiem „Wyczyść zapisane klucze” w Ustawieniach. Klucz jest wysyłany tylko do wybranego dostawcy API. Bez klucza czat działa w trybie offline jako lokalny asystent oparty na Stockfishu i detektorze taktycznym.</p>
    </details>
   </div>
   <div class="card">
@@ -198,6 +207,6 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js"></script>
-<script src="app.js"></script>
-<script src="pwa.js"></script></body></html>
+<script src="openings-db.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="pwa.js?v=14"></script></body></html>
