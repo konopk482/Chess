@@ -2459,7 +2459,7 @@ function curView(){
   }
   if(o.ideaArrows&&o.ideaArrows.length&&!quizOn&&(o.hintStep||0)>=3)o.ideaArrows.forEach(a=>arr.push(a));
   /* Tryb Nauki: trener od razu podświetla figurę i rysuje strzałkę z ruchem (bez pytania i podpowiedzi) */
-  if(o.study&&!quizOn&&studyMode()==='learn'&&!o.finished&&!o.busy&&!o.tried&&!o.pendingReply){
+  if(o.study&&!quizOn&&!o.preview&&studyMode()==='learn'&&!o.finished&&!o.busy&&!o.tried&&!o.pendingReply){
    const hx=expectedStudyMove(o);
    if(hx&&hx.color===o.col){
     hl=(hl||[]).concat([hx.from]);
@@ -2639,7 +2639,7 @@ function gOf(){if(busy||promo)return null;
   }
   return R;
  }
- if(S.mode=='openings'){const o=S.open;if(!o||!o.game||o.busy||o.tried||o.finished)return null;if(o.game.game_over())return null;if(o.game.turn()!==o.col)return null;return o.game}
+ if(S.mode=='openings'){const o=S.open;if(!o||!o.game||o.busy||o.tried||o.finished||o.preview)return null;if(o.game.game_over())return null;if(o.game.turn()!==o.col)return null;return o.game}
  return new Chess(S.fens[S.ply]);
 }
 
@@ -4944,9 +4944,35 @@ function loadOpeningsDbEntry(id,opts){
  /* Wymuś tryb „Kurs / Studium”, aby panel kursu był widoczny */
  if($('#openMode')&&$('#openMode').value!=='study'){$('#openMode').value='study';updateOpenModeUI()}
  STUDY.id='local:'+e.id;STUDY.kind='local';STUDY.name=e.name;STUDY.chapters=[ch];STUDY.activeIndex=0;STUDY.activeChapter=ch;
- if(st)st.textContent='Wczytano wbudowany kurs „'+e.name+'” ('+ch.moves.length+' posunięć).'+(ch.parseWarning?' Uwaga: nie odczytano ruchu „'+ch.parseWarning.token+'” — kurs może być niekompletny.':'');
+ if(st)st.textContent='Kurs „'+e.name+'” ('+ch.moves.length+' posunięć) — na planszy pozycja końcowa. Kliknij „Rozpocznij kurs”, aby zacząć.'+(ch.parseWarning?' Uwaga: nie odczytano ruchu „'+ch.parseWarning.token+'” — kurs może być niekompletny.':'');
  renderStudyChapters();
- startStudyChapter(0);
+ showStudyPreview(ch);
+}
+/* Pozycja końcowa kursu (po całej linii głównej) — pokazywana przed „Celem otwarcia” i startem kursu */
+function studyFinalFen(ch){
+ let g;try{g=new Chess(ch.startFen||START)}catch(e){g=new Chess()}
+ for(const m of (ch.moves||[])){try{const mv=g.move({from:m.from,to:m.to,promotion:m.promotion||undefined});if(!mv)break}catch(e){break}}
+ return g.fen();
+}
+function showStudyPreview(ch){
+ if(!ch)return;
+ if($('#t-train').hidden)tab('train');
+ engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
+ if(S.retry)S.retry.token=(S.retry.token||0)+1;
+ busy=false;closePromo();curCp=null;
+ const col=(ch.color&&['w','b'].includes(ch.color))?ch.color:($('#openCol')&&$('#openCol').value==='b'?'b':'w');
+ const finalFen=studyFinalFen(ch);
+ const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[finalFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(finalFen),finished:false,baseFen:ch.startFen,cps:[0],pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:null,preview:true,finalFen};
+ S.mode='openings';S.sel=null;S.prev=null;applySessionFlip(col);
+ $('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#openCtrl').hidden=false;
+ const ocb=$('#openContB');if(ocb)ocb.hidden=true;
+ const pop=$('#pop');if(pop)pop.hidden=true;
+ setOpenCtrlCollapsed(true);
+ renderOpenInfo();renderStudyChapters();
+ if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='openings';MUI.trainWarn='';const tb=$('#mTrainBody');if(tb)tb.scrollTop=0;}
+ const chIdea=ch.idea?commentDisplay(ch.idea):'';
+ msg(`<b>Pozycja końcowa kursu „${esc(ch.name)}”</b>${chIdea?`<br><b>Cel otwarcia:</b> ${esc(chIdea)}`:''}<br>Kliknij „Rozpocznij kurs”, aby przejść do pierwszego ruchu.`);
+ draw();
 }
 /* ===== Katalog polecanych kursów (bez konieczności znajomości nazwy) ===== */
 const POPULAR_COURSES=['italian-game','sicilian-defense','ruy-lopez','london-system','queens-gambit','french-defense','caro-kann','scotch-game','kings-gambit','vienna-game'];
@@ -4981,7 +5007,7 @@ function renderStudyCatalog(q){
   h+=`<div class="cat-group"><div class="cat-title">${g.title}</div>`;
   for(const e of g.items){
    const line=courseMainLine(e);
-   h+=`<button type="button" class="cat-item" data-course="${esc(e.id)}"><span class="cat-name">${esc(e.name)}</span><span class="cat-tag">${esc(COURSE_LEVEL[e.id]||'średni')}</span>${line?`<span class="cat-line">${esc(line)}</span>`:''}${e.idea?`<span class="cat-desc">${esc(e.idea)}</span>`:''}</button>`;
+   h+=`<button type="button" class="cat-item" data-course="${esc(e.id)}"><span class="cat-name">${esc(e.name)}</span><span class="cat-tag">${esc(COURSE_LEVEL[e.id]||'średni')}</span>${line?`<span class="cat-line">${esc(line)}</span>`:''}</button>`;
   }
   h+='</div>';
  }
@@ -5349,7 +5375,12 @@ function renderStudyCoach(){
  el.hidden=false;
  const ch=o.studyChapter,mode=studyMode();
  let h;
- if(mode==='quiz'){
+ if(o.preview&&ch){
+  h=`<div class="coach-q">🎓 Pozycja końcowa kursu „${esc(ch.name)}”</div>`;
+  if(ch.idea)h+=`<div class="coach-idea"><b>Cel otwarcia:</b> ${esc(commentDisplay(ch.idea))}</div>`;
+  h+=`<div class="row" style="margin-top:8px"><button type="button" class="pri" id="studyStartCourseBtn">▶ Rozpocznij kurs</button></div>`;
+  h+=`<p class="mu small" style="margin:6px 0 0">Na planszy widać pozycję końcową linii (${ch.moves.length} posunięć). Kliknij „Rozpocznij kurs”, aby zacząć od pierwszego ruchu.</p>`;
+ }else if(mode==='quiz'){
   const q=o.quiz;
   const left=q&&q.active?` · powtórka: ${q.queue.length} ${q.queue.length===1?'pozycja':'pozycji'}`:'';
   h=`<div class="coach-q">🎯 Test Wiedzy</div><p class="mu small" style="margin:0">Podpowiedzi i strzałki są ukryte. Błędy: <b>${q?q.mistakes:0}</b>${left}.</p>`;
@@ -5534,7 +5565,11 @@ async function startOpenings(){
  if(openMode==='study'||openMode==='pgn'){
   if(openMode==='study'&&STUDY.activeChapter&&STUDY.kind!=='pgn'){
    /* Wybór „Kolor” w panelu kursu pozwala ćwiczyć także drugą stronę wbudowanego kursu */
-   if(STUDY.kind==='local'){const want=$('#openCol')&&$('#openCol').value==='b'?'b':'w';if(STUDY.activeChapter.color!==want)STUDY.activeChapter.color=want;}
+   if(STUDY.kind==='local'){
+    const want=$('#openCol')&&$('#openCol').value==='b'?'b':'w';
+    if(STUDY.activeChapter.color!==want)STUDY.activeChapter.color=want;
+    showStudyPreview(STUDY.activeChapter);return;
+   }
    startStudyChapter(STUDY.activeIndex);return;
   }
   if(openMode==='pgn'&&STUDY.activeChapter&&STUDY.kind==='pgn'){
@@ -5627,6 +5662,7 @@ async function startOpenings(){
 }
 function openingsUndo(){
  const o=S.open;if(!o)return;
+ if(o.preview){if(isPhoneUI()){MUI.trainView='menu';MUI.trainMode='openings';setOpenCtrlCollapsed(false);draw()}return}
  if(o.study){studyUndo(o);return}
  engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.showBook=false;o.lesson=null;o.pendingReply=null;o.tl={my:null,opp:null};S.sel=null;S.prev=null;clearMarks();
  const cb=$('#openContB');if(cb)cb.hidden=true;
@@ -5853,6 +5889,7 @@ $('#keepBothArrows').onchange=()=>{if(S.mode==='openings')draw()};
 $('#openShowBetter').onchange=()=>{if(S.mode==='openings')draw()};
 $('#studyMode').onchange=()=>{
  if(S.mode==='openings'&&S.open&&S.open.study){
+  if(S.open.preview){draw();return}
   /* Zmiana trybu (Nauka/Standard/Quiz) wymaga świeżego stanu rozdziału — inaczej quiz nie ma kolejki błędów ani licznika */
   if(STUDY.chapters&&STUDY.chapters[STUDY.activeIndex]&&S.open.studyChapter){startStudyChapter(STUDY.activeIndex);return}
   S.open.hintStep=0;S.open.ideaArrows=null;draw();
@@ -5860,6 +5897,7 @@ $('#studyMode').onchange=()=>{
 };
 /* Wskazówka trenera: kolejne kliknięcia → figura → pole → ruch + strzałki → ukrycie */
 if($('#studyCoach'))$('#studyCoach').onclick=e=>{
+ const sc=e.target.closest('#studyStartCourseBtn');if(sc){const o=S.open;if(o&&o.preview&&STUDY.chapters&&STUDY.chapters[STUDY.activeIndex])startStudyChapter(STUDY.activeIndex);return}
  const rc=e.target.closest('[data-rel-course]');if(rc){loadOpeningsDbEntry(rc.dataset.relCourse,{fromFinished:true});return}
  const rch=e.target.closest('[data-rel-chapter]');if(rch){const idx=+rch.dataset.relChapter;if(STUDY.chapters[idx])startStudyChapter(idx);return}
  const ln=e.target.closest('#studyLearnNext');
@@ -6388,7 +6426,7 @@ function mobileTrainDetailsHtml(){
      if(o.finished&&ch.question)extra+=`<p><b>Pytanie trenera:</b> ${esc(ch.question)}</p>`;
      h+=`<div class="m-ov-coach">${extra}</div>`;
     }
-    if(studyMode()!=='quiz'){
+    if(!o.preview&&studyMode()!=='quiz'){
      const exp=expectedStudyMove(o);
      if(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply&&!o.tried){
       h+=`<div class="m-ov-coach">${studyExpectedExplain(o,exp)}</div>`;
@@ -6646,6 +6684,7 @@ function mTrainAction(a,btn){
   }else{const b=$('#showB');if(b)b.click()}
  }
  else if(a==='badCont'){const b=$('#badContB');if(b)b.click()}
+ else if(a==='startCourse'){if(S.mode==='openings'&&o&&o.preview&&STUDY.chapters&&STUDY.chapters[STUDY.activeIndex])startStudyChapter(STUDY.activeIndex)}
  else if(a==='cont'){const b=$('#contB');if(b)b.click()}
  else if(a==='back'){const b=$('#badBackB');if(b&&!b.hidden)b.click();else{showRetry();if(isPhoneUI())draw()}}
  else if(a==='openMenu'){if(isPhoneUI()){MUI.trainMode='openings';MUI.trainView='menu';setOpenCtrlCollapsed(false);mOpenScreen('openings')}else{MUI.trainView='menu';draw()}}
@@ -6811,7 +6850,8 @@ function renderMobileTrain(){
    if(o&&o.study){
     const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
     const base=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button>`;
-    if(smode==='learn')btns=base+`<button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>Zagraj ruch</small></button>`+courseBtn;
+    if(o.preview)btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+courseBtn+`<button type="button" data-mact="startCourse" class="pri"><span>▶</span><small>Rozpocznij kurs</small></button>`;
+    else if(smode==='learn')btns=base+`<button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>Zagraj ruch</small></button>`+courseBtn;
     else if(smode==='normal')btns=base+(finished?'':`<button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="next"><span>▶</span><small>Pokaż ruch</small></button>`)+courseBtn;
     else btns=base+courseBtn;
    }else{
@@ -6828,7 +6868,8 @@ function renderMobileTrain(){
     btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show"><span>👁</span><small>Rozwiązanie</small></button><button type="button" data-mact="badCont" title="Pokaż kontynuację złego ruchu" aria-label="Pokaż kontynuację złego ruchu"><span>↯</span><small>Zły wariant</small></button>`;
    }
   }
-  if(btns)btns+=`<button type="button" data-mact="moves"><span>📜</span><small>Ruchy</small></button>`;
+  const previewNoMoves=mode==='openings'&&S.open&&S.open.study&&S.open.preview;
+  if(btns&&!previewNoMoves)btns+=`<button type="button" data-mact="moves"><span>📜</span><small>Ruchy</small></button>`;
   if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
  }
  if(menuView)return;
@@ -6836,7 +6877,10 @@ function renderMobileTrain(){
  let smallText='';
  if(mode==='openings'&&S.open&&S.open.study){
   const o=S.open,exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null,smode=studyMode();
-  if(o.finished){
+  if(o.preview){
+   const pch=o.studyChapter||{};
+   smallText='Pozycja końcowa kursu „'+(pch.name||'')+'”.'+(pch.idea?' Cel otwarcia: '+commentDisplay(pch.idea):'')+' Kliknij „Rozpocznij kurs”, aby zacząć.';
+  }else if(o.finished){
    smallText='Ukończono rozdział „'+((STUDY.activeChapter&&STUDY.activeChapter.name)||'')+'”.'+(o.studyChapter&&o.studyChapter.question?' Pytanie trenera: '+o.studyChapter.question:'')+' Wybierz polecany wariant z menu ☰ albo cofnij ruch.';
   }else if(smode==='quiz'){
    const qz=o.quiz;

@@ -900,6 +900,7 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
  #mPlayBar{display:flex;flex:none;gap:5px;padding:5px 8px;overflow-x:auto;background:var(--p);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
  #mPlayBar button{flex:1 0 auto;padding:7px 10px;font-size:12.5px;white-space:nowrap;min-height:44px;min-width:44px}
  #mPlayBar button.on{background:#f0b450;color:#1b1305;border-color:#f0b450;font-weight:700}
+ #mPlayBar button.pri{background:var(--ac);color:#1b1305;border-color:var(--ac);font-weight:800}
 
  /* Partie: wyszukiwarka + lista w przewijanym panelu */
  #t-games #mHdrSlot{flex:none;padding:8px 8px 4px}
