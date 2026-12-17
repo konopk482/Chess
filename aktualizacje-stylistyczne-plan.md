@@ -64,6 +64,10 @@ Zakres:
 - Wolny trening: brak zbędnych dopisków o ruchu/ocenie pod planszą; plansza nie skacze.
 - Game Review na telefonie: kolejność `notacja → oceny ruchów → szachownica → ◀ Wstecz / ▶ Dalej → dolny pasek`, przyciski nawigacji bezpośrednio pod planszą, blokowane na krańcach partii; brak ucięć na małej wysokości.
 - Dymek trenera (`#mCoachBubble`): czytelna czcionka, przewijanie długich komentarzy, nie zasłania kluczowych elementów bez możliwości kliknięcia.
+- **Górny panel Game Review (S-10):** stała, nieco większa wysokość obszaru z notacją, oceną ruchu i termometrem; brak skoków/flickeru przy zmianie ruchu; opis ruchu domyślnie skrócony (stała liczba linii) i rozwijany po tapnięciu bez przesuwania planszy.
+- **Wspólny szkielet ekranu gry na telefonie (S-14):** notacja zawsze na górze → dymek/opis pod notacją i nad termometrem → termometr → plansza → strzałki pod planszą → dolny pasek tylko z akcjami; dotyczy `#t-train`, `#t-analysis`, `#mRvReview`.
+- **Trener AI na telefonie (S-11):** naprawić `nth-of-type` — karta czatu ma wypełniać ekran, karta ustawień API ma być zwinięta.
+- **Menu startowe Otwarcia/Powtórki (S-12, S-13):** jeden nagłówek, wspólny szablon sekcji i pozycji głównego przycisku.
 
 Kryteria akceptacji:
 - Na 390×844 i 360×640 nie ma poziomego scrolla ani przyciętych przycisków.
@@ -127,6 +131,26 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
   Zrzut: `plan-screenshots/desktop-openings.png`
 - [ ] **S-8 [iPhone, dźwięk] Brak dźwięku w trybie wyciszonym (wibracje)** — mimo włączonej opcji dźwięku na iPhonie z przełącznikiem wibracji dźwięk nie odtwarza się; obecne `navigator.audioSession.type='playback'` w `SFX` nie wystarcza na zgłaszanym urządzeniu. Sprawdzić realny iPhone i dodać pewne odblokowanie audio (np. element audio / sesja audio / test na Safari PWA). [priorytet: wysoki]
 - [ ] **S-9 [dźwięk/ikona] Automatyczna synchronizacja ikony z głośnością** — przy podgłośnieniu ikona dźwięku ma się automatycznie włączać, a przy ściszeniu do 0 wyłączać (powiązać stan ikony z poziomem głośności, jeśli dostępny jest suwak/system). [priorytet: średni]
+- [ ] **S-10 [telefon, Game Review — górny panel] Stały, większy panel nad szachownicą + rozwijany opis ruchu** — górny obszar z aktualizowanymi elementami (notacja ruchów `#mRvMoves`, ocena/opis ruchu `#mRvExpl`, termometr `#bar`) powinien mieć stałą, większą wysokość i nie „skakać”/nie migotać przy zmianie ruchu (zmiana treści nie może zmieniać wysokości ani przesuwać planszy). Opis ruchu ma być domyślnie skrócony (np. stałe 2–3 linie), a po kliknięciu/tapnięciu rozwijany do pełnej treści (np. w dymku/nakładce lub rozwijanym panelu), żeby nie powiększać na stałe górnej sekcji i nie powodować flickeru. [priorytet: wysoki]
+  Zrzut: `plan-screenshots/phone-review-360x640.png` (górny panel: notacja + opis ruchu + termometr nad planszą)
+- [ ] **S-11 [telefon, Trener AI] Pierwsza karta „Ustawienia API” rozciągnięta na pół ekranu (pusty prostokąt)** — na telefonie karta z `#aiSet` ma wysokość ~450 px i puste wnętrze, a karta czatu nie wypełnia ekranu. Przyczyna: w CSS mobilnym `#t-ai>.card:nth-of-type(2)` łapie pierwszą kartę, bo `initMobileUI` dodaje wcześniej `div.m-head` (zmienia numerację `nth-of-type`). Poprawić selektor (np. `:last-child` / klasa), aby czat zajmował wolną przestrzeń, a karta ustawień była zwinięta. [priorytet: wysoki]
+  Zrzut: `plan-screenshots/phone-ai.png`
+- [ ] **S-12 [telefon, menu startowe Otwarcia/Powtórki] Zdublowane nagłówki** — na ekranie widać tytuł w górnym pasku („Otwarcia” / „Powtórz błędy”) i zaraz pod nim taki sam nagłówek karty. Ujednolicić: zostawić jeden nagłówek (np. tylko w górnym pasku albo tylko w karcie) we wszystkich menu początkowych. [priorytet: średni]
+  Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
+- [ ] **S-13 [telefon, menu startowe] Niespójny układ ekranów początkowych** — Otwarcia wypełniają cały ekran przewijaną listą, a Powtórki to mała karta u góry z pustym tłem; przyciski główne są w różnych miejscach („Zacznij ćwiczenie” na górze, „Rozpocznij powtórkę” w karcie). Ujednolicić szablon menu: nagłówek, krótki opis, sekcje, główny przycisk na dole/na górze w tym samym miejscu. [priorytet: średni]
+  Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
+- [ ] **S-14 [telefon, wszystkie tryby — wspólny szkielet ekranu gry] Wspólny układ: notacja → dymek/opis → termometr → plansza → strzałki pod planszą** — obecnie każdy tryb układa elementy inaczej:
+  - Game Review: notacja przyklejona pod nagłówkiem, opis ruchu pod notacją, termometr nad planszą, strzałki Wstecz/Dalej pod planszą (najbliżej docelowego układu),
+  - Otwarcia / Powtórki / Wolny trening: pasek notacji jest wyśrodkowany w pionie z planszą (na 390×844 ~120 px pustki nad nim), dymek trenera w ogóle nie istnieje (F-1), termometr nad planszą, a nawigacja/akcje są w dolnym pasku zamiast pod planszą.
+  Docelowo na telefonie wszystkie tryby powinny mieć stały, powtarzalny układ od góry:
+  1. **Notacja** — zawsze na górze ekranu, pod nagłówkiem, stała wysokość (~40–48 px), poziomy scroll bez paska, bez pustej dziury nad nią.
+  2. **Dymek/opis (chmurka trenera)** — bezpośrednio pod notacją i **nad termometrem**; stała/minimalna wysokość, treść skracana i rozwijana po tapnięciu (S-10), bez przykrywania planszy.
+  3. **Termometr oceny** — poziomy pasek pełnej szerokości bezpośrednio nad szachownicą (pod dymkiem). To najlepsze miejsce, gdyż nie koliduje z notacją ani dymkiem; na niskich ekranach wariant slim (ok. 16–18 px) lub ukrywany opcją w Ustawieniach — nigdy w dolnym menu.
+  4. **Szachownica**.
+  5. **Strzałki nawigacji bezpośrednio pod planszą** (wspólne miejsce dla wszystkich trybów): Game Review ◀ Wstecz / ▶ Dalej; Otwarcia ◀ Wstecz + akcja główna; Wolny trening Cofnij/Reset — bez duplikowania tych samych strzałek w dolnym pasku.
+  6. **Dolny pasek** — tylko akcje kontekstowe/menu (Opcje, Kurs, Ruchy, Podpowiedź, Rozwiązanie itp.), spójne szerokości i ikony.
+  Do tego ujednolicić wysokości/marginesy nagłówków, pasków i dymków między `#t-train`, `#t-analysis`, `#mRvReview`, żeby przełączanie trybów nie powodowało skoków planszy. [priorytet: wysoki]
+  Zrzuty: `plan-screenshots/phone-review.png`, `plan-screenshots/phone-openings.png`, `plan-screenshots/phone-retry-board.png`, `plan-screenshots/phone-play.png`
 
 ### Miejsce na kolejne zgłoszenia
 

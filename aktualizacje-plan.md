@@ -103,7 +103,7 @@ Zakres:
 Format: `- [ ] [obszar] [problem/pomysł] [priorytet]`
 
 - [ ] Otwarcia — wyjaśnianie możliwych błędów przeciwnika (Etap 1, najwyższy priorytet)
-- [ ] **F-1 [telefon, otwarcia] Brak dymku komentarza `#mCoachBubble`** — w `initMobileUI` element `#mCoachBubble` nie powstaje, bo `$('#mTrainHolder')` jest szukany w dokumencie, zanim `wrap` z holderem zostanie dołączony do DOM. Efekt: komentarze (np. ze studium Lichess) nie pokazują się jako dymek nad planszą — widać tylko mały druk `#mSmallPrint` na dole. Naprawić tworzenie elementu (szukać wewnątrz `wrap` lub tworzyć po dołączeniu) i sprawdzić `renderMobileCoachBubble`. [priorytet: wysoki]
+- [ ] **F-1 [telefon, otwarcia] Brak dymku komentarza `#mCoachBubble`** — w `initMobileUI` element `#mCoachBubble` nie powstaje, bo `$('#mTrainHolder')` jest szukany w dokumencie, zanim `wrap` z holderem zostanie dołączony do DOM. Efekt: komentarze (np. ze studium Lichess) nie pokazują się jako dymek nad planszą — widać tylko mały druk `#mSmallPrint` na dole. Naprawić tworzenie elementu (szukać wewnątrz `wrap` lub tworzyć po dołączeniu) i sprawdzić `renderMobileCoachBubble`; docelowe miejsce dymku to wspólny szkielet z S-14 (pod notacją, nad termometrem). [priorytet: wysoki]
   Zrzut: `plan-screenshots/phone-openings.png` (brak dymku mimo komentarza w małym druku)
 - [ ] (miejsce na kolejne zgłoszenia)
 
