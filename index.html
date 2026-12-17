@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=19"></head><body>
+<link rel="stylesheet" href="style.css?v=20"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -66,8 +66,8 @@
         <button type="button" data-sgrp="info">Info</button>
        </div>
        <div class="set-grp" data-sgrp="look">
-        <div class="row set-row"><label for="pieceSet">Figury</label><select id="pieceSet"><option value="neo">Neo (Kosal – jak chess.com)</option><option value="governor">Governor (cieniowane 3D)</option><option value="chessnut">Chessnut (klasyczne konturowe)</option></select></div>
-        <div class="row set-row"><label for="boardTheme">Kolory planszy</label><select id="boardTheme"><option value="green">Zielona (chess.com)</option><option value="brown">Brązowa</option><option value="blue">Niebieska</option><option value="gray">Stalowa</option><option value="purple">Fioletowa</option></select></div>
+        <div class="look-field"><div class="look-label">Figury</div><div class="look-grid piece-grid" id="pieceSet" role="radiogroup" aria-label="Zestaw figur"></div></div>
+        <div class="look-field"><div class="look-label">Kolory planszy</div><div class="look-grid board-grid" id="boardTheme" role="radiogroup" aria-label="Kolory planszy"></div></div>
         <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
        </div>
        <div class="set-grp" data-sgrp="lines" hidden>
@@ -251,7 +251,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=19"></script>
-<script src="pieces.js?v=19"></script>
-<script src="app.js?v=19"></script>
-<script src="pwa.js?v=19"></script></body></html>
+<script src="openings-db.js?v=20"></script>
+<script src="pieces.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="pwa.js?v=20"></script></body></html>

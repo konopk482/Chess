@@ -22,7 +22,7 @@ Wskaźnik **Online/Offline** jest w lewym górnym rogu.
 Na telefonie (≤ 760 px) aplikacja ma osobny, pełnoekranowy interfejs w stylu chess.com: górny pasek, planszę „Partia” i dolną nawigację (Partia, Analiza, Powtórki, Otwarcia, Trening).
 - **Analiza = Game Review**: najpierw ekran podsumowania (celność, liczba ruchów genialnych/najlepszych/błędów, ocena gry, pasek postępu analizy na tym samym ekranie), przycisk „Rozpocznij przegląd” otwiera widok z przewijaną notacją u góry, dużą planszą, dymkiem trenera w rogu planszy, wyjaśnieniem małym drukiem pod planszą i prostym menu na dole (Opcje, Trener, Wstecz, Dalej).
 - **Otwarcia** i **Powtórki** zaczynają się od pełnoekranowego menu wyboru, a po wybraniu pokazują planszę z dymkiem trenera, małym drukiem i prostym menu na dole.
-- **Ustawienia** są podzielone na kategorie (zakładki): Wygląd (zestawy figur Neo/Governor/Chessnut z repozytorium pychess, kolory planszy, termometr), Linie (Silnik/Popularne/Zagrożenia), Gra (przeciwnik, kolor, Elo, auto obrót), Analiza (głębokość, MultiPV, opcje otwarć), Dźwięki, Klucze i Info. Wybór figur i kolorów planszy działa od razu i zapisuje się na urządzeniu; na telefonie przycisk zamykania menu jest przyklejony do góry, a pasek wyjaśnienia pod planszą ma stałą wysokość (brak migotania planszy).
+- **Ustawienia** są podzielone na kategorie (zakładki): Wygląd (zestawy figur Podstawowe/Klasyczne/Drewniane/Stalowe z podglądem, kolory planszy z podglądem, termometr), Linie (Silnik/Popularne/Zagrożenia), Gra (przeciwnik, kolor, Elo, auto obrót), Analiza (głębokość, MultiPV, opcje otwarć), Dźwięki, Klucze i Info. Wybór figur i kolorów planszy działa od razu i zapisuje się na urządzeniu; na telefonie przycisk zamykania menu jest przyklejony do góry, a pasek wyjaśnienia pod planszą ma stałą wysokość (brak migotania planszy).
 
 ## Uruchomienie lokalnie
 ```bash
@@ -47,7 +47,7 @@ Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Są zapisywane trw
 (`localStorage`) i przetrwają zamknięcie aplikacji oraz aktualizacje; można je usunąć przyciskiem „Wyczyść zapisane klucze”. Nic nie trafia na żaden serwer poza wybranym dostawcą API.
 
 ## Struktura
-- `index.html`, `style.css`, `app.js`, `pieces.js`, `openings-db.js` – aplikacja (`pieces.js` zawiera figury SVG z pychess/pychess – licencje i atrybucja w `pieces-LICENSES.md`)
+- `index.html`, `style.css`, `app.js`, `pieces.js`, `openings-db.js` – aplikacja (`pieces.js` zawiera figury SVG – licencje i atrybucja w `pieces-LICENSES.md`)
 - `pwa.js`, `sw.js`, `manifest.json`, `icons/` – PWA (offline, instalacja)
 - `vendor/` – chess.js oraz Stockfish 19 Lite (WASM, licencja GPL-3.0 – patrz `STOCKFISH-LICENSE-GPL3.txt`)
 

@@ -9,27 +9,43 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
    ===================================================================== */
 const PIECE_SVG={w:{},b:{}};
 let pieceSvgSeq=0;
-/* Zestawy figur z pychess/pychess (pieces/): mapa id ustawienia -> katalog zestawu.
-   Zestawy z licencjami zgodnymi z GPL (Kosal CC BY 4.0, Governor AGPL-3.0+, Chessnut Apache 2.0). */
-const PIECE_SETS={neo:'kosal',governor:'governor',chessnut:'chessnut'};
-const PIECE_ALIAS={modern:'governor',california:'governor',outline:'chessnut',classic:'chessnut'};
-let PIECE_SET='neo';
+/* Zestawy figur: podstawowe warianty (Commons Cburnett, klasyczne 3D, drewniane, stalowe).
+   Licencje i atrybucja: pieces-LICENSES.md */
+const PIECE_SETS={basic:'basic',classic:'classic',wood:'wood',metal:'metal'};
+const PIECE_LABELS={basic:'Podstawowe',classic:'Klasyczne',wood:'Drewniane',metal:'Stalowe'};
+const PIECE_ALIAS={neo:'basic',modern:'classic',california:'classic',governor:'metal',chessnut:'wood',outline:'basic'};
+const BOARD_THEMES=[
+ {id:'green',name:'Zielona',l:'#eeeed2',d:'#769656'},
+ {id:'brown',name:'Brązowa',l:'#f0d9b5',d:'#b58863'},
+ {id:'blue',name:'Niebieska',l:'#dee3e6',d:'#8ca2ad'},
+ {id:'gray',name:'Stalowa',l:'#e8e8e6',d:'#7d8796'},
+ {id:'purple',name:'Fioletowa',l:'#efe6f7',d:'#8b6fa8'}
+];
+let PIECE_SET='basic';
+function pieceRawFor(setName,color,type){
+ const data=typeof PIECE_SETS_SVG!=='undefined'?PIECE_SETS_SVG[PIECE_SETS[setName]]:null;
+ return data&&data[color]&&data[color][type]?data[color][type]:'';
+}
 function buildPieceSet(name){
  if(PIECE_ALIAS[name])name=PIECE_ALIAS[name];
- PIECE_SET=PIECE_SETS[name]?name:'neo';
- const data=typeof PIECE_SETS_SVG!=='undefined'?PIECE_SETS_SVG[PIECE_SETS[PIECE_SET]]:null;
+ PIECE_SET=PIECE_SETS[name]?name:'basic';
  for(const col of ['w','b']){
   for(const t of ['p','n','b','r','q','k']){
-   PIECE_SVG[col][t]=data&&data[col]&&data[col][t]?data[col][t]:'<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"></svg>';
+   const raw=pieceRawFor(PIECE_SET,col,t);
+   PIECE_SVG[col][t]=raw||'<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"></svg>';
   }
  }
  try{for(const k in SC)delete SC[k]}catch(e){}
 }
-buildPieceSet('neo');
+buildPieceSet('basic');
 function pieceSvg(color,type,seed){
  const c=color==='b'?'b':'w',t=PIECE_SVG[c][type]?type:'p';
  const gid=seed!=null?'pg-'+String(seed).replace(/[^a-zA-Z0-9_-]/g,''):'pg'+(++pieceSvgSeq);
  return PIECE_SVG[c][t].replace(/@@GID@@/g,gid);
+}
+function pieceSvgFor(setName,color,type,seed){
+ const c=color==='b'?'b':'w';
+ return pieceRawFor(setName,c,type).replace(/@@GID@@/g,String(seed).replace(/[^a-zA-Z0-9_-]/g,''));
 }
 const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
 const NM={p:'pionek',n:'skoczek',b:'goniec',r:'wieża',q:'hetman',k:'król'};
@@ -5751,14 +5767,35 @@ function applyThermo(on,save){
  btns.forEach(b=>b.onclick=()=>{show(b.dataset.sgrp);LS.set('tp_set_grp',b.dataset.sgrp)});
  const saved=LS.get('tp_set_grp','look');show(btns.some(b=>b.dataset.sgrp===saved)?saved:'look');
 })();
-/* ===== Wybór typu figur i kolorów planszy (zapisywane na urządzeniu) ===== */
+/* ===== Wybór typu figur i kolorów planszy z podglądem (zapisywane na urządzeniu) ===== */
 (function initLookSettings(){
- const pSel=$('#pieceSet'),bSel=$('#boardTheme');
- const boards=['green','brown','blue','gray','purple'];
- let p=LS.get('tp_pieces','neo');if(PIECE_ALIAS[p])p=PIECE_ALIAS[p];if(!PIECE_SETS[p])p='neo';buildPieceSet(p);
+ const pBox=$('#pieceSet'),bBox=$('#boardTheme');
+ const boards=BOARD_THEMES.map(t=>t.id);
+ let p=LS.get('tp_pieces','basic');if(PIECE_ALIAS[p])p=PIECE_ALIAS[p];if(!PIECE_SETS[p])p='basic';buildPieceSet(p);
  let b=LS.get('tp_board','green');if(!boards.includes(b))b='green';document.body.dataset.board=b;
- if(pSel){pSel.value=p;pSel.onchange=()=>{buildPieceSet(pSel.value);LS.set('tp_pieces',pSel.value);draw()}}
- if(bSel){bSel.value=b;bSel.onchange=()=>{document.body.dataset.board=bSel.value;LS.set('tp_board',bSel.value);draw()}}
+ if(pBox){
+  pBox.innerHTML=Object.keys(PIECE_SETS).map(id=>{
+   let cells='';
+   let idx=0;
+   for(const col of ['w','b'])for(const t of ['k','q','n']){
+    const cls=((idx%3)+Math.floor(idx/3))%2?'d':'l';
+    cells+=`<span class="pp-cell ${cls}">${pieceSvgFor(id,col,t,'pv-'+id+'-'+col+t+'-'+idx)}</span>`;
+    idx++;
+   }
+   const label=PIECE_LABELS[id]||id;
+   return `<button type="button" class="look-card piece-card" role="radio" aria-checked="false" data-piece="${id}" title="${label}"><span class="pp-grid">${cells}</span><span class="look-name">${label}</span></button>`;
+  }).join('');
+ }
+ if(bBox){
+  bBox.innerHTML=BOARD_THEMES.map(t=>`<button type="button" class="look-card board-card" role="radio" aria-checked="false" data-board="${t.id}" title="${t.name}"><span class="bp-grid" style="--bl:${t.l};--bd:${t.d}"><i style="background:var(--bl)"></i><i style="background:var(--bd)"></i><i style="background:var(--bd)"></i><i style="background:var(--bl)"></i></span><span class="look-name">${t.name}</span></button>`).join('');
+ }
+ const mark=()=>{
+  if(pBox)Array.from(pBox.querySelectorAll('[data-piece]')).forEach(el=>{const on=el.dataset.piece===p;el.classList.toggle('on',on);el.setAttribute('aria-checked',String(on))});
+  if(bBox)Array.from(bBox.querySelectorAll('[data-board]')).forEach(el=>{const on=el.dataset.board===b;el.classList.toggle('on',on);el.setAttribute('aria-checked',String(on))});
+ };
+ if(pBox)pBox.onclick=e=>{const btn=e.target.closest('[data-piece]');if(!btn)return;p=btn.dataset.piece;buildPieceSet(p);LS.set('tp_pieces',p);mark();draw()};
+ if(bBox)bBox.onclick=e=>{const btn=e.target.closest('[data-board]');if(!btn)return;b=btn.dataset.board;document.body.dataset.board=b;LS.set('tp_board',b);mark();draw()};
+ mark();
 })();
 /* ---------- Start ---------- */
 initMobileUI();
