@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=54"></head><body>
+<link rel="stylesheet" href="style.css?v=55"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -66,7 +66,6 @@
        <h3>Ustawienia</h3>
        <div class="set-tabs" id="setTabs" role="tablist" aria-label="Kategorie ustawień">
         <button type="button" data-sgrp="look" class="on">Wygląd</button>
-        <button type="button" data-sgrp="lines">Linie</button>
         <button type="button" data-sgrp="game">Gra</button>
         <button type="button" data-sgrp="analyze">Analiza</button>
         <button type="button" data-sgrp="sound">Dźwięki</button>
@@ -76,14 +75,6 @@
        <div class="set-grp" data-sgrp="look">
         <div class="look-field"><div class="look-label">Figury</div><div class="look-grid piece-grid" id="pieceSet" role="radiogroup" aria-label="Zestaw figur"></div></div>
         <div class="look-field"><div class="look-label">Kolory planszy</div><div class="look-grid board-grid" id="boardTheme" role="radiogroup" aria-label="Kolory planszy"></div></div>
-       </div>
-       <div class="set-grp" data-sgrp="lines" hidden>
-        <div class="set-lines">
-         <label class="qb-layer" title="Linie silnika (najlepszy ruch)"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
-         <label class="qb-layer" title="Najpopularniejsze ruchy (baza Lichess)"><input type="checkbox" id="lyT" checked><span>Popularne</span></label>
-         <label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>
-        </div>
-        <p class="mu small" style="margin:6px 0 0">Warstwy strzałek rysowanych na planszy w Partii, analizie i treningu.</p>
        </div>
        <div class="set-grp" data-sgrp="game" hidden>
         <div class="sopt">
@@ -256,7 +247,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=54"></script>
-<script src="pieces.js?v=54"></script>
-<script src="app.js?v=54"></script>
-<script src="pwa.js?v=54"></script></body></html>
+<script src="openings-db.js?v=55"></script>
+<script src="pieces.js?v=55"></script>
+<script src="app.js?v=55"></script>
+<script src="pwa.js?v=55"></script></body></html>

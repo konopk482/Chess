@@ -275,39 +275,38 @@ function syncDesktopTools(){
  let nav=$('#navTools');
  if(!nav){
   nav=document.createElement('div');nav.id='navTools';nav.className='nav-tools';
-  nav.innerHTML='<h3>Narzędzia</h3><div class="nav-tools-body"></div>';
+  /* Warstwy linii należą do Narzędzi na każdym ekranie (na telefonie widać je w menu ☰) */
+  nav.innerHTML='<h3>Narzędzia</h3><div class="nav-tools-body"><div class="set-lines">'+
+   '<label class="qb-layer" title="Linie silnika (najlepszy ruch)"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>'+
+   '<label class="qb-layer" title="Najpopularniejsze ruchy (baza Lichess)"><input type="checkbox" id="lyT" checked><span>Popularne</span></label>'+
+   '<label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>'+
+   '</div></div>';
   const left=$('#leftCol'),mode=$('#modeNav');
   if(left){if(mode&&mode.parentElement===left)left.insertBefore(nav,mode.nextSibling);else left.prepend(nav)}
  }
- const desktop=isDesktopNav();
+ const desktop=isDesktopNav(),body=nav.querySelector('.nav-tools-body');
  if(desktop){
   if(!NAV_TOOLS.moved){
-   const body=nav.querySelector('.nav-tools-body');
    const qb=document.querySelector('.board-quick-bar .qb-tools');
-   const lines=document.querySelector('#sideSettings .set-lines');
    const eng=$('#engPanel');
    if(qb){NAV_TOOLS.qbParent=qb.parentNode;NAV_TOOLS.qbNext=qb.nextSibling;}
-   if(lines){NAV_TOOLS.linesParent=lines.parentNode;NAV_TOOLS.linesNext=lines.nextSibling;}
    if(eng&&eng.parentElement){
     NAV_TOOLS.engParent=eng.parentElement;NAV_TOOLS.engNext=eng.nextSibling;
     const right=$('#rightCol'),chart=right&&right.querySelector('.chartwrap');
     if(right){if(chart&&chart.parentElement===right)chart.after(eng);else right.prepend(eng)}
    }
-   if(qb)body.append(qb);
-   if(lines)body.append(lines);
+   if(qb)body.insertBefore(qb,body.firstChild);
    NAV_TOOLS.moved=true;
   }
-  nav.hidden=false;
  }else{
   if(NAV_TOOLS.moved){
-   const qb=document.querySelector('.qb-tools'),lines=document.querySelector('.set-lines'),eng=$('#engPanel');
+   const qb=document.querySelector('.qb-tools'),eng=$('#engPanel');
    if(NAV_TOOLS.qbParent&&qb)NAV_TOOLS.qbParent.insertBefore(qb,NAV_TOOLS.qbNext);
-   if(NAV_TOOLS.linesParent&&lines)NAV_TOOLS.linesParent.insertBefore(lines,NAV_TOOLS.linesNext);
    if(NAV_TOOLS.engParent&&eng)NAV_TOOLS.engParent.insertBefore(eng,NAV_TOOLS.engNext);
    NAV_TOOLS.moved=false;
   }
-  nav.hidden=true;
  }
+ nav.hidden=false;
 }
 initSavedUsers();
 initSideMenu();
@@ -920,6 +919,24 @@ const IDB=(()=>{
  async function del(id){const db=await open();return reqP(db.transaction(STORE,'readwrite').objectStore(STORE).delete(id))}
  async function all(){const db=await open();return reqP(db.transaction(STORE,'readonly').objectStore(STORE).getAll())}
  async function keys(){const db=await open();return reqP(db.transaction(STORE,'readonly').objectStore(STORE).getAllKeys())}
+ /* Klucze analiz kompletnych (bez częściowych) — do oznaczania listy partii */
+ async function completeIds(){
+  const db=await open();
+  const st=db.transaction(STORE,'readonly').objectStore(STORE);
+  const out=[];
+  await new Promise((res,rej)=>{
+   const rq=st.openCursor();
+   rq.onsuccess=()=>{
+    const c=rq.result;
+    if(!c){res();return}
+    const rec=c.value;
+    if(rec&&rec.status!=='partial'&&rec.ver===ANALYSIS_VER)out.push(c.key);
+    c.continue();
+   };
+   rq.onerror=()=>rej(rq.error||new Error('IndexedDB błąd'));
+  });
+  return out;
+ }
  /* Ostatnie n rekordów po indeksie savedAt (malejąco). Filtr (opcjonalny) i preferencja user działają
     na buforze 3×n rekordów, a wynik jest obcinany do n. */
  async function recent(n,opts){
@@ -955,7 +972,7 @@ const IDB=(()=>{
   const [count,latest]=await Promise.all([countP,latestP]);
   return{count,latest};
  }
- return{open,get,put,del,all,keys,recent,meta};
+ return{open,get,put,del,all,keys,completeIds,recent,meta};
 })();
 function hashStr(s){let h=2166136261>>>0;const t=String(s||'');for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(36)}
 function gameAnalysisId(x){
@@ -1045,7 +1062,7 @@ async function tryRestoreAnalysis(id){
 /* Oznaczenie w liście partii tych, które mają zapisaną analizę w IndexedDB */
 function markAnalyzedInList(){
  const box=$('#list');if(!box)return;
- IDB.keys().then(keys=>{
+ IDB.completeIds().then(keys=>{
   const ids=new Set(keys||[]);
   box.querySelectorAll('.g').forEach(b=>{
    const gid=b.dataset.gid;
@@ -1159,7 +1176,7 @@ async function fetchChessArchivesBatch(strict){
  while(S.archNext<S.archives.length&&months<3&&loaded<60){
   const url=S.archives[S.archNext++];let j=null;
   try{j=await(await fetch(url)).json()}
-  catch(e){if(strict)throw e;S.archNext--;break}
+  catch(e){S.archNext--;if(strict)throw e;break}
   months++;
   const list=((j&&j.games)||[]).filter(g=>g.pgn&&g.rules=='chess').reverse();
   const seen=new Set(S.games.map(x=>x.g&&x.g.url).filter(Boolean));
@@ -1263,6 +1280,7 @@ $('#pgnBtn').onclick=()=>{
  const my=c==='b'?(d.BlackElo||'–'):(d.WhiteElo||'–');
  const resRaw=(d.Result||'').trim(),myWin=c==='b'?'0-1':'1-0',oppWin=c==='b'?'1-0':'0-1';
  const res=resRaw===myWin?'W':resRaw===oppWin?'L':resRaw==='1/2-1/2'?'D':'';
+ if(u)S.user=u;
  loadGame({g:{pgn:t},c,opp,elo,my,res,d:(d.Date||'').replace(/\./g,'-'),t:(d.Event||'').trim()||'PGN'});
 };
 function loadGame(x,opts){
@@ -1551,7 +1569,14 @@ function classify(){
   const stillClear=side=='w'?b.cp>=200:b.cp<=-200;
   if(i>=20||loss>=3)bookAlive=false;
   const bd=BOOK[S.fens[i]];
-  const book=!!(bookAlive&&bd&&((bd.ucis&&bd.ucis.has(u))||(bd.sans&&bd.sans.has(m.san))));
+  let inBook=false;
+  if(bd)inBook=!!((bd.ucis&&bd.ucis.has(u))||(bd.sans&&bd.sans.has(m.san)));
+  else{
+   /* Offline (bez tokenu Lichess): znane linie otwarć z lokalnego słownika ECO też są „książkowe” */
+   const off=ecoOfflineLookup(S.moves,i+1,S.fens[0]);
+   inBook=!!(off&&off.ply===i+1);
+  }
+  const book=!!(bookAlive&&inBook);
   /* Genialny: pierwszy wybór silnika + poświęcenie figury + utrzymana/zdobyta przewaga >= +1.50 */
   const advAfter=side=='w'?b.cp:-b.cp;
   const brilliant=!!(isBest&&!missed&&advAfter>=150&&isSacrifice(S.fens[i],m));
@@ -2249,6 +2274,7 @@ const SQE={},SC={};let ovBHtml='',ovTHtml='',boardFocusSq='e2';
  const fr=document.createDocumentFragment();
  for(let r=1;r<=8;r++)for(let f=0;f<8;f++){const d=document.createElement('div'),sq=FILES[f]+r;d.dataset.sq=sq;d.dataset.base=(r+f)%2?'d':'l';SQE[sq]=d;fr.append(d)}
  BD.append(fr);
+ BD.setAttribute('role','grid');BD.setAttribute('aria-label','Szachownica');
  /* ovB: trzon strzałki nad figurami; ovT: grot + etykieta nad figurami (ponad trzonem) — obie warstwy z-index 3 */
  BD.insertAdjacentHTML('beforeend','<svg id="ovB" viewBox="0 0 800 800"></svg><svg id="ovT" viewBox="0 0 800 800"></svg>');
 })();
@@ -3102,7 +3128,7 @@ function undoMove(){
   engineStopAll('training');
   closePromo();P.undo();PL.fens.pop();
   if($('#opp').value=='eng'&&P.turn()!=PL.uc&&PL.fens.length>1){P.undo();PL.fens.pop()}
-  PL.token++;busy=false;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
+  PL.token++;busy=false;PL.cp=null;curCp=null;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
   /* Automatyczny powrót do Analizy po cofnięciu eksploracyjnego ruchu do branchPly */
   if(PL.branchPly!=null&&S.fens[PL.branchPly]&&P.fen()===S.fens[PL.branchPly]){
    const bp=PL.branchPly,bf=PL.branchFlip;PL.branchPly=null;
@@ -4847,6 +4873,8 @@ function loadOpeningsDbEntry(id,opts){
  ch.moves=parsed.moves;ch.alts=parsed.alts||[];
  if(!ch.moves.length){if(st)st.textContent='Kurs „'+e.name+'” nie zawiera ruchów.';return}
  if(prevCh&&prevCh.moves&&prevCh.moves.length)applyBranchStart(ch,prevCh,prevName,e);
+ /* Kolor zależy od kursu — zsynchronizuj selektor, żeby pokazywał stronę, którą faktycznie grasz */
+ {const ocSel=$('#openCol');if(ocSel&&ocSel.value!==ch.color){ocSel.value=ch.color;try{localStorage.setItem('tp_set_openCol',JSON.stringify(ch.color))}catch(e){}}}
  /* Wymuś tryb „Kurs / Studium”, aby panel kursu był widoczny */
  if($('#openMode')&&$('#openMode').value!=='study'){$('#openMode').value='study';updateOpenModeUI()}
  STUDY.id='local:'+e.id;STUDY.kind='local';STUDY.name=e.name;STUDY.chapters=[ch];STUDY.activeIndex=0;STUDY.activeChapter=ch;
@@ -4986,7 +5014,10 @@ function applyStudyMove(o,tmp,mv,exp,fenBefore){
 }
 /* Po poprawnym ruchu: odpowiedź przeciwnika z kursu albo zakończenie */
 function afterStudyUserMove(o,token){
- if(o.game.game_over()){o.finished=true;o.busy=true;msg('<b>Koniec partii w wariancie kursu.</b>');draw();return}
+ if(o.game.game_over()){
+  if(o.quiz&&studyMode()==='quiz'&&!o.quiz.done){o.busy=false;studyFinish(o);return}
+  o.finished=true;o.busy=true;msg('<b>Koniec partii w wariancie kursu.</b>');draw();return;
+ }
  const nxt=expectedStudyMove(o);
  if(!nxt){studyFinish(o);return}
  if(nxt.color!==o.col){
@@ -5016,7 +5047,8 @@ function studyQuizMove(o,m){
  o.quiz.queue.shift();o.quiz.active=null;
  if(o.quiz.queue.length){msg(`<b class="W">Dobrze!</b> Pozostało ${o.quiz.queue.length} pozycji do zaliczenia.`);draw();quizNext(o);return}
  o.quiz.done=true;o.finished=true;
- msg(`<b class="W">Test Wiedzy zaliczony bezbłędnie!</b> Wszystkie błędne pozycje powtórzone poprawnie (błędy łącznie: ${o.quiz.mistakes}).`);
+ const qmist=o.quiz.mistakes;
+ msg(qmist?`<b class="W">Test Wiedzy ukończony!</b> Wszystkie błędne pozycje powtórzone poprawnie (błędy w pierwszym przejściu: ${qmist}).`:`<b class="W">Test Wiedzy zaliczony bezbłędnie!</b> Wszystkie pozycje od razu poprawne.`);
  draw();
 }
 /* Kolejna pozycja z kolejki powtórek Testu Wiedzy */
@@ -5035,7 +5067,8 @@ function studyFinish(o){
  if(o.quiz&&studyMode()==='quiz'&&!o.quiz.done){
   if(o.quiz.queue.length){o.finished=false;quizNext(o);return}
   o.quiz.done=true;
-  msg(`<b class="W">Test Wiedzy zaliczony bezbłędnie!</b> Rozdział „${esc(ch?ch.name:'')}” ukończony bez żadnego błędu.`);
+  if(o.quiz.mistakes)msg(`<b class="W">Test Wiedzy ukończony!</b> Rozdział „${esc(ch?ch.name:'')}” ukończony (błędy: ${o.quiz.mistakes}).`);
+  else msg(`<b class="W">Test Wiedzy zaliczony bezbłędnie!</b> Rozdział „${esc(ch?ch.name:'')}” ukończony bez żadnego błędu.`);
   draw();return;
  }
  msg(`<b class="W">Koniec rozdziału kursu!</b> Ukończono wariant „${esc(ch?ch.name:'')}”. Możesz wybrać kolejny rozdział po lewej stronie lub cofnąć ruch (◀).`);
@@ -5068,7 +5101,10 @@ async function studyAutoOpponent(o,token){
  const tl=o.tl||(o.tl=tlFresh());
  tl.opp=tlOppEntry(fenBefore,mv,(STUDY.kind==='pgn'?'Kurs PGN':'Kurs Lichess'),null,o.cps[o.cps.length-1]||null,{fenAfter:o.game.fen(),comment:exp.comment||''});
  playMoveSound(mv,o.game);
- if(o.game.game_over()){o.finished=true;o.busy=false;msg(`<b>Koniec partii w wariancie kursu.</b>`);draw();return}
+ if(o.game.game_over()){
+  if(o.quiz&&studyMode()==='quiz'&&!o.quiz.done){o.busy=false;studyFinish(o);return}
+  o.finished=true;o.busy=false;msg(`<b>Koniec partii w wariancie kursu.</b>`);draw();return;
+ }
  const nxt=expectedStudyMove(o);
  if(!nxt){o.busy=false;studyFinish(o);return}
  if(nxt.color!==o.col){
@@ -5288,6 +5324,10 @@ function renderStudyCoach(){
    if(ht)h+=`<div class="coach-hint" data-step="${step}"><span class="coach-step">${step}/3</span> ${ht}</div>`;
    h+=`<button id="studyHintBtn" type="button" class="pri">${HINT_LABELS[step]}</button>`;
   }
+  if(ch&&!o.finished){
+   if(ch.idea)h+=`<div class="coach-idea"><b>Cel otwarcia:</b> ${esc(commentDisplay(ch.idea))}</div>`;
+   if(ch.question&&mine)h+=`<div class="coach-question"><b>Pytanie trenera:</b> ${esc(ch.question)}</div>`;
+  }
  }
  if(mode!=='quiz'){const bn2=ch&&ch.branchNote&&o.moves.length<ch.branchNote.skip+3&&!o.finished?ch.branchNote.html:'';if(bn2)h=bn2+h}
  if(el._html!==h){el._html=h;el.innerHTML=h}
@@ -5425,7 +5465,11 @@ async function startOpenings(){
  updateOpenModeUI();
  const openMode=$('#openMode')?$('#openMode').value:'book';
  if(openMode==='study'||openMode==='pgn'){
-  if(openMode==='study'&&STUDY.activeChapter&&STUDY.kind!=='pgn'){startStudyChapter(STUDY.activeIndex);return}
+  if(openMode==='study'&&STUDY.activeChapter&&STUDY.kind!=='pgn'){
+   /* Wybór „Kolor” w panelu kursu pozwala ćwiczyć także drugą stronę wbudowanego kursu */
+   if(STUDY.kind==='local'){const want=$('#openCol')&&$('#openCol').value==='b'?'b':'w';if(STUDY.activeChapter.color!==want)STUDY.activeChapter.color=want;}
+   startStudyChapter(STUDY.activeIndex);return;
+  }
   if(openMode==='pgn'&&STUDY.activeChapter&&STUDY.kind==='pgn'){
    STUDY.activeChapter.color=($('#openCol')&&$('#openCol').value==='b')?'b':'w';
    startStudyChapter(STUDY.activeIndex);return;
@@ -5471,6 +5515,7 @@ async function startOpenings(){
    }
   }
  }else{note='Start od pozycji startowej. ';}
+ if(!$('#tok').value.trim())note+='<span class="mu"> Eksplorator Lichess wymaga tokenu (Ustawienia → Klucze) — bez niego ruchy książkowe i odpowiedzi z bazy są niedostępne, a przeciwnik gra z silnika.</span> ';
  o.game=new Chess(startFen);o.fens=[startFen];o.baseFen=startFen;
  /* Kolor na ruchu w pozycji startowej ćwiczenia — jeśli przeciwnik ma ruch, wykonaj jego ruch otwierający automatycznie */
  const turnNow = new Chess(startFen).turn();
@@ -5545,7 +5590,8 @@ async function openingsMove(m){
  /* Pozycje kończące partię (mat/pat/remis): ocena bezpośrednio, bez wysyłania pustej pozycji do Stockfisha */
  const overAfter=tmp.game_over();
  const termCp=overAfter?(tmp.in_checkmate()?(tmp.turn()==='w'?-10000:10000):0):null;
- const pPopular=popular(fenBefore).catch(()=>null);
+ let popAuth=false;
+ const pPopular=popular(fenBefore).catch(e=>{if(e&&e.message==='auth')popAuth=true;return null});
  const pBookBefore=bookFenPos(fenBefore).catch(()=>null);
  const pBookAfter=bookFenPos(fenAfter).catch(()=>null);
  const pBefore=run(fenBefore,{depth:11,opts:OFF}).catch(()=>({lines:[]}));
@@ -5555,7 +5601,8 @@ async function openingsMove(m){
  if(token!==o.token||S.open!==o||S.mode!=='openings')return;
  const cpBefore=eBefore&&eBefore.lines&&eBefore.lines[0]?eBefore.lines[0].cp:null;
  const cpAfter=termCp!=null?termCp:(eAfter&&eAfter.lines&&eAfter.lines[0]?eAfter.lines[0].cp:null);
- const loss=(cpBefore!=null&&cpAfter!=null)?Math.max(0,mw(cpBefore,side)-mw(cpAfter,side)):0;
+ const evalMissing=cpBefore==null||cpAfter==null;
+ const loss=evalMissing?0:Math.max(0,mw(cpBefore,side)-mw(cpAfter,side));
  o.cps.push(cpAfter);
  const hit=Array.isArray(list)?list.findIndex(l=>l.san===mv.san||(l.from===mv.from&&l.to===mv.to&&(l.promotion||'')===(mv.promotion||''))):-1;
  const pvBefore=(eBefore&&eBefore.lines&&eBefore.lines[0]&&eBefore.lines[0].pv)||[];
@@ -5603,24 +5650,28 @@ async function openingsMove(m){
   return;
  }
 
- /* --- Scenariusz B: ruch spoza Top 3, ale poprawny (loss < 5) lub wygrywające odejście z wiązania --- */
- if(loss<5||pinWin){
-  const sideBook = !!(wideBefore || inBookAfter);
+ /* --- Scenariusz B: ruch spoza Top 3, ale poprawny (loss < 5), wygrywające odejście z wiązania
+    lub brak oceny silnika (wtedy nie udajemy, że ruch jest „solidny” — przyjmujemy bez klasyfikacji) --- */
+ if((loss<5&&!evalMissing)||pinWin||evalMissing){
+  const sideBook = !evalMissing&&!!(wideBefore || inBookAfter);
   o.game=tmp;o.tried=null;o.fens.push(fenAfter);
-  o.moves.push({san:mv.san,from:mv.from,to:mv.to,color:mv.color,byUser:true,book:sideBook,sideLine:sideBook});
+  o.moves.push({san:mv.san,from:mv.from,to:mv.to,color:mv.color,byUser:true,book:sideBook,sideLine:sideBook,unrated:evalMissing||undefined});
   clearMarks();S.prev=null;
   if(sideBook&&targetOp){o.opening=targetOp;renderOpenInfo();}
   const extra={fenAfter,opening:sideBook?targetOp:null,pvText:pvTextAfter};if(pinWin)extra.pinBreak=pinWin.label;
-  o.tl={my:tlMyEntry(fenBefore,mv,cpBefore,cpAfter,sideBook?'side':'good',extra),opp:null};
+  o.tl={my:tlMyEntry(fenBefore,mv,cpBefore,cpAfter,evalMissing?null:(sideBook?'side':'good'),extra),opp:null};
   const opTxt=targetOp&&targetOp.name?`${targetOp.eco?`<b>${esc(targetOp.eco)}</b> `:''}<b>${esc(targetOp.name)}</b>`:'';
   playMoveSound(mv,tmp);
+  const tokNote=(popAuth||!$('#tok').value.trim())?' <span class="mu">Eksplorator Lichess wymaga tokenu (Ustawienia → Klucze) — bez niego baza ruchów książkowych jest niedostępna.</span>':'';
   let m1;
-  if(pinWin){
-   m1=`<b class="W">Wiązanie pozorne</b> – odejście tą figurą odsłania ${NM[pinWin.pin.b.type]} na ${pinWin.pin.b.sq}, ale ruch <b>${plSan(mv.san)}</b> jest wygrywający.`;
+  if(evalMissing){
+   m1=`<b>Silnik nie zwrócił oceny</b> — ten ruch nie został sklasyfikowany. Kontynuuję grę.${tokNote}`;
+  }else if(pinWin){
+   m1=`<b class="W">Wiązanie pozorne</b> – odejście tą figurą odsłania ${NM[pinWin.pin.b.type]} na ${pinWin.pin.b.sq}, ale ruch <b>${plSan(mv.san)}</b> jest wygrywający.${tokNote}`;
   }else if(sideBook){
-   m1=`<b class="W">Boczny wariant książkowy — przechodzisz w:</b> ${opTxt||'pozycję znaną w szerszej bazie Lichess'}. <span class="mu">(poza Top 3, strata ${loss.toFixed(1)}% szans — silnik potwierdza, że ruch jest grywalny)</span>`;
+   m1=`<b class="W">Boczny wariant książkowy — przechodzisz w:</b> ${opTxt||'pozycję znaną w szerszej bazie Lichess'}. <span class="mu">(poza Top 3, strata ${loss.toFixed(1)}% szans — silnik potwierdza, że ruch jest grywalny)</span>${tokNote}`;
   }else{
-   m1=`<b>Ruch spoza teorii książkowej, ale silnik potwierdza, że jest solidny (strata ${loss.toFixed(1)}%). Kontynuuję grę silnikiem.</b>`;
+   m1=`<b>Ruch spoza teorii książkowej, ale silnik potwierdza, że jest solidny (strata ${loss.toFixed(1)}%). Kontynuuję grę silnikiem.</b>${tokNote}`;
   }
   const replyCtx={kind:'side',rep:(Array.isArray(repList)&&repList.length)?repList[0]:null,cpAfter,fenAfter,token,m1};
   if(replyMode()==='manual'){
@@ -6261,10 +6312,20 @@ function mobileTrainDetailsHtml(){
    if(i!=null){const ex=retryExplain(i,r.done||r.show);if(ex)h+=`<div class="m-ov-coach">${ex}</div>`}
   }else if(S.mode==='openings'&&o){
    if(o.lesson&&!o.lesson.study){h+=`<div class="m-ov-coach">${openLessonHtml(o.lesson)}</div>`}
-   else if(o.study&&o.studyChapter&&o.game&&studyMode()!=='quiz'){
-    const exp=expectedStudyMove(o);
-    if(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply&&!o.tried){
-     h+=`<div class="m-ov-coach">${studyExpectedExplain(o,exp)}</div>`;
+   else if(o.study&&o.studyChapter&&o.game){
+    const ch=o.studyChapter;
+    if(ch.intro||ch.question||ch.idea){
+     let extra='';
+     if(ch.intro)extra+=`<p>${esc(commentDisplay(ch.intro))}</p>`;
+     if(ch.question)extra+=`<p><b>Pytanie trenera:</b> ${esc(ch.question)}</p>`;
+     if(ch.idea)extra+=`<p><b>Cel otwarcia:</b> ${esc(commentDisplay(ch.idea))}</p>`;
+     h+=`<div class="m-ov-coach">${extra}</div>`;
+    }
+    if(studyMode()!=='quiz'){
+     const exp=expectedStudyMove(o);
+     if(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply&&!o.tried){
+      h+=`<div class="m-ov-coach">${studyExpectedExplain(o,exp)}</div>`;
+     }
     }
    }
   }
@@ -6770,9 +6831,11 @@ function applyThermo(on,save){
 (function initSettingsTabs(){
  const tabs=$('#setTabs');if(!tabs)return;
  const btns=Array.from(tabs.querySelectorAll('button[data-sgrp]'));
- const show=g=>{btns.forEach(b=>b.classList.toggle('on',b.dataset.sgrp===g));Array.from(document.querySelectorAll('#sideSettings .set-grp')).forEach(el=>{el.hidden=el.dataset.sgrp!==g})};
+ const show=g=>{if(isDesktopNav()&&g==='lines')g='look';btns.forEach(b=>b.classList.toggle('on',b.dataset.sgrp===g));Array.from(document.querySelectorAll('#sideSettings .set-grp')).forEach(el=>{el.hidden=el.dataset.sgrp!==g})};
  btns.forEach(b=>b.onclick=()=>{show(b.dataset.sgrp);LS.set('tp_set_grp',b.dataset.sgrp)});
  const saved=LS.get('tp_set_grp','look');show(btns.some(b=>b.dataset.sgrp===saved)?saved:'look');
+ /* po zmianie szerokości (desktop ↔ tablet) aktywna zakładka „Linie” nie może zostać pusta */
+ window.addEventListener('resize',()=>{const on=tabs.querySelector('button.on');if(on&&on.dataset.sgrp==='lines'&&isDesktopNav())show('look')});
 })();
 /* ===== Wybór typu figur i kolorów planszy z podglądem (zapisywane na urządzeniu) ===== */
 (function initLookSettings(){

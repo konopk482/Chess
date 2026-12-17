@@ -1246,16 +1246,26 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #sideSettings{left:64px;top:8px;max-height:calc(100dvh - 16px);width:min(360px,calc(100vw - 74px))}
 }
 
+/* ===== Narzędzia (warstwy linii, Auto obrót/Reset na desktopie) ===== */
+#navTools{margin:0 0 8px;padding:9px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px}
+#navTools h3{font-size:13px;margin:0 0 7px}
+#navTools .set-lines{display:flex;flex-direction:column;gap:8px;margin:0}
+#navTools .qb-layer{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--tx);cursor:pointer}
+#navTools .qb-layer input{width:18px;height:18px;flex:none}
+@media(max-width:760px){
+ #sideMenu #navTools{margin:0 0 10px;padding:10px 12px;background:#2a3138;border-radius:10px}
+ #sideMenu #navTools h3{font-size:14px;margin:0 0 8px}
+ #sideMenu #navTools .qb-layer{font-size:15px;gap:8px}
+}
 /* ===== S3.2: Desktop — większa plansza, narzędzia w kolumnie, panel silnika w prawej kolumnie ===== */
 @media(min-width:1024px){
  .board-quick-bar{display:none}
- #navTools{margin:0 0 10px;padding:9px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px}
- #navTools h3{font-size:13px;margin:0 0 7px}
- #navTools .qb-tools{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;margin:0}
+ #navTools{margin:0 0 10px}
+ #navTools .qb-tools{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;margin:0 0 4px}
  #navTools .qb-btn{width:100%;min-height:36px;font-size:13px;padding:6px 8px;white-space:normal;line-height:1.2;text-align:center}
- #navTools .set-lines{display:flex;flex-direction:column;gap:6px;margin:8px 0 0}
- #navTools .qb-layer{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);cursor:pointer;white-space:nowrap}
- #navTools .qb-layer input{width:16px;height:16px;flex:none}
+ #navTools .set-lines{gap:6px;margin:8px 0 0}
+ #navTools .qb-layer{gap:6px;font-size:13px;white-space:nowrap}
+ #navTools .qb-layer input{width:16px;height:16px}
  #rightCol>#engPanel{width:100%;margin:0 0 8px;flex:none}
 }
 @media(min-width:1024px) and (max-width:1279px){
@@ -1273,3 +1283,13 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 
 /* ===== S3.4: Dostępność — widoczny fokus ruchów z listy ===== */
 .mv[role="button"]:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-radius:3px}
+/* Kursy: cel otwarcia i pytanie trenera pod panelem wskazówek */
+#studyCoach .coach-idea,#studyCoach .coach-question{margin:7px 0 0;padding:6px 9px;border-radius:6px;font-size:12.5px;line-height:1.4}
+#studyCoach .coach-idea{background:#2b2f38;border:1px solid #465062;color:#dfe5ec}
+#studyCoach .coach-question{background:#333027;border:1px solid #5d5238;color:#f0e2bf}
+#studyCoach .coach-idea b,#studyCoach .coach-question b{color:#fff}
+@media(min-width:1024px){#studyCoach .coach-idea,#studyCoach .coach-question{font-size:14px}}
+/* Ograniczanie animacji dla użytkowników preferujących mniej ruchu */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
