@@ -73,7 +73,7 @@ const CL={
  mistake:['?','Błąd','#e68a3e'],
  blunder:['??','Podstawka','#d9534f']
 };
-const CL_KEYS=['brilliant','only','best','book','excellent','good','inaccuracy','mistake','blunder'];
+const CL_KEYS=['brilliant','best','book','excellent','good','inaccuracy','mistake','blunder'];
 const OFF={UCI_LimitStrength:'false','Skill':20,'Skill Level':20};
 const START=new Chess().fen(),BD=$('#board');
 let storageWarnAt=0;
@@ -1037,6 +1037,8 @@ async function tryRestoreAnalysis(id){
   S.ana=rec.ana;S.cls=rec.cls;
   if(rec.opening)S.opening=rec.opening;
   S.summary=rec.summary||null;
+  /* Starsze analizy mogą mieć usuniętą kategorię „Jedyny” — przelicz klasyfikację bez niej */
+  if(Array.isArray(S.cls)&&S.cls.some(c=>c&&c.c==='only')){S.cls=[];S.summary=null;}
   if(S.summary&&!S.summary.phases){try{S.summary.phases=computePhaseStats(S.moves,S.fens,S.ana,S.cls)}catch(e){}}
   if(S.opening)setOpeningBanner(S.opening);
   const when=rec.savedAt?new Date(rec.savedAt).toLocaleString('pl-PL'):'';
@@ -1457,8 +1459,6 @@ function setOpeningBanner(opening,label='Debiut:'){
 }
 /* Szacowane Elo gry: baza z ACPL (3100·exp(-0.0095·ACPL)) + korekta dokładności i ewentualnego rankingu PGN */
 const ELO_METHOD_TITLE='Ocena orientacyjna na podstawie ACPL (3100·exp(-0,0095·ACPL)), dokładności (400 + 22·dokładność%) i rankingu PGN (waga 25%).';
-const ONLY_HINT='Jedyny ruch wymaga Top 3 linii (Analiza → Linie silnika)';
-const onlyMpv3=()=>S.engMpv===3;
 function estimateElo(acpl,accuracy,ratedElo){
  const acplElo=3100*Math.exp(-0.0095*acpl);
  const accElo=400+Math.max(0,Math.min(100,accuracy))*22;
@@ -1573,16 +1573,11 @@ function classify(){
   /* Genialny: pierwszy wybór silnika + poświęcenie figury + utrzymana/zdobyta przewaga >= +1.50 */
   const advAfter=side=='w'?b.cp:-b.cp;
   const brilliant=!!(isBest&&!missed&&advAfter>=150&&isSacrifice(S.fens[i],m));
-  /* Jedyny: pierwszy wybór silnika nie pogarsza pozycji, a drugi najlepszy ruch traci >= 12% na pasku oceny */
-  let only=false,gap=0;
-  if(isBest&&!missed&&a.lines.length>1&&a.lines[1]&&a.lines[1].pv&&a.lines[1].pv[0]){
-   gap=mw(a.lines[0].cp,side)-mw(a.lines[1].cp,side);
-   only=gap>=12&&loss<3;
-  }
+  /* Kategoria „Jedyny” została usunięta — Top 3 linii służy tylko do podglądu wariantów silnika */
+  const only=false,gap=0;
   let c;
   if(book)c='book';
   else if(brilliant)c='brilliant';
-  else if(only)c='only';
   else if(isBest)c='best';
   else if(missed)c=stillClear?'inaccuracy':(loss>=20?'blunder':loss>=10?'mistake':'inaccuracy');
   else c=classifyLoss(loss);
@@ -1591,7 +1586,7 @@ function classify(){
   const exposedPin=pinForMove(S.fens[i],m);
   if(exposedPin){
    const mateWin=side=='w'?b.cp>=9000:b.cp<=-9000;
-   if(isBest||c==='brilliant'||c==='excellent'||c==='best'||c==='only'||mateWin||advAfter>=200){
+   if(isBest||c==='brilliant'||c==='excellent'||c==='best'||mateWin||advAfter>=200){
     pinBreak=exposedPin;
     if(c==='inaccuracy'||c==='mistake'||c==='blunder')c='excellent';
    }
@@ -1640,7 +1635,7 @@ function renderSummaryDom(extraNote){
  const accTxtFor=side=>{const o=offFor(side),d=sd(side);return o!=null?`<b>${o.toFixed(1)}%</b> <span class="acc-src">(Chess.com)</span>`:`<b>${d.acc!=null?d.acc.toFixed(1):'–'}%</b>`};
  const bad=CL_KEYS.filter(k=>['inaccuracy','mistake','blunder'].includes(k)).map(k=>`${CL[k][1]}: ${((sd(my).cnt||{})[k])||0}`).join(', ');
  $('#stat').innerHTML=`Celność: białe ${accTxtFor('w')}, czarne ${accTxtFor('b')}. Twoje (${myName}) — ${bad}.${extraNote?` <span class="mu">${esc(extraNote)}</span>`:''}`;
- const sumKeys=onlyMpv3()?CL_KEYS:CL_KEYS.filter(k=>k!=='only');
+ const sumKeys=CL_KEYS;
  const colHtml=(title,colorName,side)=>{
   const d=sd(side),obj=d.cnt||{};
   return `<div class="sumcol"><div class="sumhead"><h4>${title}</h4><span class="mu small">${colorName} • ${d.moves||0} posunięć</span></div>`
@@ -1675,8 +1670,7 @@ function renderSummaryDom(extraNote){
    +['opening','middlegame','endgame'].map(k=>`<span class="phase-name">${phLabel[k]}</span>${phCell(k,'w')}${phCell(k,'b')}`).join('')
    +`</div><div class="phase-note">${esc(note)}</div></div>`;
  }
- const onlyNote=onlyMpv3()?'':`<div class="mu small only-note">${esc(ONLY_HINT)}</div>`;
- $('#summary').innerHTML=`<div class="sumtable">${colHtml('Twoje ruchy',myName,my)}${colHtml('Ruchy przeciwnika',oppName,oppC)}</div>${onlyNote}${phaseHtml}${eloHtml}`;
+ $('#summary').innerHTML=`<div class="sumtable">${colHtml('Twoje ruchy',myName,my)}${colHtml('Ruchy przeciwnika',oppName,oppC)}</div>${phaseHtml}${eloHtml}`;
  $('#sumCard').hidden=false;$('#sumCard').open=true;
 }
 /* Legenda klasyfikacji pod notacją została usunięta — objaśnienia są w podsumowaniu partii i podpowiedziach ruchów */
@@ -3178,14 +3172,15 @@ function navStart(){
 function navEnd(){if(isTrainMode())return;go(1e9)}
 $('#moves').onclick=e=>{const m=e.target.closest('.mv');if(m)go(+m.dataset.i)};
 $('#chart').onclick=e=>{const n=S.ana.length;if(!n||n!=S.fens.length)return;const r=e.currentTarget.getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*(n-1)))};
-$$('[data-nav]').forEach(b=>b.onclick=()=>{const k=b.dataset.nav;if(k==='p')navBack();else if(k==='n')navFwd();else if(k==='s')navStart();else navEnd()});
+$$('[data-nav]').forEach(b=>b.onclick=()=>{const k=b.dataset.nav;if(k==='p')navBack();else if(k==='n')navFwd()});
 document.addEventListener('keydown',e=>{
  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
  if(e.key==='ArrowLeft'&&e.shiftKey&&isTrainMode()){e.preventDefault();undoMove();return}
  const sqEl=e.target&&e.target.closest?e.target.closest('#board .sq'):null;
  if(sqEl){
   const k=e.key;
-  if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown'){
+  /* Strzałki lewo/prawo są zarezerwowane do przewijania ruchów (obsługa niżej); góra/dół poruszają fokusem po planszy */
+  if(k==='ArrowUp'||k==='ArrowDown'){
    e.preventDefault();
    const ns=boardFocusTarget(sqEl.dataset.sq,k);if(ns)focusBoardSquare(ns);
    return;
@@ -3209,10 +3204,13 @@ document.addEventListener('keydown',e=>{
   }
  }
  if(e.key=='ArrowLeft'){
-  if(isTrainMode())return;
+  e.preventDefault();
   navBack();
  }
- if(e.key=='ArrowRight')navFwd();
+ if(e.key=='ArrowRight'){
+  e.preventDefault();
+  navFwd();
+ }
  if(e.key=='Escape'){if(PEEK.data)closePeek(false);S.prev=null;S.sel=null;if(promo){closePromo()}draw()}
  if(e.key=='f'||e.key=='F'){if(!e.ctrlKey&&!e.metaKey&&!e.altKey)toggleFlip()}
 });
@@ -3282,9 +3280,8 @@ function placeMoveNav(){
  bar.hidden=!viewActive;
  /* W trybach treningowych ▶ i ⏭ są nieaktywne (⏮ resetuje bieżącą sesję treningową) */
  const train=isTrainMode();
- const bn=bar.querySelector('[data-nav="n"]'),be=bar.querySelector('[data-nav="e"]');
+ const bn=bar.querySelector('[data-nav="n"]');
  if(bn)bn.disabled=train;
- if(be)be.disabled=train;
  if(isDesktopNav()){
   if(bnav){
    bnav.hidden=!viewActive;
@@ -6707,7 +6704,7 @@ function mRvSide(side){
 function mobileReviewSummaryHtml(){
  const w=mRvSide('w'),b=mRvSide('b');
  const hd=(S.curGame&&S.curGame.headers)||{};
- const rows=[['book','📖 Książkowy'],['brilliant','Genialny'],['only','Jedyny'],['best','Najlepszy'],['excellent','Bardzo dobry'],['good','Okej'],['inaccuracy','Niedokładność'],['mistake','Błąd'],['blunder','Podstawka']].filter(([k])=>k!=='only'||onlyMpv3());
+ const rows=[['book','📖 Książkowy'],['brilliant','Genialny'],['best','Najlepszy'],['excellent','Bardzo dobry'],['good','Okej'],['inaccuracy','Niedokładność'],['mistake','Błąd'],['blunder','Podstawka']];
  let h=`<div class="m-rv-players"><div class="m-rv-lbl"></div><div class="m-rv-pname">${esc(hd.White||'Białe')}</div><div class="m-rv-pname">${esc(hd.Black||'Czarne')}</div></div>`;
  h+=`<div class="m-rv-acc"><div class="m-rv-lbl">Celność</div><div class="m-rv-box light">${w.acc.toFixed(1)}</div><div class="m-rv-box dark">${b.acc.toFixed(1)}</div></div>`;
  h+='<div class="m-rv-rows">';
@@ -6716,7 +6713,6 @@ function mobileReviewSummaryHtml(){
   h+=`<div class="m-rv-row"><div class="m-rv-lbl">${esc(label)}</div><div class="m-rv-cnt" style="color:${c[2]}">${nw}</div><div class="m-rv-badge"><span style="background:${c[2]};color:${fg}">${esc(c[0])}</span></div><div class="m-rv-cnt" style="color:${c[2]}">${nb}</div></div>`;
  }
  h+='</div>';
- if(!onlyMpv3())h+=`<div class="m-rv-extra only-note">${esc(ONLY_HINT)}</div>`;
  h+=`<div class="m-rv-acc m-rv-rate" title="${esc(ELO_METHOD_TITLE)}"><div class="m-rv-lbl">Ocena gry (orientacyjnie)</div><div class="m-rv-box light">${w.rating}</div><div class="m-rv-box dark">${b.rating}</div></div>`;
  h+=`<div class="m-rv-extra">Twoja strona: <b>${S.uc==='b'?'czarne':'białe'}</b>${S.opening&&S.opening.name?` · Debiut: <b>${esc((S.opening.eco?S.opening.eco+' — ':'')+S.opening.name)}</b>`:''}</div>`;
  return h;

@@ -115,14 +115,15 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 .qb-layer input:checked+span{color:#f5f0e3}
 
 /* ---------- Kwadratowe przyciski nawigacji nad tabelką ruchów ---------- */
-.move-nav-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 8px}
+.move-nav-bar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 8px}
 .move-nav-bar button{display:flex;align-items:center;justify-content:center;height:40px;padding:0;font-size:17px;line-height:1;background:var(--p2);border:1px solid var(--line);border-radius:8px;color:var(--tx)}
 .move-nav-bar button:hover:not(:disabled){border-color:var(--ac);background:#39434d}
-/* Komputer/laptop: nawigacja partii (początek/wstecz/dalej/koniec/obróć/dźwięk) pod planszą */
+/* Komputer/laptop: nawigacja partii (poprzedni/następny ruch, obróć, dźwięk) pod planszą */
 @media(min-width:1024px){
  #boardNav{margin:8px 0 0 var(--off);width:calc(100% - var(--off))}
- #boardNav .move-nav-bar{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0}
+ #boardNav .move-nav-bar{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
  #boardNav .move-nav-bar button{height:44px;font-size:19px}
+ #boardNav .move-nav-bar button[data-nav]{font-size:22px}
 }
 @media(max-width:1023px){#boardNav{display:none!important}}
 .chartwrap{position:relative;width:calc(100% - var(--off));height:80px;margin:10px 0 0 var(--off)}
