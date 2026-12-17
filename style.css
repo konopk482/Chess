@@ -225,6 +225,13 @@ details.card summary{font-weight:600;color:#f0d18a}
 .study-item small{display:block;color:var(--mu);font-weight:400}
 .study-item.on small{color:#3a2a0a}
 #studyStatus{margin:5px 0 0;line-height:1.35}
+/* Sekcje panelu Otwarcia: tryb → kurs Lichess/status → kursy wbudowane (katalog na dole) */
+#studyPanel .study-section+.study-section{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+#studyPanel .study-section-title{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#d9c59b;margin:0 0 6px}
+#studyPanel .study-section .open-grid{margin-top:0}
+#studyPanel .study-section .study-field{margin-top:0}
+#studyPanel .study-section .study-field+.study-field{margin-top:4px}
+@media(max-width:1023px){#studyPanel .study-section-title{font-size:12.5px}}
 .tl-comment{margin-top:6px;padding:6px 8px;background:#2b3329;border:1px solid #46583f;border-left:3px solid #7fb069;border-radius:6px;font-size:12.5px;line-height:1.4;color:#dfe8da}
 .tl-comment b{color:#b9d9a8}
 .tl-comment .tc-src{display:block;margin-top:2px;font-size:10.5px;color:var(--mu)}
@@ -1068,7 +1075,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard .retry-field{font-size:14px}
  #mRetryStart{display:block;width:100%;margin-top:12px;padding:13px 10px;font-size:16px;border-radius:10px;background:#6dbb45;color:#fff;border:0;font-weight:800}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .card-head{position:static;margin:0 0 6px;padding:0;box-shadow:none}
- #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-catalog{max-height:none;overflow:visible}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-catalog{max-height:min(46dvh,360px);overflow-y:auto}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-chapters{max-height:none}
 }
 

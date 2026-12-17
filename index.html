@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=62"></head><body>
+<link rel="stylesheet" href="style.css?v=63"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -184,14 +184,25 @@
     <label class="open-field" id="openSrcLabel">Start <select id="openSrc"><option value="game">Z wczytanej partii (od wyjścia z teorii)</option><option value="start">Od pozycji startowej</option></select></label>
    </div>
    <div id="studyPanel" hidden>
-    <div class="study-field"><input id="studySearch" type="search" placeholder="Filtruj kursy: Scotch, Sycylijska, gambit…" autocomplete="off"><button id="studySearchBtn" type="button">Szukaj</button></div>
-    <p class="mu small" style="margin:6px 0 4px">Nie znasz nazwy? Wybierz kurs z listy polecanych — po kliknięciu zobaczysz pozycję końcową i możesz rozpocząć naukę:</p>
-    <div id="studyCatalog" class="study-catalog" aria-label="Polecane kursy"></div>
-    <div class="open-grid" style="margin-top:8px"><label class="open-field">Tryb kursu <select id="studyMode"><option value="learn" selected>Tryb Nauki</option><option value="normal">Standardowy</option><option value="quiz">Test Wiedzy</option></select></label></div>
-    <div id="studyResults" class="study-results"></div>
-    <div class="study-field"><input id="studyUrl" type="text" placeholder="https://lichess.org/study/{id} lub ID" autocomplete="off"><button id="studyLoadBtn" type="button">Wczytaj</button></div>
-    <p id="studyStatus" class="mu small"></p>
-    <div id="studyChapters" class="study-chapters"></div>
+    <div class="study-section">
+     <div class="open-grid"><label class="open-field">Tryb kursu <select id="studyMode"><option value="learn" selected>Tryb Nauki</option><option value="normal">Standardowy</option><option value="quiz">Test Wiedzy</option></select></label></div>
+    </div>
+    <div class="study-section">
+     <div class="study-section-title">Kurs z Lichess (online)</div>
+     <div class="study-field"><input id="studyUrl" type="text" placeholder="https://lichess.org/study/{id} lub ID" autocomplete="off"><button id="studyLoadBtn" type="button">Wczytaj</button></div>
+    </div>
+    <div class="study-section study-current" id="studyCurrent">
+     <div class="study-section-title">Status i rozdziały</div>
+     <p id="studyStatus" class="mu small"></p>
+     <div id="studyChapters" class="study-chapters"></div>
+    </div>
+    <div class="study-section">
+     <div class="study-section-title">Kursy wbudowane (offline)</div>
+     <div class="study-field"><input id="studySearch" type="search" placeholder="Filtruj kursy: Scotch, Sycylijska, gambit…" autocomplete="off"><button id="studySearchBtn" type="button">Szukaj</button></div>
+     <p class="mu small" style="margin:6px 0 4px">Wybierz kurs z listy — po kliknięciu zobaczysz pozycję końcową i „Cel otwarcia”, a naukę rozpoczniesz przyciskiem „Rozpocznij kurs”.</p>
+     <div id="studyCatalog" class="study-catalog" aria-label="Polecane kursy"></div>
+     <div id="studyResults" class="study-results"></div>
+    </div>
    </div>
    <div id="pgnOpenPanel" hidden>
     <div class="study-field"><input id="openPgnName" type="text" placeholder="Nazwa kursu (opcjonalna)" autocomplete="off"></div>
@@ -251,7 +262,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=62"></script>
-<script src="pieces.js?v=62"></script>
-<script src="app.js?v=62"></script>
-<script src="pwa.js?v=62"></script></body></html>
+<script src="openings-db.js?v=63"></script>
+<script src="pieces.js?v=63"></script>
+<script src="app.js?v=63"></script>
+<script src="pwa.js?v=63"></script></body></html>
