@@ -9,56 +9,18 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
    ===================================================================== */
 const PIECE_SVG={w:{},b:{}};
 let pieceSvgSeq=0;
-const PIECE_SETS={
- neo:{
-  w:{stroke:'#22272d',detail:'#22272d',dw:'1.25',stops:[['0%','#f6f8fa'],['50%','#d4dae2'],['100%','#aeb7c2']]},
-  b:{stroke:'#101316',detail:'#aeb7c0',dw:'1.25',stops:[['0%','#5e6771'],['50%','#393f47'],['100%','#202429']]}
- },
- classic:{
-  w:{stroke:'#1c1917',detail:'#1c1917',dw:'1.5',stops:[['0%','#ffffff'],['55%','#f3efe4'],['100%','#e2d9c3']]},
-  b:{stroke:'#080808',detail:'#d8d2c6',dw:'1.15',stops:[['0%','#4a4a4a'],['55%','#242424'],['100%','#101010']]}
- },
- modern:{
-  w:{stroke:'#2c4a66',detail:'#4a6f92',dw:'1.3',stops:[['0%','#ffffff'],['55%','#e6f0fa'],['100%','#bfd4e8']]},
-  b:{stroke:'#0c1a27',detail:'#8fb6d8',dw:'1.3',stops:[['0%','#3f5b73'],['55%','#21384c'],['100%','#0f2030']]}
- }
-};
-let PIECE_STYLE=PIECE_SETS.neo,PIECE_SET='neo';
-const PIECE_SHAPES={
- p:P=>`<path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M18.3 21.5Q22.5 23.4 26.7 21.5M13.8 36.4Q22.5 38 31.2 36.4" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`,
- n:P=>`<path d="M22 10C32.5 11 38.5 18 38 39L15 39C15 30 25 32.5 23 18C24.38 20.91 18.45 25.37 16 27C13 29 13.18 31.34 11 31C9.958 30.06 12.41 27.96 11 28C10 28 11.19 29.23 10 30C9 30 5.997 31 6 26C6 24 12 14 12 14C12 14 13.89 12.1 14 10.5C13.27 9.506 13.5 8.5 13.5 7.5C14.5 6.5 16.5 10 16.5 10L18.5 10C18.5 10 19.28 8.008 21 7C22 7 22 9 22 10Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<circle cx="9.7" cy="25.6" r="0.9" fill="${P.detail}" stroke="${P.detail}" stroke-width="${P.dw}"/>
-<path d="M8.2 28.4Q9.4 27.6 10.5 28.4M20 13.2C25.5 15.5 30 20.5 31.5 27.5M18 16.2C23 19.5 27 25 28.5 32.5M16.8 20.2C20.2 24.2 22.8 29.2 23.8 35M15.6 11.6Q17.8 12.5 19.8 15" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`,
- b:P=>`<path d="M9 36C12.39 35.03 19.11 36.43 22.5 34C25.89 36.43 32.61 35.03 36 36C36 36 37.65 36.54 39 38C38.32 38.97 37.35 38.99 36 38.5C32.61 37.53 25.89 38.96 22.5 37.5C19.11 38.96 12.39 37.53 9 38.5C7.646 38.99 6.677 38.97 6 38C7.354 36.06 9 36 9 36Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<circle cx="22.5" cy="8.2" r="2.2" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M15 32C17.5 34.5 27.5 34.5 30 32C30.5 30.5 30 30 30 30C30 27.5 27.5 26 27.5 26C33 24.5 33.5 14.5 22.5 10.5C11.5 14.5 12 24.5 17.5 26C17.5 26 15 27.5 15 30C15 30 14.5 30.5 15 32Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M22.5 13.4V18M20.2 15.6H24.8M17.5 26H27.5M15 30H30" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`,
- r:P=>`<path d="M9 39H36V36H9ZM12.5 36H32.5V32H12.5Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M11 14L11 9L15 9L15 11L20 11L20 9L25 9L25 11L30 11L30 9L34 9L34 14L31 17L31 29.5L32.5 32L12.5 32L14 29.5L14 17Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M14 14H31M14 17H31M18 20V26M27 20V26M14 23H31M18 26V29.5M27 26V29.5M14 29.5H31M12.5 34H32.5" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`,
- q:P=>`<path d="M9 39H36V35.8H9ZM11 35.8H34L32.6 32.5H12.4Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M11.5 32.5C13.5 28.5 14 25.5 14 22L10.8 14.2L15.2 17L16.6 12L19.6 16.2L22.5 9L25.4 16.2L28.4 12L29.8 17L34.2 14.2L31 22C31 25.5 31.5 28.5 33.5 32.5Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<circle cx="10.8" cy="12.4" r="1.9" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6"/>
-<circle cx="16.6" cy="10.4" r="1.8" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6"/>
-<circle cx="22.5" cy="7.6" r="2" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6"/>
-<circle cx="28.4" cy="10.4" r="1.8" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6"/>
-<circle cx="34.2" cy="12.4" r="1.9" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6"/>
-<path d="M15.2 17L17.2 22.5M19.6 16.2L20.5 22.5M25.4 16.2L24.5 22.5M29.8 17L27.8 22.5M22.5 15V22.5M14.5 22.5Q22.5 23.8 30.5 22.5M14 26.8Q22.5 28 31 26.8" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="18" cy="25" r="0.8" fill="${P.detail}"/><circle cx="22.5" cy="25.4" r="0.9" fill="${P.detail}"/><circle cx="27" cy="25" r="0.8" fill="${P.detail}"/>`,
- k:P=>`<path d="M21.2 3.5H23.8V6.7H27V9.3H23.8V12.4H21.2V9.3H18V6.7H21.2Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M12.5 37C18 40.5 27 40.5 32.5 37L32.5 30C32.5 30 41.5 25.5 38.5 19.5C34.5 13 25 16 22.5 23.5L22.5 27L22.5 23.5C20 16 10.5 13 6.5 19.5C3.5 25.5 12.5 30 12.5 30Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M22.5 25C22.5 25 27 17.5 25.5 14.5C25.5 14.5 24.5 12 22.5 12C20.5 12 19.5 14.5 19.5 14.5C18 17.5 22.5 25 22.5 25Z" fill="${P.grad}" stroke="${P.stroke}" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M22.5 5.4V11.8M19.4 8.1H25.6M12.5 30C18 27 27 27 32.5 30M12.5 33.5C18 30.5 27 30.5 32.5 33.5M12.5 37C18 34 27 34 32.5 37M15 24C17.5 20.5 20 19.5 22.5 21.5C25 19.5 27.5 20.5 30 24" fill="none" stroke="${P.detail}" stroke-width="${P.dw}" stroke-linecap="round" stroke-linejoin="round"/>`
-};
+/* Zestawy figur z pychess/pychess (pieces/): mapa id ustawienia -> katalog zestawu.
+   Zestawy z licencjami zgodnymi z GPL (Kosal CC BY 4.0, Governor AGPL-3.0+, Chessnut Apache 2.0). */
+const PIECE_SETS={neo:'kosal',governor:'governor',chessnut:'chessnut'};
+const PIECE_ALIAS={modern:'governor',california:'governor',outline:'chessnut',classic:'chessnut'};
+let PIECE_SET='neo';
 function buildPieceSet(name){
- PIECE_SET=PIECE_SETS[name]?name:'neo';PIECE_STYLE=PIECE_SETS[PIECE_SET];
+ if(PIECE_ALIAS[name])name=PIECE_ALIAS[name];
+ PIECE_SET=PIECE_SETS[name]?name:'neo';
+ const data=typeof PIECE_SETS_SVG!=='undefined'?PIECE_SETS_SVG[PIECE_SETS[PIECE_SET]]:null;
  for(const col of ['w','b']){
-  const P=PIECE_STYLE[col];
   for(const t of ['p','n','b','r','q','k']){
-   const pal={grad:'url(#@@GID@@)',stroke:P.stroke,detail:P.detail,dw:P.dw};
-   const stops=P.stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('');
-   PIECE_SVG[col][t]=`<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"><defs><linearGradient id="@@GID@@" x1="0%" y1="0%" x2="0%" y2="100%">${stops}</linearGradient></defs>${PIECE_SHAPES[t](pal)}</svg>`;
+   PIECE_SVG[col][t]=data&&data[col]&&data[col][t]?data[col][t]:'<svg class="piece" viewBox="0 0 45 45" aria-hidden="true"></svg>';
   }
  }
  try{for(const k in SC)delete SC[k]}catch(e){}
@@ -5793,7 +5755,7 @@ function applyThermo(on,save){
 (function initLookSettings(){
  const pSel=$('#pieceSet'),bSel=$('#boardTheme');
  const boards=['green','brown','blue','gray','purple'];
- let p=LS.get('tp_pieces','neo');if(!PIECE_SETS[p])p='neo';buildPieceSet(p);
+ let p=LS.get('tp_pieces','neo');if(PIECE_ALIAS[p])p=PIECE_ALIAS[p];if(!PIECE_SETS[p])p='neo';buildPieceSet(p);
  let b=LS.get('tp_board','green');if(!boards.includes(b))b='green';document.body.dataset.board=b;
  if(pSel){pSel.value=p;pSel.onchange=()=>{buildPieceSet(pSel.value);LS.set('tp_pieces',pSel.value);draw()}}
  if(bSel){bSel.value=b;bSel.onchange=()=>{document.body.dataset.board=bSel.value;LS.set('tp_board',bSel.value);draw()}}

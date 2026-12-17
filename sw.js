@@ -1,10 +1,10 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v18';
+const VERSION='v19';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
- './','index.html','style.css','app.js','openings-db.js','pwa.js','manifest.json',
+ './','index.html','style.css','pieces.js','app.js','openings-db.js','pwa.js','manifest.json',
  'vendor/chess.min.js','vendor/stockfish-19-lite-single.js','vendor/stockfish-19-lite-single.wasm',
  'icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/favicon-32.png'
 ];
