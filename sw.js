@@ -1,6 +1,6 @@
-/* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
+/* Service worker: aplikacja działa offline, a dodatki online (API Chess.com/Lichess) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v23';
+const VERSION='v54';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[
@@ -10,8 +10,6 @@ const CORE=[
 ];
 /* Hosty, których odpowiedzi GET zapamiętujemy: najpierw sieć, w razie braku internetu — ostatnia kopia */
 const NETWORK_FIRST=['api.chess.com','lichess.org','explorer.lichess.org'];
-/* Hosty ze statycznymi plikami: kopia z cache, aktualizacja w tle */
-const CACHE_FIRST=['cdn.jsdelivr.net','cdnjs.cloudflare.com'];
 const RUNTIME_LIMIT=150;
 
 /* Instalacja nowej wersji: pliki aplikacji pobierane z pominięciem pamięci HTTP przeglądarki,
@@ -52,13 +50,6 @@ async function networkFirst(req){
   throw err;
  }
 }
-async function cacheFirst(req){
- const hit=await caches.match(req);
- if(hit){fetch(req).then(r=>putRuntime(req,r)).catch(()=>{});return hit}
- const res=await fetch(req);
- putRuntime(req,res);
- return res;
-}
 /* Pliki aplikacji (HTML/CSS/JS): świeża wersja z sieci, a gdy sieci brak lub jest bardzo wolna (>6 s) — kopia z cache.
    Dzięki temu aktualizacje docierają od razu, a offline aplikacja nadal działa. */
 async function appFile(req){
@@ -93,5 +84,4 @@ self.addEventListener('fetch',e=>{
   return;
  }
  if(NETWORK_FIRST.includes(url.hostname)){e.respondWith(networkFirst(req));return}
- if(CACHE_FIRST.includes(url.hostname)){e.respondWith(cacheFirst(req));return}
 });

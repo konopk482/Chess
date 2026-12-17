@@ -36,7 +36,7 @@ Pliku nie da się otworzyć przez `file://` — przeglądarka zablokuje zapytani
 2. **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)`**.
 3. Po minucie aplikacja jest pod adresem `https://<użytkownik>.github.io/<repozytorium>/`.
 
-Po zmianie plików aplikacji podbij `VERSION` w `sw.js` oraz parametr `?v=` przy `style.css`, `openings-db.js`, `app.js` i `pwa.js` w `index.html` (wymusza pobranie świeżych plików nawet u użytkowników bez aktywnego service workera). Numer z `?v=` jest pokazywany jako „Wersja aplikacji” małym drukiem na dole menu. Service worker pobiera wtedy świeże pliki z pominięciem cache HTTP, a strona automatycznie przeładowuje się po przejęciu kontroli przez nową wersję (aktualizacja sprawdzana jest przy starcie, powrocie do karty i co 15 minut).
+Po zmianie plików aplikacji podbij `VERSION` w `sw.js` oraz parametr `?v=` przy `style.css`, `openings-db.js`, `app.js` i `pwa.js` w `index.html` (wymusza pobranie świeżych plików nawet u użytkowników bez aktywnego service workera). Numer z `?v=` jest pokazywany jako „Wersja aplikacji” małym drukiem na dole menu. Service worker pobiera wtedy świeże pliki z pominięciem cache HTTP; po przejęciu kontroli przez nową wersję ukryta i bezczynna karta przeładowuje się od razu, a widoczna karta lub trwająca nauka pokazuje baner „Odśwież” bez automatycznego przeładowania (aktualizacja sprawdzana jest przy starcie, powrocie do karty i co 15 minut).
 
 ## Dodanie do ekranu głównego (telefon)
 - **iPhone (Safari):** Udostępnij → *Dodaj do ekranu początkowego*.
@@ -52,5 +52,5 @@ Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Są zapisywane trw
 - `vendor/` – chess.js oraz Stockfish 19 Lite (WASM, licencja GPL-3.0 – patrz `STOCKFISH-LICENSE-GPL3.txt`)
 
 ## Uwagi
-- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach do wyboru są trzy zestawy (Drewno, Marimba, Kryształ) i przyciski odsłuchu. Ustawienia (warstwy Linie: Silnik / Popularne / Zagrożenia, Elo, głębokość analizy, przeciwnik, tryb odpowiedzi, tryb i kolor kursu, kolor otwarć) zapisują się na urządzeniu i są przywracane po odświeżeniu.
+- Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach jest przełącznik dźwięków, wybór trzech zestawów (Drewno, Marimba, Kryształ) i przyciski odsłuchu. Ustawienia (warstwy Linie: Silnik / Popularne / Zagrożenia, Elo, głębokość analizy, przeciwnik, tryb odpowiedzi, tryb i kolor kursu, kolor otwarć) zapisują się na urządzeniu i są przywracane po odświeżeniu.
 - Eksplorator Lichess wymaga darmowego tokenu (lichess.org/account/oauth/token, bez uprawnień) wpisanego w Ustawieniach.

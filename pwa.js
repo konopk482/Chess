@@ -45,13 +45,29 @@
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
   /* Strona była już kontrolowana przez starszy service worker = to jest aktualizacja, a nie pierwsza instalacja */
   const hadController=!!navigator.serviceWorker.controller;
-  let reloading=false;
-  /* Nowy service worker przejął kontrolę (skipWaiting + clients.claim) → automatycznie ładujemy świeżą wersję aplikacji */
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-   if(!hadController||reloading)return;
+  let reloading=false,swBanner=null;
+  const busyNow=()=>{try{return typeof window.trenerBusy==='function'&&!!window.trenerBusy()}catch(e){return false}};
+  function reloadNow(){
+   if(reloading)return;
    reloading=true;
    showToast('Aktualizuję aplikację do nowej wersji…');
    setTimeout(()=>location.reload(),350);
+  }
+  function showSwBanner(){
+   if(swBanner)return;
+   const b=document.createElement('div');b.id='swBanner';b.setAttribute('role','status');
+   b.innerHTML='<span>Nowa wersja aplikacji jest gotowa.</span><button type="button" id="swReloadBtn">Odśwież</button>';
+   document.body.appendChild(b);
+   b.querySelector('#swReloadBtn').onclick=reloadNow;
+   swBanner=b;
+  }
+  /* Nowy service worker przejął kontrolę (skipWaiting + clients.claim):
+     ukryta i bezczynna karta ładuje się od razu; w widocznej karcie (lub podczas nauki)
+     pokazujemy tylko baner „Odśwież” — bez automatycznego przeładowania, żeby nie przerwać sesji. */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(!hadController||reloading)return;
+   if(!busyNow()&&document.hidden){reloadNow();return}
+   showSwBanner();
   });
   window.addEventListener('load',()=>{
    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{

@@ -3,12 +3,13 @@
 <title>Trener partii Chess.com</title>
 <meta name="description" content="Analiza partii Chess.com, trening otwarć i powtórki błędów ze Stockfishem — działa offline.">
 <meta name="theme-color" content="#181c20"><meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://api.chess.com https://lichess.org https://explorer.lichess.org https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com; img-src 'self' data:; object-src 'none'; base-uri 'self'">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Trener szachowy">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=23"></head><body>
+<link rel="stylesheet" href="style.css?v=54"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -56,6 +57,11 @@
     <div class="card compact-card" id="sideTrainOpts">
      <button id="stepReplyBtnAlt" class="pri step-reply-btn" type="button" hidden>Wykonaj ruch przeciwnika ▶</button>
     </div>
+    <div class="card m-only" id="mAppCard">
+     <h3>Aplikacja</h3>
+     <div class="m-app-row" id="mAppRow"></div>
+     <div id="appVer" class="app-ver"></div>
+    </div>
     <div class="card" id="sideSettings">
        <h3>Ustawienia</h3>
        <div class="set-tabs" id="setTabs" role="tablist" aria-label="Kategorie ustawień">
@@ -98,6 +104,7 @@
         <label class="open-keep"><input type="checkbox" id="openShowBetter" checked> Pokaż lepszy ruch przy błędzie (zielona linia)</label>
        </div>
        <div class="set-grp" data-sgrp="sound" hidden>
+        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="soundOn" checked> Dźwięki ruchów i zdarzeń</label></div>
         <div class="row set-row"><label for="sfxPack">Zestaw dźwięków</label><select id="sfxPack"><option value="wood">Drewno</option><option value="marimba">Marimba</option><option value="crystal">Kryształ</option></select></div>
         <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
          <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
@@ -105,9 +112,9 @@
        </div>
        <div class="set-grp" data-sgrp="keys" hidden>
         <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
-        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys" checked disabled> Klucze zapisywane na tym urządzeniu</label></div>
+        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys" checked> Zapamiętuj klucze między sesjami</label></div>
         <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
-        <p class="mu small" style="margin:6px 0 0">Klucze AI i Lichess są zapisywane tylko na tym urządzeniu i przetrwają aktualizacje.</p>
+        <p class="mu small" style="margin:6px 0 0">Klucze AI i Lichess są zapisywane tylko na tym urządzeniu. Gdy opcja jest wyłączona, klucze są przechowywane tylko do zamknięcia karty.</p>
        </div>
        <div class="set-grp" data-sgrp="info" hidden>
         <p id="engStat" class="mu small" style="margin:0"></p>
@@ -163,11 +170,11 @@
  <div id="t-analysis" hidden>
   <div class="card"><div class="row">
    <button id="anaBtn" class="pri">Analizuj partię</button>
-   <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę i przelicz partię ponownie Stockfishem">Przelicz ponownie</button>
+   <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę (także częściową) i przelicz partię od nowa Stockfishem">Przelicz ponownie</button>
    <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button>
    <button id="playHereBtn" type="button" hidden title="Rozpocznij wolny trening od pozycji pokazanej na planszy">♟ Graj od tej pozycji</button></div>
    <div class="bar" style="margin-top:10px"><i id="prog"></i></div>
-   <p id="stat" class="mu" style="margin:8px 0 0">Najpierw wczytaj partię.</p></div>
+   <p id="stat" class="mu" style="margin:8px 0 0" aria-live="polite">Najpierw wczytaj partię.</p></div>
   <details class="card" id="sumCard" hidden open><summary>Podsumowanie partii</summary><div id="summary"></div></details>
   <div class="card"><h3>Ruchy partii</h3><div class="move-nav-bar" id="moveNav"><button data-nav="s" title="Początek" aria-label="Początek">⏮</button><button data-nav="p" title="Wstecz" aria-label="Wstecz">◀</button><button data-nav="n" title="Dalej" aria-label="Dalej">▶</button><button data-nav="e" title="Koniec" aria-label="Koniec">⏭</button><button id="flip" title="Obróć szachownicę" aria-label="Obróć szachownicę">⇅</button><button id="sndBtn" type="button" title="Dźwięk ruchów">🔊</button></div><div id="moves"></div><div id="legend" class="legend"></div></div>
  </div>
@@ -200,9 +207,6 @@
    </div>
    </div>
   </div>
-  <div class="card legacy-actions" id="legacyTrainActions" hidden>
-   <div class="row"><button id="retry" class="pri">Powtórz moje błędy</button><button id="whatif">Trenuj od tej pozycji</button><button id="openTrain">Ćwicz otwarcia (książkowe)</button></div>
-  </div>
   <div class="card" id="retryTrainerCard">
    <h3>Powtórz błędy</h3>
    <div class="row"><label class="retry-field">Źródło błędów <select id="retryScope"><option value="current">Bieżąca partia</option><option value="history">Ostatnie partie z historii (IndexedDB)</option></select></label></div>
@@ -215,7 +219,7 @@
   </div>
   <div class="card" id="trainMsgCard">
    <div class="row action-bar" style="margin-bottom:6px"><button id="showBookB" type="button" hidden>Pokaż 3 ruchy książkowe</button><button id="openContB" type="button" hidden>Graj dalej mimo błędu</button><button id="badBackB" type="button" class="pri" hidden>↩ Wróć do pozycji sprzed błędu</button></div>
-   <div id="msg" class="mu">Przeciągnij dowolną figurę. Przed każdym ruchem zobaczysz 3 najpopularniejsze linie.</div>
+   <div id="msg" class="mu" aria-live="polite">Przeciągnij dowolną figurę. Przed każdym ruchem zobaczysz 3 najpopularniejsze linie.</div>
    <div class="row" id="tbtn" style="margin-top:8px" hidden><button id="hintB">Podpowiedź</button><button id="showB">Pokaż rozwiązanie</button><button id="contB">Pokaż kontynuację</button><button id="badContB">Pokaż kontynuację złego ruchu</button></div>
   </div>
   <div class="card" id="retryBox" hidden></div>
@@ -252,7 +256,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=23"></script>
-<script src="pieces.js?v=23"></script>
-<script src="app.js?v=23"></script>
-<script src="pwa.js?v=23"></script></body></html>
+<script src="openings-db.js?v=54"></script>
+<script src="pieces.js?v=54"></script>
+<script src="app.js?v=54"></script>
+<script src="pwa.js?v=54"></script></body></html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walidacja kursów otwarć — Trener partii</title>
+<style>
+ body{margin:0;padding:18px 20px 40px;background:#181c20;color:#ece9df;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+ h1{margin:0 0 8px;font-size:20px}
+ h2{margin:22px 0 8px;font-size:16px}
+ p{margin:6px 0}
+ .ok{color:#9bd27d}.err{color:#ff9b8f}
+ table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:13px}
+ th,td{border:1px solid #3d4750;padding:5px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+ th{background:#242a30;color:#f5f0e3;font-weight:700}
+ tr.bad td{background:#2a1f21}
+ code{background:#12161a;padding:1px 5px;border-radius:4px;font-size:12px}
+ .muted{color:#a3adb4}
+</style></head><body>
+<h1>Walidacja kursów otwarć</h1>
+<p id="summary" class="muted">Ładowanie…</p>
+
+<h2>Nielegalne ruchy</h2>
+<table id="illegalTable">
+ <thead><tr><th>Kurs</th><th>ID</th><th>Półruch</th><th>Ruch</th><th>Komunikat</th></tr></thead>
+ <tbody></tbody>
+</table>
+
+<h2>Wyniki kursów</h2>
+<table id="coursesTable">
+ <thead><tr><th>Kurs</th><th>ID</th><th>Półruchów</th><th>Status</th></tr></thead>
+ <tbody></tbody>
+</table>
+
+<script src="../vendor/chess.min.js"></script>
+<script src="../openings-db.js"></script>
+<script>
+(function(){
+ 'use strict';
+ const PL2EN={S:'N',G:'B',W:'R',H:'Q',K:'K'};
+ /* Pomija nagłówki, komentarze {…}, warianty (…) i adnotacje [%…]; zwraca tokeny linii głównej */
+ function extractMainlineTokens(pgn){
+  let text=String(pgn||'').replace(/^\s*\[[^\]]*\]\s*$/gm,' ');
+  const out=[];let i=0;
+  while(i<text.length){
+   const ch=text[i];
+   if(ch==='{'){
+    const j=text.indexOf('}',i+1);i=j<0?text.length:j+1;continue;
+   }
+   if(ch==='('){
+    let depth=1,j=i+1;
+    while(j<text.length&&depth>0){
+     const c=text[j];
+     if(c==='{'){const k=text.indexOf('}',j+1);j=k<0?text.length:k+1;continue}
+     if(c==='(')depth++;
+     else if(c===')')depth--;
+     j++;
+    }
+    i=j;continue;
+   }
+   if(ch==='['){
+    const j=text.indexOf(']',i+1);i=j<0?text.length:j+1;continue;
+   }
+   if(ch===';'){
+    const j=text.indexOf('\n',i+1);i=j<0?text.length:j+1;continue;
+   }
+   if(/\s/.test(ch)){i++;continue}
+   let j=i;while(j<text.length&&!/[\s{()\[\];]/.test(text[j]))j++;
+   let tok=text.slice(i,j);i=j;
+   if(!tok)continue;
+   const mm=tok.match(/^(\d+\.+)(.*)$/);
+   if(mm){tok=mm[2];if(!tok)continue}
+   if(/^\d+\.+$/.test(tok))continue;
+   if(tok==='*'||/^(1-0|0-1|1\/2-1\/2)$/.test(tok))continue;
+   if(/^\$\d+$/.test(tok))continue;
+   if(/^[!?]+$/.test(tok))continue;
+   out.push(tok);
+  }
+  return out;
+ }
+ function toSan(tok){
+  let s=String(tok||'').trim();
+  s=s.replace(/^0-0-0/i,'O-O-O').replace(/^0-0/i,'O-O');
+  s=s.replace(/^([SGWH])(?=[a-h1-8xOo-])/,function(m,c){return PL2EN[c]||c});
+  s=s.replace(/=([SGWHNBRQK])/g,function(m,c){return '='+(PL2EN[c]||c)});
+  s=s.replace(/[!?]+$/,'');
+  s=s.replace(/^([a-h](?:x[a-h])?[1-8])([SGWHNBRQ])(?=[+#]?$)/i,function(m,base,p){return base+'='+(PL2EN[p.toUpperCase()]||p.toUpperCase())});
+  return s;
+ }
+ function tryApply(game,rawTok){
+  const san=toSan(rawTok);
+  const cands=[san,san.replace(/[+#]+$/,'')];
+  for(const cand of cands){
+   if(!cand)continue;
+   try{
+    const g=new Chess(game.fen());
+    const mv=g.move(cand);
+    if(mv)return{mv,game:g};
+   }catch(e){}
+  }
+  return null;
+ }
+ function startGameFor(pgn){
+  const m=String(pgn||'').match(/\[FEN\s+"([^"]+)"\]/);
+  if(m){
+   const g=new Chess(m[1]);
+   if(typeof g.validate_fen==='function'){
+    const v=g.validate_fen(m[1]);
+    if(!v||v.valid===false)throw new Error('Niepoprawny nagłówek FEN: '+m[1]);
+   }
+   return g;
+  }
+  return new Chess();
+ }
+ function addCell(tr,text,cls){
+  const td=document.createElement('td');
+  if(cls)td.className=cls;
+  td.textContent=text==null?'':String(text);
+  tr.appendChild(td);
+  return td;
+ }
+ function render(courses){
+  const illegalBody=document.querySelector('#illegalTable tbody');
+  const coursesBody=document.querySelector('#coursesTable tbody');
+  const summary=document.querySelector('#summary');
+  if(!Array.isArray(courses)){
+   summary.textContent='Błąd: nie znaleziono window.OPENINGS_DB (openings-db.js).';
+   summary.className='err';
+   return;
+  }
+  let illegalCount=0;
+  courses.forEach(function(e){
+   const id=(e&&e.id)||'?',name=(e&&e.name)||id;
+   let tokens=[],game=null,errMsg=null,okMoves=0,firstBad=null;
+   try{
+    tokens=extractMainlineTokens(e&&e.pgn);
+    game=startGameFor(e&&e.pgn);
+    for(let idx=0;idx<tokens.length;idx++){
+     const token=tokens[idx];
+     const res=tryApply(game,token);
+     if(!res){
+      let fen='';
+      try{fen=game.fen()}catch(x){}
+      firstBad={ply:idx+1,token:token,fen:fen};
+      break;
+     }
+     game=res.game;okMoves++;
+    }
+   }catch(err){
+    errMsg=err&&err.message?err.message:String(err);
+   }
+   if(firstBad){
+    illegalCount++;
+    const tr=document.createElement('tr');tr.className='bad';
+    addCell(tr,name);addCell(tr,id);addCell(tr,firstBad.ply);addCell(tr,firstBad.token);
+    addCell(tr,'Nielegalny ruch „'+firstBad.token+'” (notacja po normalizacji: „'+toSan(firstBad.token)+'”). Pozycja przed ruchem: '+firstBad.fen);
+    illegalBody.appendChild(tr);
+   }else if(errMsg){
+    illegalCount++;
+    const tr=document.createElement('tr');tr.className='bad';
+    addCell(tr,name);addCell(tr,id);addCell(tr,'—');addCell(tr,'—');addCell(tr,errMsg);
+    illegalBody.appendChild(tr);
+   }
+   const ctr=document.createElement('tr');
+   if(firstBad||errMsg)ctr.className='bad';
+   addCell(ctr,name);addCell(ctr,id);addCell(ctr,tokens.length+(firstBad?' (poprawnych: '+okMoves+')':''));
+   addCell(ctr,errMsg?'BŁĄD: '+errMsg
+    :firstBad?'BŁĄD: nielegalny ruch na półruchu '+firstBad.ply+' („'+firstBad.token+'”)'
+    :'OK — wszystkie ruchy legalne',(firstBad||errMsg)?'err':'ok');
+   coursesBody.appendChild(ctr);
+  });
+  if(!illegalCount){
+   const tr=document.createElement('tr');
+   const td=addCell(tr,'Brak nielegalnych ruchów we wszystkich kursach.');
+   td.colSpan=5;td.className='ok';
+   illegalBody.appendChild(tr);
+  }
+  summary.textContent='Sprawdzono kursów: '+courses.length+'. Nielegalnych ruchów / błędów: '+illegalCount+'.';
+  summary.className=illegalCount?'err':'ok';
+ }
+ try{render(window.OPENINGS_DB)}catch(err){
+  const summary=document.querySelector('#summary');
+  summary.textContent='Błąd walidacji: '+(err&&err.message?err.message:String(err));
+  summary.className='err';
+ }
+})();
+</script>
+</body></html>

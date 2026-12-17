@@ -39,7 +39,7 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 .sq.pinned{background-image:linear-gradient(rgba(239,68,68,.35),rgba(239,68,68,.35));box-shadow:inset 0 0 0 2px rgba(239,68,68,.98)}
 .sq.pin-break{background-image:linear-gradient(rgba(190,242,100,.22),rgba(224,160,48,.24));box-shadow:inset 0 0 0 2px #b7e26b}
 /* Mat: czerwony gradient/puls zamatowanego króla + plakietki # i korony */
-.sq.mate-king{background:radial-gradient(circle at 50% 50%,rgba(248,113,113,.97) 0%,rgba(185,28,28,.9) 58%,rgba(127,29,29,.96) 100%)!important;animation:mateKingIn .55s cubic-bezier(.2,.9,.3,1.18),mateKingPulse 1.5s ease-in-out .55s infinite}
+.sq.mate-king{background:radial-gradient(circle at 50% 50%,rgba(248,113,113,.97) 0%,rgba(185,28,28,.9) 58%,rgba(127,29,29,.96) 100%);animation:mateKingIn .55s cubic-bezier(.2,.9,.3,1.18),mateKingPulse 1.5s ease-in-out .55s infinite}
 .sq.mate-king .piece{animation:matePieceDrop .5s ease-out both}
 @keyframes mateKingIn{0%{transform:scale(.78);filter:brightness(1.55)}100%{transform:scale(1);filter:brightness(1)}}
 @keyframes matePieceDrop{0%{transform:translateY(-10%) rotate(-8deg);opacity:.65}100%{transform:none;opacity:1}}
@@ -68,6 +68,7 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 .piece{width:84%;height:84%;display:block;pointer-events:none;position:relative;z-index:2;filter:drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.38))}
 .ghost{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
 .ghost .piece{width:84%;height:84%;display:block;pointer-events:none;position:relative;z-index:2}
+.sq.drop{box-shadow:inset 0 0 0 3px #4aa3ff,inset 0 0 0 999px rgba(74,163,255,.18);outline:2px solid #4aa3ff;outline-offset:-2px}
 .dot{position:absolute;width:3cqw;height:3cqw;border-radius:50%;background:#0006;z-index:3;pointer-events:none}
 .co{position:absolute;font:700 clamp(8px,1.65cqw,12px)/1 system-ui,sans-serif;font-style:normal;pointer-events:none;z-index:1;opacity:.95;letter-spacing:0}
 .co-r{top:5%;left:6%}
@@ -120,9 +121,6 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 .chartwrap{position:relative;width:calc(100% - var(--off));height:80px;margin:10px 0 0 var(--off)}
 #chart{width:100%;height:100%;background:#12161a;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:block}
 #chartHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;color:#74818b;font-size:12.5px;pointer-events:none}
-#pop{margin:10px 0 0 var(--off);min-height:150px;padding:12px}
-#pop.ld{opacity:.55}
-#pop b{color:#f5f0e3}
 #msg{min-height:44px}
 
 /* ---------- Karty, zakładki, listy ---------- */
@@ -230,8 +228,10 @@ details.card summary{font-weight:600;color:#f0d18a}
 #savedUsers{flex-wrap:wrap;align-items:center}
 .uchip{display:inline-flex;align-items:center;gap:7px;padding:4px 7px 4px 11px;border-radius:999px;background:var(--p2);border:1px solid var(--line);color:var(--tx);font-size:13px;line-height:1.35;cursor:pointer}
 .uchip:hover{border-color:#8a744f;background:#3a3220}
-.uchip .x{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:14px;line-height:1;color:var(--mu);background:rgba(255,255,255,.07)}
+.uchip .x{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:14px;line-height:1;color:var(--mu);background:rgba(255,255,255,.07)}
+.uchip .x::after{content:"";position:absolute;inset:-9px}
 .uchip .x:hover{color:#fff;background:#b5453b}
+#savedUsers .uchip .x.confirm{width:auto;min-width:36px;height:18px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:#b5453b;white-space:nowrap}
 
 /* ---------- Trener AI ---------- */
 .ai-set summary{padding:2px 0}
@@ -277,7 +277,6 @@ details.card summary{font-weight:600;color:#f0d18a}
 .tl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;font-size:12.5px;color:var(--mu)}
 .tl-side{color:#dfe5e8;font-weight:600}
 .tl-open{color:#e7c79d;overflow-wrap:anywhere}
-#pop{margin:0 0 12px;min-height:90px;padding:12px}
 
 /* ---------- Telefony / tablety: jedna kolumna, szachownica u góry ---------- */
 /* (pełne reguły mobilne znajdują się w bloku media queries na końcu pliku) */
@@ -350,7 +349,6 @@ main{display:grid;grid-template-columns:auto minmax(360px,1fr);gap:12px;width:10
 .col-right #chartHint{font-size:11.5px;padding:0 6px}
 .col-right #chart{height:100%}
 #rightCol>.card{margin-bottom:10px}
-.legacy-actions{display:none!important}
 /* ---------- Zwijane opisy: podsumowanie + <details class="more-det"> ---------- */
 details.more-det{margin:6px 0 0;padding:0}
 details.more-det>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:#aeb8c0;background:#ffffff0a;border:1px solid #3a4650;border-radius:999px;padding:2px 9px;user-select:none;line-height:1.4}
@@ -386,23 +384,41 @@ details.more-det ul{margin:4px 0 4px;padding-left:18px}
 .rx-sum-top .rx-move{font-weight:700;color:#f5f0e3}
 .rx-eval{font-size:12px;color:#dfe5e8;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rx-first{font-size:12.5px;color:#cfd7dc;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#retryBox .rx-head{margin:0 0 4px;font-size:13.5px;font-weight:700;color:#f3d6a8}
+#retryBox details.more-det .det-body h3{margin:0 0 5px;font-size:13.5px}
+#retryBox details.more-det .det-body p{margin:5px 0}
+/* ===== #pop — warstwa bazowa ===== */
+#pop{margin:0 0 12px;min-height:90px;padding:12px}
+#pop.ld{opacity:.55}
+#pop b{color:#f5f0e3}
 #pop .hint{position:relative}
 #pop .hint .pop-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;width:100%;padding-left:30px;font-size:12.5px}
 #pop .hint .pop-first{flex-basis:100%;color:#cfd7dc;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #pop .hint .t{display:none}
 #pop .hint details.more-det{margin-left:30px}
-#retryBox .rx-head{margin:0 0 4px;font-size:13.5px;font-weight:700;color:#f3d6a8}
-#retryBox details.more-det .det-body h3{margin:0 0 5px;font-size:13.5px}
-#retryBox details.more-det .det-body p{margin:5px 0}
+/* ===== #pop — desktop (≥1024 px) ===== */
+@media(min-width:1024px) and (min-height:640px){
+ #rightCol>#pop{flex:0 1 auto;min-height:0;max-height:30%;overflow-y:auto}
+}
+/* ===== #pop — tablet i telefon (≤1023 px) ===== */
+@media(max-width:1023px){
+ #pop{margin:0 0 10px}
+}
+/* ===== #pop — telefon (≤760 px) ===== */
+@media(max-width:760px){
+ .col-right>#pop{display:none}
+ #mTrainBody>#pop{margin:0 0 8px}
+ #mTrainBody #pop:not([hidden]){display:block}
+}
+
 /* ---------- Telefon / tablet <= 1024px ---------- */
-@media(max-width:1024px){
+@media(max-width:1023px){
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-width:none;margin:0;padding:30px 10px 18px;align-items:start}
  .col-center{order:1;width:100%}
  .col-center .bw{width:100%;min-width:0;gap:8px}
  .board-quick-bar{width:calc(100% - var(--off));min-width:0}
  .col-right{order:2;width:100%}
  .col-right .chartwrap,.chartwrap{width:100%;height:46px;margin:0 0 8px 0}
- #pop{margin:0 0 10px}
  #sideMenu.col-left{top:8px;left:8px;max-height:calc(100vh - 16px)}
 }
 /* Wąskie ekrany: wyszukiwarka poniżej przycisków ☰ Menu i 🔍 w lewym górnym rogu */
@@ -457,7 +473,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-wi
 #openCtrl #studyStatus{margin:6px 0 0}
 
 /* ---------- Desktop: powiększone ~1.3x wyszukiwanie, przyciski w rogu i całe menu (telefony/tablety bez zmian) ---------- */
-@media(min-width:1025px){
+@media(min-width:1024px){
  #cornerBar{top:10px;left:12px;gap:10px}
  #mobMenuBtn{height:52px;padding:6px 17px;font-size:19px;gap:9px;border-radius:13px;box-shadow:0 2px 12px #000b}
  #hdrPeek{width:52px;height:52px;border-radius:13px;box-shadow:0 2px 12px #000b}
@@ -513,10 +529,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-wi
 #sideSettings .keep-keys input{flex:none;margin:0}
 #clearKeysBtn{width:100%;padding:4px 8px;font-size:12px;background:transparent;border-color:#6b3434}
 #clearKeysBtn:hover:not(:disabled){background:#3a2323}
-@media(max-width:1024px){
+@media(max-width:1023px){
  .eng-panel{width:calc(100% - var(--off))}
 }
-@media(min-width:1025px){
+@media(min-width:1024px){
  .eng-panel{padding:9px 12px}
  .eng-line{font-size:14px}
  #multipv{padding:4px 8px;font-size:14px}
@@ -538,7 +554,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-wi
 #pgnOpenPanel .study-chapters{max-height:150px}
 #pgnOpenPanel #openPgnName{font-size:12px}
 #t-analysis .row button{white-space:nowrap}
-@media(min-width:1025px){
+@media(min-width:1024px){
  #loadOlderBtn{padding:8px 12px;font-size:15px}
  #pgnOpenPanel textarea{font-size:14px}
  #pgnOpenPanel #openPgnName,#pgnOpenPanel #openPgnStatus{font-size:13.5px}
@@ -559,7 +575,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;max-wi
 #retryHistOpts{margin-top:4px}
 #retryTrainerCard .row{row-gap:6px}
 @media(max-width:430px){.phase-grid{font-size:11.5px;gap:4px}.phase-cell{padding:4px 6px}}
-@media(min-width:1025px){
+@media(min-width:1024px){
  .phase-grid{font-size:14px}
  .phase-stats h4{font-size:15px}
  .phase-cell .ph-acpl,.phase-note{font-size:12.5px}
@@ -585,6 +601,8 @@ body{overscroll-behavior-y:contain}
 .install-btn{align-self:center;height:28px;padding:0 11px;font-size:12px;font-weight:700;border-radius:999px;background:var(--ac);color:#1b1305;border-color:var(--ac);white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,16px);width:max-content;max-width:min(92vw,460px);background:#2e363e;border:1px solid var(--ac);color:var(--tx);padding:10px 14px;border-radius:10px;font-size:13.5px;line-height:1.4;text-align:center;box-shadow:0 10px 30px #000c;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:80}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+#swBanner{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;background:#2e363e;border:1px solid var(--ac);border-radius:10px;box-shadow:0 8px 24px #000a;color:var(--tx);font-size:13px;line-height:1.35;z-index:85}
+#swBanner button{padding:6px 12px;font-weight:700;background:var(--ac);color:#1b1305;border-color:var(--ac);white-space:nowrap;min-height:36px}
 
 /* Panel trenera: pytanie zależne od pozycji + stopniowa wskazówka */
 #studyCoach{margin:0 0 10px}
@@ -603,7 +621,7 @@ details#sumCard:not([open])>summary{margin:0}
 .qb-tools{width:100%;margin-left:0;justify-content:space-between}
 
 /* ---------- Komputer: strona bez przewijania, przewijają się tylko listy i tabelki ---------- */
-@media(min-width:1025px) and (min-height:640px){
+@media(min-width:1024px) and (min-height:640px){
  :root{--bs:min(calc(100dvh - 350px),calc(100vw - 520px))}
  html,body{height:100%;overflow:hidden}
  main{height:100vh;height:100dvh;padding:70px 14px 12px 12px;gap:18px;overflow:hidden;align-items:stretch;grid-template-columns:calc(var(--bs) + var(--off)) minmax(360px,1fr)}
@@ -618,7 +636,6 @@ details#sumCard:not([open])>summary{margin:0}
  #rightCol>*{flex:none}
  #rightCol>#t-games,#rightCol>#t-analysis,#rightCol>#t-train,#rightCol>#t-ai{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px;margin-right:-4px}
  #rightCol>#turnLog{max-height:36%;overflow-y:auto}
- #rightCol>#pop{flex:0 1 auto;min-height:0;max-height:30%;overflow-y:auto}
 
  #rightCol>#t-games:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
  #t-games>*{flex:none}
@@ -640,7 +657,7 @@ details#sumCard:not([open])>summary{margin:0}
 }
 
 /* ---------- Telefon / tablet: przewijana strona, plansza przyklejona u góry ---------- */
-@media(max-width:1024px){
+@media(max-width:1023px){
  html,body{overflow:visible;overflow-x:clip}
  #cornerBar{position:absolute;flex-wrap:wrap;max-width:calc(100vw - 14px)}
  main{padding:54px 8px calc(22px + env(safe-area-inset-bottom))}
@@ -656,8 +673,28 @@ details#sumCard:not([open])>summary{margin:0}
  .qb-layer{font-size:13px}
  .mv-peek{padding:2px 3px}
 }
-@media(max-width:1024px) and (min-height:620px) and (orientation:portrait){
+@media(max-width:1023px) and (min-height:620px) and (orientation:portrait){
  #boardBlock{position:sticky;top:0;z-index:30;width:auto;justify-self:stretch;background:var(--bg);margin:0 -8px;padding:4px 8px 6px;box-shadow:0 8px 14px -8px #000c}
+}
+/* Telefon w poziomie: plansza niemal na całą wysokość po lewej, przewijany panel po prawej */
+@media (max-width:1023px) and (orientation:landscape) and (max-height:500px){
+ html,body{height:100dvh;overflow:hidden}
+ main{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;width:100%;max-width:none;height:100dvh;margin:0;padding:8px calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));align-items:stretch;overflow:hidden}
+ .col-center{display:contents}
+ #boardBlock{grid-column:1;grid-row:1;order:0;align-self:start;justify-self:start;width:calc(100dvh - 16px + var(--off));min-width:0;max-width:none;margin:0;padding:0;position:static;background:transparent;box-shadow:none}
+ #boardBlock .bw{width:100%;flex-direction:row;gap:8px}
+ #boardBlock .capbar{display:none}
+ #boardBlock #bar{width:26px}
+ .col-center>.board-quick-bar,.col-center>.eng-panel,.col-center>#trainMoves{display:none}
+ #rightCol{grid-column:2;grid-row:1;order:0;width:auto;min-width:0;min-height:0;height:calc(100% - 48px);margin-top:48px;padding:0 calc(4px + env(safe-area-inset-right)) 8px 0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ #rightCol>*{flex:none}
+ #cornerBar{top:8px;left:auto;right:calc(8px + env(safe-area-inset-right));gap:4px;max-width:calc(100vw - 100dvh - var(--off) - 8px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #mobMenuBtn{height:36px;padding:4px 9px;font-size:14px;gap:4px}
+ #hdrPeek{width:36px;height:36px}
+ #cornerBar .net-status{height:26px;padding:0 8px;font-size:11.5px;gap:4px}
+ #cornerBar .install-btn{height:26px;padding:0 8px;font-size:11.5px}
+ #appVerTop{display:none}
+ #sideMenu.col-left{top:8px;left:calc(8px + env(safe-area-inset-left));max-height:calc(100dvh - 16px)}
 }
 @media(max-width:520px){
  .net-status{padding:0 8px}
@@ -676,12 +713,12 @@ details#sumCard:not([open])>summary{margin:0}
 }
 @media(max-width:520px){
  .qb-modes{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
- .qb-mode{padding:7px 4px;font-size:13px;white-space:normal;line-height:1.2}
+ .qb-mode{padding:7px 4px;font-size:13px;white-space:normal;line-height:1.2;min-height:44px;display:flex;align-items:center;justify-content:center}
  .qb-tools{flex-wrap:wrap;gap:8px 14px}
  .qb-elo{flex:1 1 100%}
  .qb-elo input[type=range]{min-width:0}
 }
-@media(max-width:1024px){
+@media(max-width:1023px){
  .eng-panel.empty{display:none}
 }
 
@@ -698,17 +735,17 @@ details#sumCard:not([open])>summary{margin:0}
 @media(max-width:760px){.chartwrap{width:100%;margin-left:0}}
 
 /* Odsłuch dźwięków w Ustawieniach */
-.sfx-test-row{gap:4px!important;margin-top:4px!important}
+#sideSettings .set-grp .row.sfx-test-row{gap:4px;margin-top:4px}
 .sfx-test-row button{flex:1 1 auto;padding:3px 7px;font-size:11.5px;line-height:1.25;border-radius:6px}
-@media(min-width:1025px){.sfx-test-row button{font-size:13px;padding:4px 8px}}
+@media(min-width:1024px){.sfx-test-row button{font-size:13px;padding:4px 8px}}
 
 /* Wolny trening: auto obrót, reset; przyciski na pasku szybkim */
 .autoflip-row{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px;color:var(--mu);cursor:pointer}
 .autoflip-row input{accent-color:var(--ac)}
-.play-tools-row{margin-top:7px!important}
+#sideSettings .set-grp .row.play-tools-row{margin-top:7px}
 .play-tools-row button{flex:1 1 auto}
 .qb-btn{padding:3px 9px;font-size:12px;border-radius:6px;line-height:1.3;white-space:nowrap}
-@media(max-width:1024px){.qb-btn{font-size:13.5px;padding:5px 10px}}
+@media(max-width:1023px){.qb-btn{font-size:13.5px;padding:5px 10px}}
 
 /* Katalog polecanych kursów */
 .study-catalog{display:flex;flex-direction:column;gap:8px;margin-top:4px;max-height:260px;overflow:auto}
@@ -720,7 +757,7 @@ details#sumCard:not([open])>summary{margin:0}
 .cat-item .cat-line{display:block;color:var(--mu);font-size:11.5px;margin-top:1px}
 .cat-item .cat-desc{display:block;color:#cdbf9f;font-size:11.5px;margin-top:2px}
 .cat-item .cat-tag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;background:#3d4a35;color:#bfe0a8;font-size:10.5px;font-weight:600;vertical-align:middle}
-@media(max-width:1024px){.cat-item{font-size:15px}.cat-item .cat-line,.cat-item .cat-desc{font-size:13px}}
+@media(max-width:1023px){.cat-item{font-size:15px}.cat-item .cat-line,.cat-item .cat-desc{font-size:13px}}
 
 /* Trener w kursach: wyjaśnienie ruchu */
 #studyCoach .coach-explain{margin:6px 0 0;padding:7px 9px;background:#283038;border:1px solid #3c4a56;border-left:3px solid #d9c59b;border-radius:6px;font-size:13px;line-height:1.45;color:#e8eef3}
@@ -731,17 +768,18 @@ details#sumCard:not([open])>summary{margin:0}
 #board.board-wait{box-shadow:0 0 0 3px var(--ac),0 0 18px rgba(240,180,80,.45);cursor:pointer}
 
 /* Przycisk auto obrotu pod planszą: podświetlony na żółto, gdy włączony */
-.qb-btn.on{background:#f0b450!important;color:#1b1305!important;border-color:#f0b450!important;font-weight:700;box-shadow:0 0 0 2px rgba(240,180,80,.35)}
+.qb-btn.on{background:#f0b450;color:#1b1305;border-color:#f0b450;font-weight:700;box-shadow:0 0 0 2px rgba(240,180,80,.35)}
+.qb-btn.on:hover:not(:disabled){border-color:#f0b450}
 
 /* Otwarcia: nagłówek z przyciskiem „Zwiń / Zmień kurs” podąża za przewijaniem */
 #openCtrl .card-head{position:sticky;top:0;z-index:6;background:var(--p);padding:8px 0 6px;margin:-8px 0 6px;border-radius:10px 10px 0 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.7)}
 #openCtrl:has(#openCtrlBody[hidden]) .card-head{position:static;margin:0;padding:0;box-shadow:none}
-@media(max-width:1024px){#sideMenu #openCtrl .card-head{top:-12px;margin:-12px -13px 8px;padding:12px 13px 8px;border-radius:13px 13px 0 0}}
+@media(max-width:1023px){#sideMenu #openCtrl .card-head{top:-12px;margin:-12px -13px 8px;padding:12px 13px 8px;border-radius:13px 13px 0 0}}
 
 /* Trener: polecane warianty po ukończeniu kursu */
 #studyCoach .coach-related{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 #studyCoach .coach-related .cat-item{font-size:12.5px}
-@media(max-width:1024px){#studyCoach .coach-related .cat-item{font-size:15px}}
+@media(max-width:1023px){#studyCoach .coach-related .cat-item{font-size:15px}}
 
 /* Adnotacja trenera: ten sam początek, zmiana od wskazanego ruchu */
 #studyCoach .coach-branch{margin:0 0 10px;padding:8px 10px;background:#2a2f38;border:1px solid #4a5568;border-left:3px solid #4aa3ff;border-radius:7px}
@@ -751,23 +789,23 @@ details#sumCard:not([open])>summary{margin:0}
 
 /* Pasek pod planszą: podpis „Linie” małym drukiem przed warstwami */
 .qb-tools-lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);opacity:.85;font-weight:600;white-space:nowrap}
-@media(max-width:1024px){.qb-tools-lbl{font-size:11.5px}}
+@media(max-width:1023px){.qb-tools-lbl{font-size:11.5px}}
 
 /* Wersja aplikacji: prawy górny róg ekranu głównego (desktop) / pasek górny (telefon) */
 .app-ver-top{position:fixed;top:12px;right:14px;z-index:46;font-size:11px;letter-spacing:.03em;color:var(--mu);opacity:.8;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none}
 .m-app-ver{font-size:10.5px;letter-spacing:.02em;color:var(--mu);opacity:.8;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;user-select:none}
 .app-ver{margin:2px 4px 10px;font-size:10.5px;letter-spacing:.03em;color:var(--mu);opacity:.75;text-align:center}
-@media(max-width:760px){.app-ver-top{display:none!important}}
+@media(max-width:760px){.app-ver-top{display:none}}
 
 /* ===== Lista partii: przycisk „Analizuj” w każdym wierszu ===== */
 .g{grid-template-columns:auto minmax(0,1fr) auto auto;cursor:pointer;align-items:center}
 .g .g-info{min-width:0;overflow-wrap:anywhere}
 .g .g-ana{align-self:center;padding:5px 8px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--ac);color:#1b1305;border-color:var(--ac);border-radius:7px}
 .g .g-ana:hover{background:#edb043}
-@media(max-width:760px){.g{grid-template-columns:auto minmax(0,1fr) auto}.g .g-my{display:none}.g .g-ana{grid-column:3;grid-row:1/span 2}.g .g-info{grid-column:2;grid-row:1/span 2}}
+@media(max-width:760px){.g{grid-template-columns:auto minmax(0,1fr) auto}.g .g-my{display:none}.g .g-ana{grid-column:3;grid-row:1/span 2;min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center}.g .g-info{grid-column:2;grid-row:1/span 2}}
 
 /* Pokaż/ukryj termometr oceny (globalna opcja) */
-body.no-thermo #bar{display:none!important}
+body.no-thermo #bar{display:none}
 body.no-thermo #boardBlock .bw{flex-direction:column}
 
 /* ===== Telefon (≤ 760 px): pełnoekranowy interfejs aplikacji ===== */
@@ -776,50 +814,50 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
 @media(max-width:760px){
  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
  body{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden}
- #cornerBar,#hdrZone,#hdrPeek{display:none!important}
- header#hdr{display:none!important}
+ #cornerBar,#hdrZone,#hdrPeek{display:none}
+ header#hdr{display:none}
  .m-only{display:block}
 
  /* Górny pasek aplikacji (tylko ekran główny „Partia”) */
- #mAppBar{display:flex;position:fixed;top:0;left:0;right:0;z-index:80;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;align-items:center;gap:6px;background:var(--p);border-bottom:1px solid var(--line)}
- #mAppBar button{height:36px;min-width:38px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;border-radius:9px}
+ #mAppBar{display:flex;position:fixed;top:0;left:0;right:0;z-index:80;height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));align-items:center;gap:6px;background:var(--p);border-bottom:1px solid var(--line)}
+ #mAppBar button{height:44px;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;border-radius:9px}
  #mTitle{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .m-app-actions{display:flex;gap:6px;align-items:center}
  #mAppBar .m-app-ver{order:3;padding-left:1px}
  #mThermoBtn.on{background:#f0b450;color:#1b1305;border-color:#f0b450;font-weight:700}
 
  /* Dolny pasek nawigacji (tylko ekran główny „Partia”) */
- #mTabBar{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:80;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px 4px calc(3px + env(safe-area-inset-bottom));background:var(--p);border-top:1px solid var(--line)}
+ #mTabBar{display:grid;position:fixed;left:0;right:0;bottom:0;z-index:80;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px calc(4px + env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));background:var(--p);border-top:1px solid var(--line)}
  #mTabBar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 2px;background:transparent;border:0;border-radius:8px;font-size:11px;line-height:1.2;color:var(--mu);min-height:44px}
  #mTabBar button span{font-size:17px;line-height:1.05}
  #mTabBar button small{font-size:11px}
  #mTabBar button.on{color:var(--ac);background:rgba(224,160,48,.14);font-weight:700}
- body.m-screen-open #mTabBar,body.m-screen-open #mAppBar{display:none!important}
+ body.m-screen-open #mTabBar,body.m-screen-open #mAppBar{display:none}
 
  /* Układ główny na telefonie: tylko plansza + górny/dolny pasek */
- main{display:block!important;width:100%;max-width:none;margin:0;padding:0!important;height:100dvh;overflow:hidden}
- .col-center{display:block!important;width:100%;height:100%}
+ main{display:block;width:100%;max-width:none;margin:0;padding:0;height:100dvh;overflow:hidden}
+ .col-center{display:block;width:100%;height:100%}
  .col-right{display:none}
  body.m-screen-open .col-right{display:block;position:static;width:100%;height:100%;overflow:hidden}
- .col-right>*{display:none!important}
- #centerCol{height:100%;overflow:hidden;display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:calc(50px + env(safe-area-inset-top)) 4px calc(60px + env(safe-area-inset-bottom))}
- body.m-screen-open #centerCol{display:none!important}
- #centerCol #boardBlock{position:static!important;width:min(calc(100vw - 8px),calc(100dvh - 205px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-width:none;margin:0 auto!important;padding:0;background:transparent;box-shadow:none;z-index:auto}
- #centerCol #boardBlock .bw{width:100%!important;margin:0 auto;flex-direction:column;gap:4px}
- .board-quick-bar,.eng-panel{display:none!important}
- #openingName,#gameEnd,#pinNotice,.col-right>.chartwrap,.col-right>#turnLog,.col-right>#studyCoach,.col-right>#pop,.col-right>#t-games,.col-right>#t-analysis,.col-right>#t-train,.col-right>#t-ai{display:none!important}
+ .col-right>*{display:none}
+ #centerCol{height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(50px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
+ body.m-screen-open #centerCol{display:none}
+ #centerCol #boardBlock{position:static;width:min(calc(100vw - 8px),calc(100dvh - 205px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-width:none;margin:0 auto;padding:0;background:transparent;box-shadow:none;z-index:auto}
+ #centerCol #boardBlock .bw{width:100%;margin:0 auto;flex-direction:column;gap:4px}
+ .board-quick-bar,.eng-panel{display:none}
+ #openingName,#gameEnd,#pinNotice,.col-right>.chartwrap,.col-right>#turnLog,.col-right>#studyCoach,.col-right>#t-games,.col-right>#t-analysis,.col-right>#t-train,.col-right>#t-ai{display:none}
  body.m-screen-open .col-right>#t-games:not([hidden]),body.m-screen-open .col-right>#t-analysis:not([hidden]),body.m-screen-open .col-right>#t-train:not([hidden]),body.m-screen-open .col-right>#t-ai:not([hidden]){
-  display:flex!important;flex-direction:column;position:fixed;inset:0;z-index:75;width:100%;height:100dvh;max-height:none;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg);overflow:hidden
+  display:flex;flex-direction:column;position:fixed;inset:0;z-index:75;width:100%;height:100dvh;max-height:none;margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg);overflow:hidden
  }
 
  /* Wspólny nagłówek okna */
- .m-head{display:flex;align-items:center;gap:6px;flex:none;min-height:46px;padding:0 8px;background:var(--p);border-bottom:1px solid var(--line)}
- .m-head .m-back{height:36px;min-width:38px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;border-radius:9px}
+ .m-head{display:flex;align-items:center;gap:6px;flex:none;min-height:46px;padding:0 calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));background:var(--p);border-bottom:1px solid var(--line)}
+ .m-head .m-back{height:44px;min-width:44px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;border-radius:9px}
  .m-head .m-title{flex:1;min-width:0;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .m-screen-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 8px 18px}
- .m-board-slot{display:flex!important;justify-content:center;flex:none;padding:4px 6px 2px}
+ .m-screen-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px calc(8px + env(safe-area-inset-right)) 18px calc(8px + env(safe-area-inset-left))}
+ .m-board-slot{display:flex;justify-content:center;flex:none;padding:4px 6px 2px}
  .m-board-slot #boardBlock{width:min(calc(100vw - 12px),34dvh);margin:0 auto;padding:0;background:transparent;box-shadow:none}
- .m-board-slot #boardBlock .bw{width:100%!important;flex-direction:column;gap:4px}
+ .m-board-slot #boardBlock .bw{width:100%;flex-direction:column;gap:4px}
  .m-board-slot .capbar,.m-board-slot #boardBlock .bw{width:100%}
  .m-board-slot .sq{font-size:11.5cqw}
 
@@ -830,42 +868,35 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
  #t-analysis>.card select{font-size:13px}
  #t-analysis #stat{font-size:12px!important;margin-top:5px!important}
  #t-analysis #mAnalysisBoard #boardBlock{width:min(calc(100vw - 12px),30dvh)}
- #mAnalysisBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 8px 18px}
- #mAnalysisBody .chartwrap{display:block!important;width:100%;height:46px;margin:0 0 8px 0}
- #mAnalysisBody #sumCard,#mAnalysisBody .card{margin:0 0 8px}
- #mAnalysisBody #engPanel{display:flex!important;width:100%;margin:0 0 8px;padding:8px 10px}
- #mAnalysisBody #engPanel.empty{display:none!important}
  #t-analysis #moves{max-height:none;overflow:visible}
  #t-analysis #moveNav button{height:42px}
- #mAnalysisBody #moves{max-height:none;overflow:visible}
 
  /* Trening: plansza + pasek + przewijany panel (trener, komunikat, ruchy) */
  #mTrainBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 8px 18px}
- #mTrainBody>#studyCoach,#mTrainBody>#trainMsgCard,#mTrainBody>#retryBox,#mTrainBody>#openCtrl,#mTrainBody>#retryTrainerCard,#mTrainBody>#trainMoves,#mTrainBody>#pop{margin:0 0 8px}
- #mTrainBody #turnLog:not([hidden]){display:block!important;margin:0 0 8px}
- #mTrainBody #pop:not([hidden]){display:block!important}
+ #mTrainBody>#studyCoach,#mTrainBody>#trainMsgCard,#mTrainBody>#retryBox,#mTrainBody>#openCtrl,#mTrainBody>#retryTrainerCard,#mTrainBody>#trainMoves{margin:0 0 8px}
+ #mTrainBody #turnLog:not([hidden]){display:block;margin:0 0 8px}
  #mTrainBody #studyCoach .coach-q{font-size:14px}
  #mTrainBody #msg{min-height:0}
  #mTrainBody #trainMovesBody{max-height:none}
- #t-train[data-mode="idle"] #mPlayBar{display:none!important}
- #t-train[data-mode="retry"] #mPlayBar,#t-train[data-mode="openings"] #mPlayBar{display:none!important}
- #t-train[data-mode="retry"] #openCtrl{display:none!important}
- #t-train[data-mode="openings"] #retryTrainerCard{display:none!important}
- #t-train[data-mode="play"] #retryTrainerCard,#t-train[data-mode="play"] #openCtrl,#t-train[data-mode="play"] #retryBox,#t-train[data-mode="play"] #turnLog{display:none!important}
- #t-train[data-mode="play"] #studyCoach{display:none!important}
- #mPlayBar{display:flex!important;flex:none;gap:5px;padding:5px 8px;overflow-x:auto;background:var(--p);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
- #mPlayBar button{flex:1 0 auto;padding:7px 9px;font-size:12.5px;white-space:nowrap;min-height:38px}
+ #t-train[data-mode="idle"] #mPlayBar{display:none}
+ #t-train[data-mode="retry"] #mPlayBar,#t-train[data-mode="openings"] #mPlayBar{display:none}
+ #t-train[data-mode="retry"] #openCtrl{display:none}
+ #t-train[data-mode="openings"] #retryTrainerCard{display:none}
+ #t-train[data-mode="play"] #retryTrainerCard,#t-train[data-mode="play"] #openCtrl,#t-train[data-mode="play"] #retryBox,#t-train[data-mode="play"] #turnLog{display:none}
+ #t-train[data-mode="play"] #studyCoach{display:none}
+ #mPlayBar{display:flex;flex:none;gap:5px;padding:5px 8px;overflow-x:auto;background:var(--p);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+ #mPlayBar button{flex:1 0 auto;padding:7px 10px;font-size:12.5px;white-space:nowrap;min-height:44px;min-width:44px}
  #mPlayBar button.on{background:#f0b450;color:#1b1305;border-color:#f0b450;font-weight:700}
 
  /* Partie: wyszukiwarka + lista w przewijanym panelu */
  #t-games #mHdrSlot{flex:none;padding:8px 8px 4px}
- #t-games #hdr{display:flex!important;position:static!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:none;padding:0;margin:0;background:transparent;border:0;box-shadow:none;z-index:auto}
+ #t-games #hdr{display:flex;position:static;transform:none;opacity:1;visibility:visible;pointer-events:auto;flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:none;padding:0;margin:0;background:transparent;border:0;box-shadow:none;z-index:auto}
  #t-games .hdr-user{width:100%;padding:4px;gap:6px;box-shadow:none;background:var(--p2);border-radius:10px}
  #t-games #user{flex:1;width:auto;min-width:0;height:40px;font-size:16px}
  #t-games #fetchBtn{height:40px;font-size:14px;flex:none}
  #t-games #savedUsers{max-width:none;justify-content:flex-start;gap:5px}
  #mGamesBody{padding-top:2px}
- #mGamesBody>.card{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+ #mGamesBody>.card{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;margin:0 0 8px}
  #mGamesBody>.card select{flex:1 1 30%;font-size:13px;padding:7px 6px;min-width:0}
  #mGamesBody #list{display:flex;flex-direction:column;gap:6px;max-height:none;overflow:visible}
  #mGamesBody #list .g{padding:9px 8px;gap:8px;font-size:14px}
@@ -882,9 +913,9 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
  #t-ai #aiQ{font-size:16px}
 
  /* Menu (☰): pełnoekranowy panel z przewijaniem */
- #sideMenu.col-left{top:0!important;left:0!important;width:100vw!important;max-width:none!important;height:100dvh;max-height:none!important;border-radius:0!important;padding:calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom))!important;transform:translateX(-100%);opacity:0;pointer-events:none;z-index:90!important;overflow-y:auto!important;background:var(--p)}
+ #sideMenu.col-left{top:0;left:0;width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));transform:translateX(-100%);opacity:0;pointer-events:none;z-index:90;overflow-y:auto;background:var(--p)}
  #sideMenu.col-left.open{transform:none;opacity:1;pointer-events:auto}
- #mMenuClose{display:block!important;width:100%;margin:0 0 10px;padding:9px 12px;font-size:15px;font-weight:700}
+ #mMenuClose{display:block;width:100%;margin:0 0 10px;padding:9px 12px;font-size:15px;font-weight:700}
  #sideMenu #modeNav.modes{gap:6px}
  #sideMenu #modeNav .mode-btn{padding:11px 12px;font-size:15.5px}
  #sideMenu .card{padding:11px 12px}
@@ -897,6 +928,8 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
 
  /* Toast nad dolnym paskiem */
  .toast{bottom:calc(66px + env(safe-area-inset-bottom))}
+ #swBanner{left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));transform:none;max-width:none;justify-content:space-between;font-size:12.5px}
+ #swBanner button{min-height:44px;padding:8px 14px}
 }
 
 /* ===== Kolory planszy (wybierane w Ustawieniach) ===== */
@@ -909,11 +942,45 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 
 /* ===== Telefon: Game Review (podsumowanie + przegląd) i proste menu trybów ===== */
 @media(max-width:760px){
- .m-ana-old{display:none!important}
+ .m-ana-old{display:none}
  #t-analysis{overflow:hidden}
- #mRvHome:not([hidden]),#mRvReview:not([hidden]){display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
- .m-head .m-head-btn{height:36px;min-width:38px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;border-radius:9px}
+ #mRvHome:not([hidden]),#mRvReview:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
+ .m-head .m-head-btn{height:44px;min-width:44px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;border-radius:9px}
+ .m-info-btn{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;border-radius:9px}
+ .m-info-btn.on{background:#f0b450;color:#1b1305;border-color:#f0b450}
+ #mOverlay{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:95;width:max-content;max-width:88vw;max-height:64dvh;overflow:auto;background:var(--p);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 10px 28px #000d;font-size:12.5px;line-height:1.45;-webkit-overflow-scrolling:touch}
+ #mOverlay .m-ov-h{margin-bottom:6px;color:#f5f0e3}
+ #mOverlay .m-ov-actions{display:flex;flex-direction:column;gap:6px;margin-top:8px;min-width:min(72vw,260px)}
+ #mOverlay .m-ov-btn{display:flex;align-items:center;width:100%;min-height:44px;padding:8px 10px;border-radius:9px;background:#f1f3f5;color:#1c1c1c;border:1px solid #cfd6dc;font-size:13px;font-weight:600;text-align:left}
+ #mOverlay .m-ov-btn:hover:not(:disabled){border-color:#e0a030;background:#fff7e6}
+ #mOverlay .m-ov-btn:disabled{opacity:.45}
+ #mOverlay .m-ov-better{margin-top:6px}
+ #mOverlay .m-ov-coach{margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+ #mOverlay .m-ov-coach .rx-sum{margin:0 0 4px}
+ #mOverlay .tl-head{margin-bottom:4px}
+ #mOverlay .tl-title{color:var(--mu);text-transform:none}
+ #mOverlay .tl-mode,#mOverlay .mu{color:var(--mu)}
+ #mOverlay .tl-sec{margin-top:8px}
+ #mOverlay .tl-sec-title{color:var(--mu);text-transform:none}
+ #mOverlay .tl-first{display:block;-webkit-line-clamp:unset;overflow:visible;color:#cfd7dc}
+ #mOverlay #trainMovesBody{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:2px 4px;max-height:48dvh;overflow:auto;min-width:min(78vw,330px);align-items:start;font-variant-numeric:tabular-nums}
+ #mOverlay #trainMovesBody .tm-h{color:var(--mu);font-size:11px;font-weight:700;padding:4px 0;border-bottom:1px solid var(--line)}
+ #mOverlay #trainMovesBody .tm-n{color:var(--mu);font-size:13px;padding:5px 0}
+ #mOverlay #trainMovesBody .tm-cell{padding:4px 4px;min-height:36px}
+ #mOverlay #trainMovesBody .tm-cell .mv{color:var(--tx);font-size:14px}
+ #mOverlay #trainMovesBody .mv-peek{border-bottom-color:#e0a030}
+ #mOverlay #trainMovesBody>p{color:var(--mu)}
  #mRvHomeBody{padding:10px 10px 16px}
+ #mRvHomeBody>.chartwrap{width:100%;height:46px;margin:8px 0 8px}
+ /* Stan pusty ekranu Partia i sekcja „Aplikacja” w menu ☰ */
+ #mEmptyState{margin:10px auto 0;padding:12px;width:min(calc(100vw - 16px),360px);background:var(--p);border:1px solid var(--line);border-radius:10px;text-align:center;order:2}
+ #mEmptyState p{margin:0 0 10px;color:var(--tx);font-size:14px;line-height:1.45}
+ #mEmptyState .m-empty-btn{width:100%;min-height:44px;font-weight:700;background:var(--ac);color:#1b1305;border-color:var(--ac)}
+ body:has(#mEmptyState:not([hidden])) #centerCol #boardBlock{width:min(calc(100vw - 8px),calc(100dvh - 326px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ #mAppCard .m-app-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+ #mAppCard .net-status{height:32px;padding:0 10px;font-size:13px}
+ #mAppCard .install-btn{height:44px;padding:0 14px;font-size:14px}
+ #mAppCard #appVer{text-align:left;margin:2px 0 0;font-size:12px;opacity:.85}
  #mRvLoad{padding:10px;background:#222930;border:1px solid var(--line);border-radius:9px;margin-bottom:10px}
  .m-rv-prog{height:11px;border-radius:6px;background:#10151a;overflow:hidden;border:1px solid #39434c}
  .m-rv-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6dbb45,#8fd35f);transition:width .2s}
@@ -937,16 +1004,16 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  .m-rv-new{width:100%;padding:12px;margin-top:8px;border-radius:10px;background:#343c44;font-weight:700;font-size:14px}
 
  /* Przegląd: notacja u góry, duża plansza, dymek trenera, mały druk, proste menu na dole */
- #mRvMoves{flex:none;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;height:42px;padding:0 6px;background:#20252b;border-bottom:1px solid var(--line);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ #mRvMoves{flex:none;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;height:48px;padding:0 calc(6px + env(safe-area-inset-right)) 0 calc(6px + env(safe-area-inset-left));background:#20252b;border-bottom:1px solid var(--line);scrollbar-width:none;-webkit-overflow-scrolling:touch}
  #mRvMoves::-webkit-scrollbar{display:none}
  .m-rv-num{color:var(--mu);font-size:12.5px;padding:0 2px 0 5px;flex:none}
- .m-rv-tok{flex:none;display:inline-flex;align-items:center;gap:3px;padding:5px 7px;font-size:13.5px;font-weight:600;border-radius:7px;background:transparent;border:0;color:var(--tx);min-height:34px}
+ .m-rv-tok{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:6px 9px;font-size:13.5px;font-weight:600;border-radius:7px;background:transparent;border:0;color:var(--tx);min-height:44px;min-width:44px}
  .m-rv-tok.on{background:#e9edf1;color:#16191c;font-weight:800}
  .m-rv-ic{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;font-size:9px;font-weight:800;font-style:normal;flex:none}
  #mRvBoardWrap{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 0;overflow:hidden}
  #mRvReview #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 218px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto;padding:0;background:transparent;box-shadow:none}
- #mRvReview #boardBlock .bw{width:100%!important;flex-direction:column;gap:0}
- #mRvExpl{flex:none;padding:5px 10px 4px;font-size:11.5px;line-height:1.35;color:#cfd7dc;min-height:36px;max-height:58px;overflow:hidden;border-top:1px solid #ffffff12;background:var(--p)}
+ #mRvReview #boardBlock .bw{width:100%;flex-direction:column;gap:0}
+ #mRvExpl{flex:none;padding:5px calc(10px + env(safe-area-inset-right)) 4px calc(10px + env(safe-area-inset-left));font-size:13px;line-height:1.4;color:#cfd7dc;min-height:calc(3 * 1.4em + 9px);border-top:1px solid #ffffff12;background:var(--p)}
  #mRvExpl .m-rv-why{color:#b8c2ca}
  .m-rv-tag{display:inline-block;padding:0 6px;border-radius:5px;font-size:10.5px;font-weight:800;vertical-align:1px}
 
@@ -961,31 +1028,31 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #mCoachBubble .m-bub-t{font-size:12.5px}
 
  /* Proste menu na dole (jak Options / Chat / Back / Forward) */
- .m-simple-bar{display:flex!important;flex:none;align-items:stretch;justify-content:space-around;gap:2px;height:calc(54px + env(safe-area-inset-bottom));padding:2px 4px calc(2px + env(safe-area-inset-bottom));background:var(--p);border-top:1px solid var(--line)}
+ .m-simple-bar{display:flex;flex:none;align-items:stretch;justify-content:space-around;gap:2px;height:calc(54px + env(safe-area-inset-bottom));padding:2px calc(4px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));background:var(--p);border-top:1px solid var(--line)}
  .m-simple-bar button{flex:1 1 0;max-width:26%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:2px;background:transparent;border:0;border-radius:8px;color:#c9d1d8;font-size:11px}
  .m-simple-bar button span{font-size:19px;line-height:1.05;color:#c9d1d8}
- .m-simple-bar button small{font-size:11px;line-height:1.15}
+ .m-simple-bar button small{font-size:12px;line-height:1.15}
  .m-simple-bar button.on span{color:#f0b450}
  .m-simple-bar button.on{color:#fff}
  .m-simple-bar button:disabled{opacity:.35}
 
  /* Plany bez paska oceny w oknach (maksymalna plansza) + mały druk pod planszą */
- body.m-screen-open #bar,body.m-screen-open .capbar{display:none!important}
- #mSmallPrint{flex:none;padding:4px 10px 5px;font-size:11px;line-height:1.35;color:#cfd7dc;text-align:center;min-height:26px;max-height:46px;overflow:hidden;border-top:1px solid #ffffff10;background:var(--p)}
+ body.m-screen-open #bar,body.m-screen-open .capbar{display:none}
+ #mSmallPrint{flex:none;padding:5px 10px 6px;font-size:13px;line-height:1.4;color:#cfd7dc;text-align:left;display:block;max-height:6.8em;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #ffffff10;background:var(--p)}
 
  /* Tryby treningowe: widok planszy vs menu wstępne */
- #t-train[data-view="board"] #mTrainBody{display:none!important}
+ #t-train[data-view="board"] #mTrainBody{display:none}
  #t-train[data-view="board"] #mTrainBoard{flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px}
  #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
- #t-train[data-view="board"] #boardBlock .bw{width:100%!important;flex-direction:column;gap:0}
- #t-train[data-view="menu"] #mTrainBoard,#t-train[data-view="menu"] #mCoachBubble,#t-train[data-view="menu"] #mSmallPrint,#t-train[data-view="menu"] #mPlayBar{display:none!important}
- #t-train[data-view="menu"] #mTrainBody{display:block!important;flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 8px 18px}
- #t-train[data-view="menu"] #mTrainBody>*{display:none!important}
- #t-train[data-view="menu"][data-mode="openings"] #openCtrl{display:block!important;margin:0;padding:10px}
+ #t-train[data-view="board"] #boardBlock .bw{width:100%;flex-direction:column;gap:0}
+ #t-train[data-view="menu"] #mTrainBoard,#t-train[data-view="menu"] #mCoachBubble,#t-train[data-view="menu"] #mSmallPrint,#t-train[data-view="menu"] #mPlayBar{display:none}
+ #t-train[data-view="menu"] #mTrainBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 8px 18px}
+ #t-train[data-view="menu"] #mTrainBody>*{display:none}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl{display:block;margin:0;padding:10px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard{display:block!important;margin:0;padding:12px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard h3{font-size:17px;margin-bottom:10px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard .retry-field{font-size:14px}
- #mRetryStart{display:block!important;width:100%;margin-top:12px;padding:13px 10px;font-size:16px;border-radius:10px;background:#6dbb45;color:#fff;border:0;font-weight:800}
+ #mRetryStart{display:block;width:100%;margin-top:12px;padding:13px 10px;font-size:16px;border-radius:10px;background:#6dbb45;color:#fff;border:0;font-weight:800}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .card-head{position:static;margin:0 0 6px;padding:0;box-shadow:none}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-catalog{max-height:none;overflow:visible}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-chapters{max-height:none}
@@ -993,9 +1060,9 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 
 /* Poprawki telefonu: kotwica dymku przy planszy, widoczny pasek prostego menu w trybach */
 @media(max-width:760px){
- #t-train[data-view="board"] #mTrainBoard{flex:none!important;align-items:flex-start!important;justify-content:center!important;padding:4px 2px 0!important}
- #t-train[data-view="board"] #mPlayBar{display:flex!important}
- #mSmallPrint{margin-top:auto!important}
+ #t-train[data-view="board"] #mTrainBoard{flex:none;align-items:flex-start;justify-content:center;padding:4px 2px 0}
+ #t-train[data-view="board"] #mPlayBar{display:flex}
+ #mSmallPrint{margin-top:auto}
  #mRvBoardWrap{display:flex;align-items:center;justify-content:center}
  #mRvHolder{position:relative;width:fit-content;max-width:100%}
  #mRvBoardWrap #mRvBubble{top:8px;left:6px}
@@ -1003,21 +1070,21 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 }
 
 /* Błędny ruch w powtórkach: czerwone podświetlenie pól (także bez dźwięku) */
-.sq.wrong{box-shadow:inset 0 0 0 999px rgba(229,72,77,.50)!important;animation:wrongSq .35s ease-in-out 2 alternate}
-@keyframes wrongSq{from{box-shadow:inset 0 0 0 999px rgba(229,72,77,.32)!important}to{box-shadow:inset 0 0 0 999px rgba(229,72,77,.62)!important}}
+.sq.wrong{box-shadow:inset 0 0 0 999px rgba(229,72,77,.50);animation:wrongSq .35s ease-in-out 2 alternate}
+@keyframes wrongSq{from{box-shadow:inset 0 0 0 999px rgba(229,72,77,.32)}to{box-shadow:inset 0 0 0 999px rgba(229,72,77,.62)}}
 @media(max-width:760px){
  /* Plansza w trybach treningowych wyśrodkowana (holder + dymek przy planszy) */
  #mTrainWrap{display:none}
- #t-train[data-view="board"] #mTrainWrap{display:flex!important;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
- #t-train[data-view="menu"] #mTrainWrap{display:none!important}
+ #t-train[data-view="board"] #mTrainWrap{display:flex;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
+ #t-train[data-view="menu"] #mTrainWrap{display:none}
  #mTrainHolder{position:relative;width:fit-content;max-width:100%}
- #mTrainBoard{display:block!important;flex:none!important;padding:0!important;width:auto!important}
+ #mTrainBoard{display:block;flex:none;padding:0;width:auto}
  #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto}
- #t-train[data-view="board"] #boardBlock .bw{width:100%!important}
- #mCoachBubble{top:8px!important;left:6px!important;max-width:64%!important}
+ #t-train[data-view="board"] #boardBlock .bw{width:100%}
+ #mCoachBubble{top:8px;left:6px;max-width:64%}
  /* Ustawienia linii i Elo przeniesione z paska pod planszą do menu telefonu */
- #sideTrainOpts .qb-tools{display:flex!important;flex-wrap:wrap;gap:7px 12px;margin:8px 0 0;width:100%}
- #sideTrainOpts .qb-btn{display:none!important}
+ #sideTrainOpts .qb-tools{display:flex;flex-wrap:wrap;gap:7px 12px;margin:8px 0 0;width:100%}
+ #sideTrainOpts .qb-btn{display:none}
  #sideTrainOpts .qb-elo{flex:1 1 100%;font-size:14px}
  #sideTrainOpts .qb-elo input[type=range]{flex:1;min-width:0;width:auto}
  #sideTrainOpts .qb-tools-lbl{font-size:11px}
@@ -1026,7 +1093,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 
 /* ===== Ustawienia: kategorie (zakładki) + czytelne grupy ===== */
 #sideSettings .set-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 9px;position:sticky;top:0;z-index:6;background:var(--p);padding:3px 0}
-#sideSettings .set-tabs button{flex:1 1 auto;padding:5px 7px;font-size:12px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:var(--p2);color:var(--mu);white-space:nowrap;line-height:1.2}
+#sideSettings .set-tabs button{flex:1 1 auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:5px 7px;font-size:12px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:var(--p2);color:var(--mu);white-space:nowrap;line-height:1.2}
 #sideSettings .set-tabs button.on{background:var(--ac);color:#1b1305;border-color:var(--ac);font-weight:800}
 #sideSettings .set-grp .row{margin-top:7px}
 #sideSettings .set-grp .row:first-child{margin-top:0}
@@ -1037,10 +1104,10 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 #sideSettings .qb-elo{flex:1 1 100%;justify-content:space-between;flex-wrap:wrap;font-size:12.5px}
 #sideSettings .qb-elo input[type=range]{width:100%;flex:1 1 100%}
 #sideSettings .sopt label{font-size:12.5px}
-#sideTrainOpts{padding:0!important;border:0!important;background:transparent!important;margin:0!important;box-shadow:none!important}
-#sideTrainOpts:has(#stepReplyBtnAlt[hidden]){display:none!important}
-#sideTrainOpts #stepReplyBtnAlt{margin-top:0!important;width:100%}
-@media(min-width:1025px){
+#sideTrainOpts{padding:0;border:0;background:transparent;margin:0;box-shadow:none}
+#sideTrainOpts:has(#stepReplyBtnAlt[hidden]){display:none}
+#sideTrainOpts #stepReplyBtnAlt{margin-top:0;width:100%}
+@media(min-width:1024px){
  #sideSettings .set-tabs button{font-size:14.5px;padding:6px 8px}
  #sideSettings .set-lines .qb-layer{font-size:16px}
  #sideSettings .open-keep,#sideSettings .sopt label,#sideSettings .qb-elo{font-size:15px}
@@ -1052,14 +1119,13 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #sideSettings .set-grp .row.set-row label{font-size:14.5px}
  #sideSettings .set-grp select{font-size:15px;padding:6px 8px}
  #sideSettings .open-keep{font-size:14.5px}
- #mMenuClose{position:sticky!important;top:-12px;z-index:20;box-shadow:0 6px 10px -8px #000c}
+ #mMenuClose{position:sticky;top:-12px;z-index:20;box-shadow:0 6px 10px -8px #000c}
 }
 
-/* Ekran przeglądu/treningu: stałe wysokości paska wyjaśnienia, żeby plansza nie skakała (brak flickeru) */
+/* Ekran przeglądu/treningu: stała minimalna wysokość paska wyjaśnienia (3 linie) i 2-liniowy skrót, żeby plansza nie skakała */
 @media(max-width:760px){
- #mRvExpl{height:56px!important;min-height:56px!important;max-height:56px!important;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+ #mRvExpl{min-height:calc(3 * 1.4em + 9px)}
  #mRvExpl .m-rv-why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
- #mSmallPrint{height:42px!important;min-height:42px!important;max-height:42px!important;overflow:hidden;display:flex;align-items:center;justify-content:center}
 }
 
 /* ===== Wygląd: podglądy zestawów figur i kolorów planszy ===== */
@@ -1081,7 +1147,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 #sideSettings .look-name{font-size:11px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;text-align:center;padding:0 2px}
 #sideSettings .bp-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:100%;aspect-ratio:1;border-radius:5px;overflow:hidden;border:1px solid #0007}
 #sideSettings .bp-grid i{display:block}
-@media(min-width:1025px){
+@media(min-width:1024px){
  #sideSettings .look-label{font-size:15px}
  #sideSettings .look-name{font-size:12px}
 }
@@ -1107,6 +1173,103 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #centerCol>#trainMoves .tm-cell .ci.emoji{font-size:8px}
  #centerCol>#trainMoves #trainMovesBody>p{font-size:11px}
 }
-@media(min-width:1025px) and (min-height:640px){
+@media(min-width:1024px) and (min-height:640px){
  body.has-session-moves{--bs:min(calc(100dvh - 425px),calc(100vw - 520px))}
 }
+
+/* ===== S3.1: Desktop — stała kolumna nawigacji (>=1280 px) i zwijany rail (1024-1279 px) ===== */
+#sideSettingsBtn{display:none}
+@media(min-width:1024px){
+ :root{--navW:220px;--navGap:14px}
+ #mobMenuBtn,#hdrPeek,#hdrZone{display:none}
+ #cornerBar{position:fixed;left:0;bottom:0;top:auto;right:auto;width:var(--navW);max-width:none;height:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;background:var(--p);border-top:1px solid var(--line);border-right:1px solid var(--line);z-index:45}
+ #cornerBar .net-status{height:28px;padding:0 9px;font-size:12px;box-shadow:none}
+ #cornerBar .install-btn{height:28px;padding:0 9px;font-size:12px;box-shadow:none}
+ header,header.open{position:fixed;left:0;top:0;width:var(--navW);max-width:var(--navW);transform:none;opacity:1;visibility:visible;pointer-events:auto;z-index:48;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px;background:var(--p);border-right:1px solid var(--line);border-bottom:1px solid var(--line);box-shadow:none;transition:none}
+ header .hdr-user{width:100%;flex-direction:column;align-items:stretch;gap:6px;padding:6px;border-radius:10px;box-shadow:none}
+ header #user{width:100%;height:38px;padding:5px 10px;font-size:14px;border-radius:8px}
+ header #fetchBtn{width:100%;height:34px;padding:4px 10px;font-size:13.5px;border-radius:8px}
+ header #savedUsers{max-width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:5px;padding-bottom:2px}
+ header #savedUsers .uchip{padding:2px 6px 2px 9px;font-size:12px;flex:none}
+ header #savedUsers .uchip .x{width:18px;height:18px;font-size:14px}
+ main{padding:12px 14px 12px calc(var(--navW) + var(--navGap))}
+ #sideMenu.col-left{position:fixed;left:0;top:var(--deskHdrH,150px);bottom:58px;width:var(--navW);max-width:none;max-height:none;height:auto;margin:0;padding:8px 10px;background:var(--p);border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;transform:none;opacity:1;pointer-events:auto;z-index:40;transition:none;overflow:hidden}
+ #sideMenu #mobMenu{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ #leftCol{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+ #sideMenu #modeNav.modes{gap:6px;margin:0 0 10px}
+ #sideMenu #modeNav .mode-btn{padding:9px 10px;font-size:14px;border-radius:8px}
+ #sideSettings{display:none;position:fixed;left:calc(var(--navW) + 10px);top:12px;width:min(360px,calc(100vw - var(--navW) - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;z-index:70;margin:0;padding:12px;background:var(--p);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 44px #000d}
+ #sideSettings.open{display:block}
+ #sideSettings .set-tabs{top:0;margin:0 0 8px;padding:4px 0}
+ #sideSettingsBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin-top:auto;padding:8px 10px;font-size:14px;font-weight:700;border-radius:9px;background:var(--p2);border:1px solid var(--line);color:var(--tx);flex:none}
+ #sideSettingsBtn:hover{border-color:var(--ac)}
+ #sideSettingsBtn .gear-ic{font-size:18px;line-height:1}
+ #sideSettingsBtn .gear-lbl{white-space:nowrap}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ :root{--navW:56px;--navGap:10px}
+ header{top:0;width:56px;height:56px;max-width:56px;padding:6px;align-items:center;justify-content:center;background:transparent;border:0;z-index:65;overflow:visible}
+ header .hdr-user{position:relative;width:44px;height:44px;padding:0;gap:0;border-radius:10px;background:var(--p2);border:1px solid var(--line);overflow:hidden;flex:none}
+ header .hdr-user::before{content:"🔍";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;line-height:1;z-index:2;pointer-events:none}
+ header #user{width:44px;height:44px;padding:0;font-size:0;border:0;background:transparent;border-radius:0;cursor:pointer;color:transparent}
+ header #fetchBtn{display:none}
+ header #savedUsers{display:none}
+ header:hover,header:focus-within{width:220px;max-width:220px;height:auto;padding:10px;background:var(--p);border-right:1px solid var(--line);border-bottom:1px solid var(--line);align-items:stretch;justify-content:flex-start;z-index:75}
+ header:hover .hdr-user,header:focus-within .hdr-user{width:100%;height:auto;padding:6px;gap:6px;border-radius:10px;background:transparent;border:0;overflow:visible;display:flex;flex-direction:column;align-items:stretch}
+ header:hover .hdr-user::before,header:focus-within .hdr-user::before{display:none}
+ header:hover #user,header:focus-within #user{width:100%;height:38px;padding:5px 10px;font-size:14px;color:var(--tx);border:1px solid var(--line);background:var(--p2);border-radius:8px;cursor:text}
+ header:hover #fetchBtn,header:focus-within #fetchBtn{display:block;width:100%;height:34px;padding:4px 10px;font-size:13.5px;border-radius:8px}
+ header:hover #savedUsers,header:focus-within #savedUsers{display:flex}
+ #sideMenu.col-left{top:0;bottom:92px;width:56px;padding:64px 6px 8px;z-index:60;overflow:hidden;border-right:1px solid var(--line);transition:width .18s ease,padding .18s ease,box-shadow .18s ease}
+ #sideMenu.col-left:hover,#sideMenu.col-left:focus-within{width:220px;padding:64px 10px 8px;box-shadow:0 16px 44px #000e;z-index:65}
+ body:has(header:focus-within) #sideMenu.col-left{padding-top:128px}
+ #sideMenu #modeNav .mode-btn{display:flex;align-items:center;justify-content:center;gap:0;text-align:center;padding:10px 0;font-size:0;white-space:nowrap;overflow:hidden}
+ #sideMenu #modeNav .mode-btn::before{font-size:20px;line-height:1;flex:none}
+ #modeNav [data-tab="games"]::before{content:"♟"}
+ #modeNav [data-tab="analysis"]::before{content:"📊"}
+ #modeNav [data-train="retry"]::before{content:"🔁"}
+ #modeNav [data-train="openings"]::before{content:"📚"}
+ #modeNav [data-train="whatif"]::before{content:"🎯"}
+ #modeNav [data-tab="ai"]::before{content:"🤖"}
+ #sideMenu.col-left:hover #modeNav .mode-btn,#sideMenu.col-left:focus-within #modeNav .mode-btn{justify-content:flex-start;gap:8px;text-align:left;padding:9px 10px;font-size:14px}
+ #sideMenu.col-left:hover #modeNav .mode-btn::before,#sideMenu.col-left:focus-within #modeNav .mode-btn::before{font-size:17px}
+ #sideSettingsBtn{width:44px;min-width:44px;height:44px;min-height:44px;margin:auto auto 0;padding:0;gap:0}
+ #sideSettingsBtn .gear-lbl{display:none}
+ #sideSettingsBtn .gear-ic{font-size:20px}
+ #sideMenu.col-left:hover #sideSettingsBtn,#sideMenu.col-left:focus-within #sideSettingsBtn{width:100%;height:auto;min-height:42px;margin-top:auto;padding:8px 10px;gap:8px;justify-content:flex-start}
+ #sideMenu.col-left:hover #sideSettingsBtn .gear-lbl,#sideMenu.col-left:focus-within #sideSettingsBtn .gear-lbl{display:inline;font-size:14px}
+ #cornerBar{width:56px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));flex-direction:column;gap:4px;border-right:1px solid var(--line)}
+ #cornerBar .net-status{width:44px;height:32px;padding:0;font-size:0;justify-content:center;gap:0;background:transparent;border-color:transparent;box-shadow:none}
+ #cornerBar .net-status::before{width:10px;height:10px}
+ #cornerBar .install-btn{width:44px;height:44px;padding:0;font-size:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
+ #cornerBar .install-btn::before{content:"⬇";font-size:18px;line-height:1}
+ #sideSettings{left:64px;top:8px;max-height:calc(100dvh - 16px);width:min(360px,calc(100vw - 74px))}
+}
+
+/* ===== S3.2: Desktop — większa plansza, narzędzia w kolumnie, panel silnika w prawej kolumnie ===== */
+@media(min-width:1024px){
+ .board-quick-bar{display:none}
+ #navTools{margin:0 0 10px;padding:9px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px}
+ #navTools h3{font-size:13px;margin:0 0 7px}
+ #navTools .qb-tools{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;margin:0}
+ #navTools .qb-btn{width:100%;min-height:36px;font-size:13px;padding:6px 8px;white-space:normal;line-height:1.2;text-align:center}
+ #navTools .set-lines{display:flex;flex-direction:column;gap:6px;margin:8px 0 0}
+ #navTools .qb-layer{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx);cursor:pointer;white-space:nowrap}
+ #navTools .qb-layer input{width:16px;height:16px;flex:none}
+ #rightCol>#engPanel{width:100%;margin:0 0 8px;flex:none}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ #navTools{display:none}
+ #sideMenu.col-left:hover #navTools,#sideMenu.col-left:focus-within #navTools{display:block}
+}
+@media(min-width:1024px) and (min-height:640px){
+ :root{--bs:min(calc(100dvh - 180px),calc(100vw - var(--navW) - var(--navGap) - 360px - 18px - 14px - var(--off)))}
+ body.has-session-moves{--bs:min(calc(100dvh - 260px),calc(100vw - var(--navW) - var(--navGap) - 360px - 18px - 14px - var(--off)))}
+}
+
+/* ===== S3.3: Klawiatura — widoczny fokus pola szachownicy ===== */
+.sq:focus{outline:none}
+.sq:focus-visible{outline:3px solid #4aa3ff;outline-offset:-3px;z-index:4}
+
+/* ===== S3.4: Dostępność — widoczny fokus ruchów z listy ===== */
+.mv[role="button"]:focus-visible{outline:2px solid var(--ac);outline-offset:1px;border-radius:3px}
