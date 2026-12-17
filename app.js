@@ -69,7 +69,7 @@ const CL={
  blunder:['??','Podstawka','#d9534f']
 };
 const CL_KEYS=['brilliant','only','best','book','excellent','good','inaccuracy','mistake','blunder'];
-const OFF={UCI_LimitStrength:'false','Skill Level':20};
+const OFF={UCI_LimitStrength:'false','Skill':20,'Skill Level':20};
 const START=new Chess().fen(),BD=$('#board');
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* Klucze API (tp_ai_cfg) i token Lichess (tp_lichess_tok) są zapisywane TRWALE na urządzeniu użytkownika
@@ -222,7 +222,7 @@ initSideMenu();
 const S={games:[],fens:[START],moves:[],ana:[],cls:[],ply:0,flip:false,mode:'view',uc:'w',sel:null,aid:0,prev:null,D:12,retry:null,open:null,quick:{},marks:{sq:new Set(),arr:[]},sound:true,layers:{engine:true,theory:true,threats:true}};
 Object.assign(S.layers,LS.get('tp_layers',{}));
 /* Liczba linii silnika (MultiPV): 1 najlepsza vs Top 3 — localStorage (tp_multipv), domyślnie 3 w analizie */
-S.engMpv=Number(LS.get('tp_multipv',3))===1?1:3;
+S.engMpv=Number(LS.get('tp_multipv',1))===3?3:1;
 S.flip=!!LS.get('tp_flip',false);
 try{const sv=localStorage.getItem('tp_sound');if(sv!==null)S.sound=JSON.parse(sv)!==false}catch(e){}
 let P=null,R=null,busy=false,PL={token:0,fens:[],cp:null,uc:'w',pv:null,evalFen:null},DR=null,curCp=0,promo=null,MAIN=null,retryAnimTimer=null,retryBadTimer=null,retryResetTimer=null,retryAutoNextTimer=null;
@@ -555,6 +555,7 @@ function run(fen,{depth=12,mpv=1,movetime=0,opts={}}={},e=null){
    const handler=l=>{
     if(l==='__eng_error__'){if(e.l===handler)e.l=null;return res({lines:[],best:null,error:'engine'})}
     if(l.startsWith('info')&&l.includes(' pv ')){
+     if(/\b(lowerbound|upperbound)\b/.test(l))return;
      const k=+((l.match(/multipv (\d+)/)||[0,1])[1]),sc=l.match(/score (cp|mate) (-?\d+)/);if(!sc)return;
      const v=sc[1]=='cp'?+sc[2]:(+sc[2]>0?1:-1)*(10000-Math.abs(+sc[2])*10);
      L[k]={cp:turn=='w'?v:-v,pv:l.split(' pv ')[1].trim().split(' ')};
@@ -655,12 +656,13 @@ function gameAnalysisId(x){
 }
 /* Budowa rekordu analizy: nagłówki PGN, ruchy, oceny cp/mat, klasyfikacje (!, !!, ?, ??, ?!),
    ACPL i celność (S.summary) — zapisywane w lokalnej bazie IndexedDB */
+const ANALYSIS_VER=2;
 function buildAnalysisRecord(){
  const cg=S.curGame||{},sm=S.summary||null;
  const ana=(S.ana||[]).map(a=>a?{cp:a.cp,lines:(a.lines||[]).map(l=>({cp:l.cp,pv:(l.pv||[]).slice()}))}:null);
  const cls=(S.cls||[]).map(c=>c?{c:c.c,loss:c.loss,best:c.best,u:c.u,missed:!!c.missed,stillClear:!!c.stillClear,brilliant:!!c.brilliant,only:!!c.only,book:!!c.book,gap:c.gap||0,pinBreak:c.pinBreak||null}:null);
  return{
-  id:S.curGameId||hashStr(cg.pgn||''),savedAt:Date.now(),
+  id:S.curGameId||hashStr(cg.pgn||''),savedAt:Date.now(),ver:ANALYSIS_VER,engine:(MAIN&&MAIN.name)||'stockfish',
   user:S.user||null,url:cg.url||null,
   headers:cg.headers?Object.assign({},cg.headers):{},
   pgn:cg.pgn||'',color:S.uc,
@@ -683,6 +685,7 @@ async function tryRestoreAnalysis(id){
  try{
   const rec=await IDB.get(id);
   if(!rec||id!==S.curGameId||S.analyzing)return false;
+  if(rec.ver!==ANALYSIS_VER)return false; /* starsza analiza (inna wersja silnika/klasyfikacji) — przelicz od nowa */
   if(rec.nMoves!==S.moves.length)return false;
   if(!Array.isArray(rec.ana)||rec.ana.length!==S.fens.length)return false;
   if(!Array.isArray(rec.cls)||rec.cls.length!==S.moves.length)return false;
@@ -880,14 +883,29 @@ return c&&c.user===u&&Array.isArray(c.games)?c:null;
 }
 $('#user').addEventListener('keydown',e=>{if(e.key=='Enter')$('#fetchBtn').click()});
 ['fT','fC','fR'].forEach(i=>$('#'+i).onchange=listGames);
+function gameRowOpen(x){
+ if(isPhoneUI()){loadGame(x,{stayTab:true});mCloseScreen();}
+ else loadGame(x);
+}
+function gameRowAnalyze(x){
+ /* Przycisk „Analizuj” na liście: świeża analiza domyślnymi ustawieniami i okno z oceną ruchów */
+ loadGame(x,{stayTab:true,noRestore:true});
+ if(isPhoneUI()){tabCore('analysis');mOpenScreen('analysis');}else tab('analysis');
+ runGameAnalysis();
+}
 function listGames(){
  const t=$('#fT').value,c=$('#fC').value,r=$('#fR').value;
  const L=S.games.filter(x=>(!t||x.t==t)&&(!c||x.c==c)&&(!r||x.res==r));
- $('#list').innerHTML=L.length?'':'<p class="mu">Brak partii dla tych filtrów.</p>';
- L.forEach(x=>{const b=document.createElement('button');b.className='g';
-  b.dataset.gid=gameAnalysisId(x);
-  b.innerHTML=`<span class="bd ${x.res}">${{W:'Wygrana',D:'Remis',L:'Porażka'}[x.res]}</span><span>${esc(x.opp)} (${esc(x.elo)})<br><small>${x.d} · ${x.t} · ${x.c=='w'?'białe':'czarne'}</small></span><small>${esc(x.my)}</small>`;
-  b.onclick=()=>loadGame(x);$('#list').append(b)});
+ const box=$('#list');
+ box.innerHTML=L.length?'':'<p class="mu">Brak partii dla tych filtrów.</p>';
+ L.forEach(x=>{
+  const b=document.createElement('div');b.className='g';b.dataset.gid=gameAnalysisId(x);b.tabIndex=0;
+  b.innerHTML=`<span class="bd ${x.res}">${{W:'Wygrana',D:'Remis',L:'Porażka'}[x.res]}</span><span class="g-info">${esc(x.opp)} (${esc(x.elo)})<br><small>${x.d} · ${x.t} · ${x.c=='w'?'białe':'czarne'}</small></span><small class="g-my">${esc(x.my)}</small><button type="button" class="g-ana" title="Analizuj partię (domyślne ustawienia)">📊 Analizuj</button>`;
+  b.onclick=e=>{if(e.target.closest('.g-ana'))return;gameRowOpen(x)};
+  b.onkeydown=e=>{if(e.key==='Enter'){if(e.target.closest('.g-ana'))return;gameRowOpen(x)}};
+  b.querySelector('.g-ana').onclick=e=>{e.stopPropagation();gameRowAnalyze(x)};
+  box.append(b);
+ });
  updateLoadOlderBtn();
  markAnalyzedInList();
 }
@@ -933,9 +951,9 @@ function loadGame(x,opts){
  /* Zapamiętaj ostatnio otwartą partię — po odświeżeniu strony wczyta się razem z analizą z IndexedDB */
  try{const savedColor=(S.uc==='b'?'b':'w');LS.set('tp_last_game',{g:{pgn:x.g.pgn,url:(x.g&&x.g.url)||''},c:savedColor,opp:x.opp||'',elo:x.elo||'',my:x.my||'',res:x.res||'',d:x.d||'',t:x.t||'',accuracies:x.accuracies||null,user:S.user||''})}catch(e){}
  /* Domyślnie po wczytaniu partii przechodzimy do Analizy; przy przywracaniu po odświeżeniu zostajemy w zakładce Partie */
- if(opts&&opts.stayTab){tab('games');draw()}else{tab('analysis');draw()}
- /* Gotowa analiza w IndexedDB? Wczytaj ją bez ponownego przeliczania Stockfishem */
- tryRestoreAnalysis(S.curGameId);
+ if(opts&&opts.stayTab){tabCore('games');draw()}else{tab('analysis');draw()}
+ /* Gotowa analiza w IndexedDB? Wczytaj ją bez ponownego przeliczania Stockfishem (chyba że wymuszamy świeżą analizę) */
+ if(!(opts&&opts.noRestore))tryRestoreAnalysis(S.curGameId);
 }
 
 /* =====================================================================
@@ -952,6 +970,8 @@ async function runGameAnalysis(){
  const bookP=prefetchBook();
  const engines=await ensurePool(AN);if(id!=S.aid)return;
  if(!engines.length){S.analyzing=false;$('#stat').innerHTML='<span class="L">Nie udało się uruchomić silnika — sprawdź połączenie z internetem.</span>';$('#anaBtn').disabled=false;return}
+ /* Każdy silnik użyty do analizy ma pełną siłę (bez ograniczeń Elo/Skill z gry z botem) */
+ for(const e of engines){try{for(const [n,v] of Object.entries(OFF))if(!e.opts||e.opts.has(n))e.w.postMessage(`setoption name ${n} value ${v}`);e.w.postMessage('setoption name MultiPV value '+analysisMpv());}catch(x){}}
  let next=0,done=0;
  await Promise.all(engines.map(async e=>{
   while(next<n&&id==S.aid){
@@ -2371,6 +2391,8 @@ function draw(){
  }
  else if($('#retryBox'))$('#retryBox').hidden=true;
  renderStudyCoach();
+ {const tt=$('#t-train');if(tt)tt.dataset.mode=(S.mode==='retry'?'retry':S.mode==='openings'?'openings':S.mode==='play'?'play':'idle');
+  const ma=$('#mPlayAuto');if(ma)ma.classList.toggle('on',autoFlipOn());}
  if(S.mode!='retry'&&S.mode!='openings'&&!S.prev&&!PEEK.data)ensurePop(V);
  if(promo)positionPromo();
 }
@@ -2531,6 +2553,17 @@ if($('#playHereBtn'))$('#playHereBtn').onclick=()=>{
 };
 const TABS=['games','analysis','train','ai'];
 function tab(t){
+ if(isPhoneUI()){
+  if(t==='games'||t==='analysis'||t==='ai'){tabCore(t);mOpenScreen(t);return}
+  if(t==='train'){
+   tabCore('train');
+   const curTrainKind=S.mode==='play'?'play':S.mode==='retry'?'retry':S.mode==='openings'?'openings':(MUI.lastTrain||'retry');
+   mOpenScreen(curTrainKind);return;
+  }
+ }
+ tabCore(t);
+}
+function tabCore(t){
  if(isMobileView())closeSideMenu();
  /* Reset trybu przy zmianie zakładki na Analizę lub Partie */
  if(t=='analysis'||t=='games'){
@@ -2572,6 +2605,7 @@ $$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 /* Lewe menu: akcje treningu przełączają na zakładkę treningu i od razu uruchamiają właściwy tryb */
 $$('[data-train]').forEach(b=>b.onclick=()=>{
  const act=b.dataset.train;
+ if(isPhoneUI()){phoneNav(act);return}
  $$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train===act));
  tab('train');
  if(act==='retry'){const r=$('#retry');if(r)r.click()}
@@ -2591,7 +2625,9 @@ $('#elo').oninput=e=>{$('#eloV').textContent=e.target.value;updateEloNote();draw
  const put=(k,v)=>{try{localStorage.setItem('tp_set_'+k,JSON.stringify(v))}catch(e){}};
  for(const [sel,key,ev] of specs){
   const el=$(sel);if(!el)continue;
-  const v=get(key);
+  let v=get(key);
+  /* Starsze zapisane ustawienie głębokości 10/12 dawało zbyt słabą analizę — podnosimy do nowej zalecanej wartości */
+  if(key==='depth'&&v!=null&&Number(v)<16)v='16';
   if(v!=null){
    if(el.type==='checkbox')el.checked=!!v;
    else if(el.tagName==='SELECT'){if(Array.from(el.options||[]).some(o=>o.value===String(v)))el.value=String(v)}
@@ -2683,6 +2719,7 @@ function tryMove(from,to,promoChoice){
    const bp=S.ply,bf=S.flip;
    tab('train');startPlay(S.fens[bp],true);
    PL.branchPly=bp;PL.branchFlip=bf;
+   if(isPhoneUI())mOpenScreen('play');
   }
   playMove(m);
  }
@@ -3667,7 +3704,7 @@ async function chooseEngineMove(e,elo){
   return r.best||null;
  }
  const sp=simParams(elo);
- const r=await run(P.fen(),{depth:sp.depth,mpv:sp.mpv,opts:{UCI_LimitStrength:'false','Skill Level':sp.skill}},e);
+ const r=await run(P.fen(),{depth:sp.depth,mpv:sp.mpv,opts:{UCI_LimitStrength:'false','Skill':sp.skill,'Skill Level':sp.skill}},e);
  return pickSimMove(r,sp.weights)||r.best||null;
 }
 /* Wstępne obliczanie ruchu silnika w tle, gdy tryb „po kliknięciu” czeka na kliknięcie planszy */
@@ -4291,6 +4328,7 @@ function startStudyChapter(idx){
  renderOpenInfo();renderStudyChapters();
  translateChapterComments(ch);
  const brNote=ch.branchNote&&skip>0?`<br><b>Wspólny początek z kursem „${esc(ch.branchNote.fromName)}” pominięty</b> — start od ruchu ${esc(plyLabel(skip,ch.moves[skip].san))}.`:'';
+ if(isPhoneUI()){const tb=$('#mTrainBody');if(tb)tb.scrollTop=0}
  msg(`Kurs: <b>${esc(STUDY.name)}</b> — rozdział <b>${esc(ch.name)}</b>.${brNote}${mode==='learn'?' <span class="mu">Tryb Nauki — trener podświetla figurę, rysuje strzałkę i tłumaczy każdy ruch.</span>':mode==='quiz'?' <span class="mu">Test Wiedzy — bez podpowiedzi.</span>':''}<br>${openTurnMsg()}`);
  draw();
  o.oppStart=Date.now();
@@ -4541,7 +4579,7 @@ async function openingsEngineReply(o,token,fen){
    if(r&&r.lines&&r.lines[0]&&r.lines[0].cp!=null)cp=r.lines[0].cp;
   }else{
    const sp=simParams(elo);
-   const r=await run(fen,{depth:sp.depth,mpv:sp.mpv,opts:{UCI_LimitStrength:'false','Skill Level':sp.skill}},e||undefined);
+   const r=await run(fen,{depth:sp.depth,mpv:sp.mpv,opts:{UCI_LimitStrength:'false','Skill':sp.skill,'Skill Level':sp.skill}},e||undefined);
    if(token!==o.token||S.open!==o||S.mode!=='openings')return null;uci=pickSimMove(r,sp.weights)||r&&r.best||null;
    if(r&&r.lines&&r.lines[0]&&r.lines[0].cp!=null)cp=r.lines[0].cp;
   }
@@ -5383,6 +5421,131 @@ async function askAI(q){
  AI.busy=false;$('#aiSend').disabled=false;$$('#aiQuick button').forEach(b=>b.disabled=false);renderAI();
 }
 
+/* =====================================================================
+   Interfejs telefonu (≤ 760 px): pasek górny, dolna nawigacja i pełnoekranowe okna zakładek.
+   Desktop pozostaje bez zmian (styl tylko w media query max-width:760px).
+   ===================================================================== */
+function isPhoneUI(){return !!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches)}
+const MUI={screen:null,inited:false,lastTrain:null};
+function mMakeHead(title){
+ const d=document.createElement('div');d.className='m-head';
+ d.innerHTML=`<button type="button" class="m-back" aria-label="Wróć" title="Wróć">←</button><div class="m-title">${esc(title)}</div><div class="m-head-actions"></div>`;
+ d.querySelector('.m-back').onclick=()=>mCloseScreen();
+ return d;
+}
+function initMobileUI(){
+ if(MUI.inited||!isPhoneUI())return;MUI.inited=true;
+ /* --- Analiza: head + sterowanie + plansza + przewijany panel (podsumowanie, ruchy, silnik) --- */
+ (function(){
+  const an=$('#t-analysis');if(!an)return;
+  const kids=Array.from(an.children),ctrl=kids[0],sum=$('#sumCard'),mvCard=$('#moves')&&$('#moves').closest('.card'),eng=$('#engPanel'),chart=$('.chartwrap');
+  kids.forEach(k=>k.remove());
+  const slot=document.createElement('div');slot.id='mAnalysisBoard';slot.className='m-board-slot';
+  const body=document.createElement('div');body.id='mAnalysisBody';body.className='m-screen-body';
+  an.append(mMakeHead('Analiza'),ctrl,slot,body);
+  if(chart)body.append(chart);
+  if(sum){sum.open=false;body.append(sum)}
+  if(mvCard)body.append(mvCard);
+  if(eng)body.append(eng);
+ })();
+ /* --- Trener AI: tylko nagłówek --- */
+ (function(){const ai=$('#t-ai');if(ai&&!ai.querySelector('.m-head'))ai.prepend(mMakeHead('Trener AI'))})();
+ /* --- Partie: nagłówek + wyszukiwarka + lista --- */
+ (function(){
+  const g=$('#t-games');if(!g)return;
+  const hdr=$('#hdr');MUI.hdrHome={parent:hdr&&hdr.parentNode,next:hdr&&hdr.nextSibling};
+  const kids=Array.from(g.children);kids.forEach(k=>k.remove());
+  const head=mMakeHead('Partie'),slot=document.createElement('div');slot.id='mHdrSlot';
+  const body=document.createElement('div');body.id='mGamesBody';body.className='m-screen-body';
+  kids.forEach(k=>body.append(k));
+  g.append(head,slot,body);if(hdr)slot.append(hdr);
+ })();
+ /* --- Trening (powtórki / otwarcia / wolny trening): head + plansza + pasek + przewijany panel --- */
+ (function(){
+  const tr=$('#t-train');if(!tr)return;
+  const kids=Array.from(tr.children);kids.forEach(k=>k.remove());
+  const slot=document.createElement('div');slot.id='mTrainBoard';slot.className='m-board-slot';
+  const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only';
+  bar.innerHTML=`<button type="button" id="mPlayUndo">↶ Cofnij</button><button type="button" id="mPlayReset">↺ Reset</button><button type="button" id="mPlayAuto">⇅ Auto obrót</button><button type="button" id="mPlaySet">⚙ Ustawienia</button>`;
+  const body=document.createElement('div');body.id='mTrainBody';body.className='m-screen-body';
+  kids.forEach(k=>body.append(k));
+  const order=[$('#studyCoach'),$('#trainMsgCard'),$('#retryBox'),$('#openCtrl'),$('#retryTrainerCard'),$('#turnLog'),$('#trainMoves'),$('#pop')];
+  order.forEach(el=>{if(el)body.append(el)});
+  tr.append(mMakeHead('Trening'),slot,bar,body);
+ })();
+ /* --- Zdarzenia paska, nawigacji i przycisków --- */
+ const menuBtn=$('#mMenuBtn'),sm=$('#sideMenu');
+ if(menuBtn)menuBtn.onclick=()=>{if(!sm)return;const open=!sm.classList.contains('open');sm.classList.toggle('open',open);menuBtn.setAttribute('aria-expanded',String(open));const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded',String(open))};
+ const mc=$('#mMenuClose');if(mc)mc.onclick=()=>closeSideMenu();
+ const gb=$('#mGamesBtn');if(gb)gb.onclick=()=>phoneNav('games');
+ $$('#mTabBar [data-mnav]').forEach(b=>b.onclick=()=>{const k=b.dataset.mnav;if(k==='main')mCloseScreen();else phoneNav(k)});
+ const bu=$('#mPlayUndo');if(bu)bu.onclick=()=>undoMove();
+ const br=$('#mPlayReset');if(br)br.onclick=()=>{resetPlaySession();if(isPhoneUI())mOpenScreen('play')};
+ const ba=$('#mPlayAuto');if(ba)ba.onclick=()=>{setAutoFlip(!autoFlipOn());};
+ const bs=$('#mPlaySet');if(bs)bs.onclick=()=>{if(!sm)return;sm.classList.add('open');menuBtn&&menuBtn.setAttribute('aria-expanded','true')};
+}
+function phoneNav(kind){
+ closeSideMenu();
+ if(!isPhoneUI())return;
+ if(kind==='games'||kind==='analysis'||kind==='ai'){tab(kind);return}
+ MUI.lastTrain=kind;
+ $$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train===kind));
+ if(kind==='retry'){tabCore('train');const r=$('#retry');if(r)r.click();mOpenScreen('retry');return}
+ if(kind==='openings'){tabCore('train');startOpenings();mOpenScreen('openings');return}
+ if(kind==='whatif'){tabCore('train');const w=$('#whatif');if(w)w.click();mOpenScreen('play');return}
+}
+function mMountBoardHome(){
+ const bb=$('#boardBlock'),home=$('#centerCol'),qb=$('.board-quick-bar');
+ if(bb&&home&&bb.parentElement!==home)home.insertBefore(bb,qb||home.firstChild);
+}
+function mOrderTrainBody(){
+ const body=$('#mTrainBody');if(!body)return;
+ ['#studyCoach','#trainMsgCard','#retryBox','#openCtrl','#retryTrainerCard','#turnLog','#trainMoves','#pop'].forEach(s=>{const el=$(s);if(el)body.append(el)});
+}
+function mOpenScreen(name){
+ if(!isPhoneUI())return;
+ if(!MUI.inited)initMobileUI();
+ closeSideMenu();
+ if(name==='retry'||name==='openings'||name==='play'){mOrderTrainBody();const tb=$('#mTrainBody');if(tb)tb.scrollTop=0}
+ const map={games:'#t-games',analysis:'#t-analysis',retry:'#t-train',openings:'#t-train',play:'#t-train',ai:'#t-ai'};
+ MUI.screen=name;
+ document.body.classList.add('m-screen-open');
+ document.body.dataset.mscreen=name;
+ const scr=$(map[name]);
+ const boardScreens=['analysis','retry','openings','play'];
+ if(boardScreens.includes(name)){
+  const slot=name==='analysis'?$('#mAnalysisBoard'):$('#mTrainBoard');
+  if(slot&&$('#boardBlock'))slot.append($('#boardBlock'));
+ }else mMountBoardHome();
+ const titles={games:'Partie',analysis:'Analiza',retry:'Powtórz błędy',openings:'Otwarcia',play:'Wolny trening',ai:'Trener AI'};
+ if(scr){const t=scr.querySelector('.m-head .m-title');if(t)t.textContent=titles[name]||''}
+ $$('#mTabBar [data-mnav]').forEach(b=>b.classList.toggle('on',b.dataset.mnav===(name==='play'?'whatif':name)));
+ const tt=$('#t-train');if(tt)tt.dataset.mode=name==='play'?'play':name==='openings'?'openings':name==='retry'?'retry':'idle';
+ draw();
+}
+function mCloseScreen(){
+ if(!isPhoneUI())return;
+ MUI.screen=null;document.body.classList.remove('m-screen-open');delete document.body.dataset.mscreen;
+ mMountBoardHome();
+ $$('#mTabBar [data-mnav]').forEach(b=>b.classList.toggle('on',b.dataset.mnav==='main'));
+ draw();
+}
+/* Termometr oceny: opcja w Ustawieniach + przycisk na górnym pasku telefonu */
+function thermoOn(){const cb=$('#showThermo');return cb?!!cb.checked:true}
+function applyThermo(on,save){
+ document.body.classList.toggle('no-thermo',!on);
+ const cb=$('#showThermo');if(cb)cb.checked=!!on;
+ const b=$('#mThermoBtn');if(b){b.setAttribute('aria-pressed',String(!!on));b.classList.toggle('on',!!on)}
+ if(save)LS.set('tp_thermo',!!on);
+ try{setBar()}catch(e){}
+}
+(function initThermoOption(){
+ const on=LS.get('tp_thermo',true)!==false;applyThermo(on,false);
+ const cb=$('#showThermo');if(cb)cb.onchange=()=>applyThermo(cb.checked,true);
+ const b=$('#mThermoBtn');if(b)b.onclick=()=>applyThermo(!thermoOn(),true);
+})();
+initMobileUI();
+
 /* ---------- Start ---------- */
 draw();
 placeMoveNav();
@@ -5391,6 +5554,6 @@ placeMoveNav();
  try{
   const last=LS.get('tp_last_game',null);
   if(last&&last.g&&last.g.pgn){loadGame(last,{stayTab:true})}
-  else{tab('games')}
+  else{tabCore('games')}
  }catch(e){}
 })();

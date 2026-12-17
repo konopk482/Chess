@@ -1,6 +1,6 @@
 /* Service worker: aplikacja działa offline, a dodatki online (API, dźwięki, CDN) są cache'owane przy pierwszym użyciu.
    Przy zmianie plików aplikacji podbij VERSION — stary cache zostanie usunięty. */
-const VERSION='v14';
+const VERSION='v15';
 const CORE_CACHE='trener-core-'+VERSION;
 const RUNTIME_CACHE='trener-runtime-'+VERSION;
 const CORE=[

@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=14"></head><body>
+<link rel="stylesheet" href="style.css?v=15"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -16,6 +16,21 @@
 <button id="installBtn" type="button" class="install-btn" hidden title="Zainstaluj jako aplikację">⬇ Zainstaluj</button>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="mAppBar" class="m-only" role="banner">
+ <button id="mMenuBtn" type="button" aria-label="Menu" title="Menu">☰</button>
+ <div id="mTitle">Partia</div>
+ <div class="m-app-actions">
+  <button id="mThermoBtn" type="button" title="Termometr oceny" aria-label="Termometr oceny" aria-pressed="true">🌡</button>
+  <button id="mGamesBtn" type="button" title="Moje partie" aria-label="Moje partie">📋</button>
+ </div>
+</div>
+<nav id="mTabBar" class="m-only" aria-label="Nawigacja główna">
+ <button type="button" data-mnav="main" class="on"><span>♟</span><small>Partia</small></button>
+ <button type="button" data-mnav="analysis"><span>📊</span><small>Analiza</small></button>
+ <button type="button" data-mnav="retry"><span>🔁</span><small>Powtórki</small></button>
+ <button type="button" data-mnav="openings"><span>📚</span><small>Otwarcia</small></button>
+ <button type="button" data-mnav="whatif"><span>🎯</span><small>Trening</small></button>
+</nav>
 <div id="hdrZone" aria-hidden="true"></div>
 <header id="hdr" aria-label="Wyszukiwarka gracza Chess.com">
  <div class="hdr-user"><input id="user" list="userList" placeholder="Nazwa użytkownika Chess.com" autocomplete="off" spellcheck="false"><datalist id="userList"></datalist><button id="fetchBtn" class="pri">Pobierz partie</button></div>
@@ -24,6 +39,7 @@
 <main>
  <aside id="sideMenu" class="col-left">
   <div id="mobMenu" class="side-panel">
+   <button id="mMenuClose" type="button" class="m-only">✕ Zamknij menu</button>
    <div id="leftCol" class="side-inner">
     <nav class="modes" id="modeNav" aria-label="Tryby">
    <button type="button" class="mode-btn on" data-tab="games">Partie</button>
@@ -50,6 +66,7 @@
        <h3>Ustawienia</h3>
        <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
        <div class="row set-row"><label for="multipvSide">Linie silnika (MultiPV)</label><select id="multipvSide"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
+       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
        <div class="row set-row"><label for="sfxPack">Dźwięki</label><select id="sfxPack"><option value="wood">Drewno</option><option value="marimba">Marimba</option><option value="crystal">Kryształ</option></select></div>
        <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
         <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
@@ -111,7 +128,7 @@
   <button id="loadOlderBtn" type="button" hidden>Załaduj starsze partie</button>
   <details class="card"><summary>Wklej własny PGN</summary><textarea id="pgn" rows="5" placeholder="[Event ...] 1. e4 e5 ..."></textarea><button id="pgnBtn" style="margin-top:8px">Wczytaj PGN</button></details></div>
  <div id="t-analysis" hidden>
-  <div class="card"><div class="row"><label>Głębokość <select id="depth"><option value="10">10 (błyskawiczna)</option><option value="12" selected>12 (zalecana)</option><option value="14">14</option><option value="16">16</option></select></label>
+  <div class="card"><div class="row"><label>Głębokość <select id="depth"><option value="12">12 (szybka)</option><option value="14">14</option><option value="16" selected>16 (zalecana)</option><option value="18">18</option><option value="20">20 (dokładna)</option></select></label>
    <button id="anaBtn" class="pri">Analizuj partię</button>
    <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę i przelicz partię ponownie Stockfishem">Przelicz ponownie</button>
    <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button>
@@ -207,6 +224,6 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=14"></script>
-<script src="app.js?v=14"></script>
-<script src="pwa.js?v=14"></script></body></html>
+<script src="openings-db.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="pwa.js?v=15"></script></body></html>

@@ -4,8 +4,8 @@ Aplikacja webowa (PWA) do analizy partii Chess.com, treningu otwarć i powtórek
 Działa w przeglądarce, **bez serwera i bez instalacji** — wystarczy hosting plików statycznych.
 
 ## Funkcje
-- **Partie** – pobieranie ostatnich partii z Chess.com (lista zapisuje się i jest dostępna offline) lub wklejenie PGN. Po odświeżeniu strony aplikacja zawsze otwiera się w zakładce Partie (ostatnia partia i jej analiza są wczytywane w tle).
-- **Analiza** – Stockfish 19 (lokalnie, offline), klasyfikacja ruchów, celność, wykres oceny, eksport PGN. Analizy zapisują się w IndexedDB.
+- **Partie** – pobieranie ostatnich partii z Chess.com (lista zapisuje się i jest dostępna offline) lub wklejenie PGN. Każda partia na liście ma przycisk **📊 Analizuj** (świeża analiza domyślnymi ustawieniami i okno z oceną ruchów); kliknięcie w resztę wiersza wczytuje partię na planszę. Po odświeżeniu strony aplikacja zawsze otwiera się w zakładce Partie (ostatnia partia i jej analiza są wczytywane w tle).
+- **Analiza** – Stockfish 19 (lokalnie, offline), klasyfikacja ruchów, celność, wykres oceny, eksport PGN. Analizy zapisują się w IndexedDB. Domyślnie: głębokość 16, MultiPV 1 (mocniejsza i szybsza analiza); starsze zapisane analizy są automatycznie przeliczane. Opcja „Termometr oceny” włącza/wyłącza pasek oceny.
 - **Powtórz błędy** – ćwiczenie własnych pomyłek z bieżącej partii lub z historii; błąd w kontynuacji cofa tylko o jeden ruch (nie resetuje zadania), dźwięki również w animacjach „Pokaż kontynuację”.
 - **Ćwicz otwarcia** – katalog polecanych kursów (wbudowane, działają offline), kursy Lichess (link/ID studium), własny PGN. Tryby: Tryb Nauki (domyślny — trener podświetla figurę, rysuje strzałkę i wyjaśnia ruch), Standardowy (wskazówka figura → pole → ruch) oraz Test Wiedzy. Po ukończeniu kursu trener poleca warianty tej samej rodziny otwarcia (np. Obrona Pirca → Atak Austriacki, Atak Byrne'a, System 150). Wybrany wariant zaczyna się od pierwszego zmienionego ruchu, z adnotacją trenera: co jest wspólne, od którego ruchu linie się rozchodzą i dlaczego dana strona gra inaczej.
 - **Wolny trening** – gra z silnikiem na wybranym poziomie Elo, reset (nowa gra od pozycji startowej), „Graj od tej pozycji” z analizy, obrót planszy (klawisz F) oraz przycisk „⇅ Auto obrót” pod planszą (podświetlony na żółto) — plansza obraca się po każdym ruchu tak, by strona na ruchu była na dole.
@@ -17,6 +17,9 @@ Działa w przeglądarce, **bez serwera i bez instalacji** — wystarczy hosting 
 | interfejs, silnik Stockfish, analiza, zapisane analizy, wbudowane kursy, trening, ostatnio pobrane partie | pobieranie partii z Chess.com, kursy z Lichess, eksplorator Lichess (wymaga tokenu), Trener AI z kluczem, tłumaczenia |
 
 Wskaźnik **Online/Offline** jest w lewym górnym rogu.
+
+## Telefon
+Na telefonie (≤ 760 px) aplikacja ma osobny, pełnoekranowy interfejs: górny pasek, planszę „Partia” i dolną nawigację (Partia, Analiza, Powtórki, Otwarcia, Trening). Każda zakładka otwiera własne pełnoekranowe okno (bez przewijania całości — przewijają się tylko listy wewnątrz). Pozostałe opcje (Partie, Trener AI, Ustawienia, dźwięki, klucze, wersja) są w menu ☰. Przycisk 🌡 na górnym pasku włącza/wyłącza termometr oceny.
 
 ## Uruchomienie lokalnie
 ```bash
