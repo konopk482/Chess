@@ -376,6 +376,8 @@ const htmlToPlain=h=>{const d=document.createElement('div');d.innerHTML=String(h
 /* Zachowanie stanu [open] elementów <details class="more-det"> przy przebudowie paneli */
 function captureDetailsOpen(root){if(!root||!root.querySelectorAll)return[];return Array.from(root.querySelectorAll('details.more-det')).map(d=>d.hasAttribute('open'))}
 function restoreDetailsOpen(root,states){if(!root||!root.querySelectorAll)return;Array.from(root.querySelectorAll('details.more-det')).forEach((d,i)=>{if(states[i])d.setAttribute('open','');else d.removeAttribute('open')})}
+/* Zwinięte <details> nie zachowują pozycji przewinięcia (po ponownym otwarciu startują od góry) */
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.tagName==='DETAILS'&&!d.open)d.scrollTop=0},true);
 const tagColor=c=>(c==='blunder'||c==='only')?'#fff':'#14171a';
 /* Minimalny cooldown dla automatycznej odpowiedzi przeciwnika */
 const OPP_MOVE_COOLDOWN_MS=2000;
@@ -1652,8 +1654,7 @@ function renderSummaryDom(extraNote){
  const sd=side=>sm[side]||{acc:null,acpl:null,cnt:{},moves:0,missed:0};
  const accNumFor=side=>{const o=offFor(side),d=sd(side);return o!=null?o:(d.acc!=null?d.acc:0)};
  const accTxtFor=side=>{const o=offFor(side),d=sd(side);return o!=null?`<b>${o.toFixed(1)}%</b> <span class="acc-src">(Chess.com)</span>`:`<b>${d.acc!=null?d.acc.toFixed(1):'–'}%</b>`};
- const bad=CL_KEYS.filter(k=>['inaccuracy','mistake','blunder'].includes(k)).map(k=>`${CL[k][1]}: ${((sd(my).cnt||{})[k])||0}`).join(', ');
- $('#stat').innerHTML=`Celność: białe ${accTxtFor('w')}, czarne ${accTxtFor('b')}. Twoje (${myName}) — ${bad}.${extraNote?` <span class="mu">${esc(extraNote)}</span>`:''}`;
+ $('#stat').textContent='Analiza gotowa — szczegóły w podsumowaniu partii.';
  const sumKeys=CL_KEYS;
  const colHtml=(title,colorName,side)=>{
   const d=sd(side),obj=d.cnt||{};
@@ -1689,7 +1690,8 @@ function renderSummaryDom(extraNote){
    +['opening','middlegame','endgame'].map(k=>`<span class="phase-name">${phLabel[k]}</span>${phCell(k,'w')}${phCell(k,'b')}`).join('')
    +`</div><div class="phase-note">${esc(note)}</div></div>`;
  }
- $('#summary').innerHTML=`<div class="sumtable">${colHtml('Twoje ruchy',myName,my)}${colHtml('Ruchy przeciwnika',oppName,oppC)}</div>${phaseHtml}${eloHtml}`;
+ const noteHtml=extraNote?`<div class="sum-note mu small">${esc(extraNote)}</div>`:'';
+ $('#summary').innerHTML=`<div class="sumtable">${colHtml('Twoje ruchy',myName,my)}${colHtml('Ruchy przeciwnika',oppName,oppC)}</div>${phaseHtml}${eloHtml}${noteHtml}`;
  $('#sumCard').hidden=false;$('#sumCard').open=true;
 }
 /* Legenda klasyfikacji pod notacją została usunięta — objaśnienia są w podsumowaniu partii i podpowiedziach ruchów */
@@ -2190,7 +2192,7 @@ function setPopOpen(open,save){
   if(!S.prev&&!PEEK.data)draw();
  }else{
   cancelNextPopPrefetch();
-  if(box)box.classList.remove('ld');
+  if(box){box.classList.remove('ld');box.scrollTop=0}
  }
 }
 function cancelNextPopPrefetch(exceptFen){
@@ -2373,6 +2375,11 @@ function liveSituationArrows(fen,from,to,color){
  return out;
 }
 function anaCp(a){return a&&!a.error&&Number.isFinite(a.cp)?a.cp:null}
+const TL_BADGE_MAP={book:'book',side:'good',good:'good',best:'best',excellent:'excellent',inaccuracy:'inaccuracy',mistake:'mistake',blunder:'blunder'};
+function tlMyBadge(tl){
+ const my=tl&&tl.my;if(!my||!my.to||!my.status)return null;
+ return{sq:my.to,c:TL_BADGE_MAP[my.status]||'good'};
+}
 function curView(){
  if(PEEK.data)return{fen:PEEK.data.fen,last:PEEK.data.last,arrows:PEEK.data.arrows.slice(),cp:null,badge:null};
  if(S.prev)return{fen:S.prev.fen,last:S.prev.last,arrows:S.prev.arrows,cp:null,badge:null};
@@ -2394,7 +2401,7 @@ function curView(){
    const co=r.cont,lm=co.moves&&co.moves.length?co.moves[co.moves.length-1]:null;
    const la=lm?liveSituationArrows(co.fen,lm.from,lm.to,lm.color):[];
    if(co.hintStep>=3&&co.hintMove&&co.hintMove.length>=4)la.push([co.hintMove.slice(0,2),co.hintMove.slice(2,4),'#7fb069',null,'engine',0.9,'engine']);
-   return{fen:co.fen,last:co.last?[co.last.from,co.last.to]:[],arrows:la,hl:co.hint?[co.hint]:[],cp:co.cp!=null?co.cp:null,badge:null,wrong:co.badMove?[co.badMove.from,co.badMove.to]:[]};
+   return{fen:co.fen,last:co.last?[co.last.from,co.last.to]:[],arrows:la,hl:co.hint?[co.hint]:[],cp:co.cp!=null?co.cp:null,badge:tlMyBadge(r.tl),wrong:co.badMove?[co.badMove.from,co.badMove.to]:[]};
   }
   /* Trwa animacja „Pokaż kontynuację” — pokazujemy kolejne pozycje wariantu silnika */
   if(r.anim&&r.anim.idx>0&&r.anim.steps&&r.anim.steps[r.anim.idx]){
@@ -2412,6 +2419,7 @@ function curView(){
   else if(r.done&&r.solved&&r.fenAfter){fen=r.fenAfter;last=r.lastFrom?[r.lastFrom,r.lastTo]:[];}
   else if(tr){fen=tr.fen;last=[tr.from,tr.to];}
   if(tr)badge={sq:tr.to,c:tr.cls};
+  else if(r.done&&r.solved&&r.fenAfter)badge=tlMyBadge(r.tl)||(ms&&ms.to?{sq:ms.to,c:c.c}:null);
   else if(ms&&ms.to)badge={sq:ms.to,c:c.c};
   if(r.hintStep>=3&&r.hint&&b&&!r.done&&!r.show&&!tr)arr.push([b.slice(0,2),b.slice(2,4),'#7fb069',null,'engine',0.9,'engine']);
   const hl=(r.hint&&!r.done&&!r.show&&!tr)?[r.hint]:[];
@@ -2714,14 +2722,19 @@ function tlMoveText(entry){
  return entry.color==='w'?`${n}. ${plSan(entry.san)}`:`${n}... ${plSan(entry.san)}`;
 }
 function tlEvalTxt(cp){return cp==null?'—':evalShort(cp)}
-function turnLogHtml(){
+function tlCollapsed(){return LS.get('tp_turnlog_collapsed',false)===true}
+function turnLogHtml(collapsible){
  const tl=getTL()||tlFresh();
  const modeLbl={play:'Wolny trening',retry:'Powtórka błędu',openings:'Trening otwarć'}[S.mode]||'Trening';
  const my=tl.my,opp=tl.opp;
  const rr=S.retry;
  const rnavLbl=rr&&rr.agg?`Zadanie ${rr.pos+1} / ${rr.list.length}${rr.items&&rr.items[rr.pos]?' · '+esc(RETRY_CATS[rr.items[rr.pos].cat]||''):''}`:(rr?`Błąd ${rr.pos+1} / ${rr.list.length}`:'');
  const nav=(S.mode==='retry'&&rr)?`<div class="retry-nav" aria-label="Nawigacja błędów"><button type="button" data-rnav="first" title="Pierwszy"${rr.pos<=0?' disabled':''}>|&lt;</button><button type="button" data-rnav="prev" title="Poprzedni"${rr.pos<=0?' disabled':''}>&lt;</button><span class="rn-count">${rnavLbl}</span><button type="button" data-rnav="next" title="Następny"${rr.pos>=rr.list.length-1?' disabled':''}>&gt;</button></div>`:'';
- let h=`<div class="tl-head"><span class="tl-title">Ostatnia wymiana</span><span class="tl-mode">${esc(modeLbl)}</span></div>${nav}`;
+ const col=collapsible!==false&&tlCollapsed();
+ const head=collapsible===false
+  ?`<div class="tl-head"><span class="tl-title">Ostatnia wymiana</span><span class="tl-mode">${esc(modeLbl)}</span></div>`
+  :`<button type="button" class="tl-head tl-toggle" data-tl-toggle aria-expanded="${col?'false':'true'}" title="${col?'Rozwiń ostatnią wymianę':'Zwiń ostatnią wymianę'}"><span class="tl-title">Ostatnia wymiana</span><span class="tl-mode">${esc(modeLbl)}</span><span class="tl-caret" aria-hidden="true">▾</span></button>`;
+ let h=`${head}${nav}`;
  if(!my&&!opp){
   const m0=S.mode==='openings'&&S.open&&S.open.busy?'Oceniam Twój ruch…':(S.mode==='retry'?'Znajdź lepsze zagranie — Twój ruch pojawi się tutaj.':'Wykonaj ruch — ocena Twojego ruchu i odpowiedź przeciwnika pojawią się tutaj.');
   h+=`<div class="tl-placeholder">${esc(m0)}</div>`;
@@ -2802,6 +2815,7 @@ function renderTurnLog(){
  const el=$('#turnLog'),body=$('#turnLogBody');if(!el||!body)return;
  const tt=$('#t-train'),vis=(S.mode==='play'||S.mode==='retry'||S.mode==='openings')&&!(tt&&tt.hidden);
  el.hidden=!vis;
+ el.classList.toggle('collapsed',tlCollapsed());
  if(!vis){if(body.innerHTML)body.innerHTML='';body._tlHtml='';return}
  const key=turnLogCacheKey();
  let h;
@@ -4340,6 +4354,16 @@ function retryGoto(idx){
  r.pos=idx;showRetry();
 }
 $('#turnLog').addEventListener('click',e=>{
+ const tg=e.target.closest('[data-tl-toggle]');
+ if(tg){
+  const el=$('#turnLog'),next=!el.classList.contains('collapsed');
+  el.classList.toggle('collapsed',next);
+  LS.set('tp_turnlog_collapsed',next);
+  if(next)el.scrollTop=0;
+  tg.setAttribute('aria-expanded',String(!next));
+  tg.title=next?'Rozwiń ostatnią wymianę':'Zwiń ostatnią wymianę';
+  return;
+ }
  const b=e.target.closest('[data-rnav]');if(!b||b.disabled)return;
  if(S.mode!=='retry'||!S.retry)return;
  const r=S.retry,act=b.dataset.rnav;
@@ -4431,17 +4455,38 @@ function trainMovesData(){
  }
  return{items,fens};
 }
+function renderMobileTrainMovesStrip(items,fens,firstNum){
+ const strip=$('#mTrainMoves');if(!strip)return;
+ if(!items.length){strip._h='<span class="m-rv-mvempty">Brak ruchów</span>';strip.innerHTML=strip._h;strip._key='';return}
+ let sh='';
+ for(let k=0;k<items.length;k++){
+  const it=items[k],mvNum=firstNum+Math.floor(k/2);
+  if(it.color==='w')sh+=`<span class="m-rv-num">${mvNum}.</span>`;
+  else if(k===0)sh+=`<span class="m-rv-num">${mvNum}...</span>`;
+  const c=CL[it.cls],fg=(it.cls==='blunder'||it.cls==='brilliant'||it.cls==='only')?'#fff':'#14171a';
+  const badge=c?`<i class="m-rv-ic" style="background:${c[2]};color:${fg}">${esc(c[0])}</i>`:'';
+  const fenB=fens[k]||fens[0]||START,after=fens[k+1]||fenB;
+  const tok=peekMoveHtml(it.san,fenB,{from:it.from,to:it.to,promotion:it.promotion,san:it.san},after);
+  sh+=`<span class="m-tm-tok${k===items.length-1?' on':''}">${badge}${tok}</span>`;
+ }
+ if(strip._h!==sh){
+  strip._h=sh;strip.innerHTML=sh;
+  const act=strip.querySelector('.m-tm-tok.on');
+  if(act){const target=act.offsetLeft-strip.clientWidth/2+act.offsetWidth/2;strip.scrollLeft=Math.max(0,target)}
+ }
+}
 function renderTrainMoves(){
  const el=$('#trainMoves'),body=$('#trainMovesBody');
  if(!el||!body)return;
  const trEl=$('#t-train');
  const vis=!!trEl&&!trEl.hidden&&(S.mode==='play'||S.mode==='retry'||S.mode==='openings');
  document.body.classList.toggle('has-session-moves',vis);
- if(!vis){el.hidden=true;if(body.innerHTML)body.innerHTML='';return}
+ if(!vis){el.hidden=true;if(body.innerHTML)body.innerHTML='';renderMobileTrainMovesStrip([],[],1);return}
  el.hidden=false;
  const d=trainMovesData(),items=d.items,fens=d.fens;
- if(!items.length){body.innerHTML='<p class="mu small" style="margin:0">Brak ruchów w bieżącej sesji.</p>';return}
  const firstNum=+((fens[0]||START).split(' ')[5]||'1')||1;
+ renderMobileTrainMovesStrip(items,fens,firstNum);
+ if(!items.length){body.innerHTML='<p class="mu small" style="margin:0">Brak ruchów w bieżącej sesji.</p>';return}
  const byNum=new Map();
  for(let k=0;k<items.length;k++){
   const it=items[k];
@@ -5367,11 +5412,24 @@ function relatedCoursesForStudy(o){
  });
  return out.slice(0,6);
 }
+function renderTrainActionBar(){
+ const el=$('#trainActionBar');if(!el)return;
+ const o=S.open,tt=$('#t-train');
+ const onScreen=S.mode==='openings'&&o&&o.study&&!(tt&&tt.hidden);
+ const vis=!!(onScreen&&!o.preview&&studyMode()==='learn'&&!o.finished&&!o.busy&&!o.pendingReply);
+ let h='';
+ if(vis){
+  const exp=expectedStudyMove(o);
+  if(exp&&exp.color===o.col)h='<button id="studyLearnNext" type="button" class="pri">▶ Pokaż i zagraj ten ruch</button>';
+ }
+ if(el._h!==h){el._h=h;el.innerHTML=h}
+ el.hidden=!h;
+}
 function renderStudyCoach(){
  const el=$('#studyCoach');if(!el)return;
  const o=S.open;
  const tt=$('#t-train'),vis=S.mode==='openings'&&o&&o.study&&!(tt&&tt.hidden);
- if(!vis){el.hidden=true;if(el.innerHTML)el.innerHTML='';el._html='';return}
+ if(!vis){el.hidden=true;if(el.innerHTML)el.innerHTML='';el._html='';renderTrainActionBar();return}
  el.hidden=false;
  const ch=o.studyChapter,mode=studyMode();
  let h;
@@ -5415,7 +5473,7 @@ function renderStudyCoach(){
   }else if(mode==='learn'){
    h=`<div class="coach-q">🎓 Trener tłumaczy ruch</div>`;
    h+=studyExpectedExplain(o,exp);
-   h+=`<div class="row" style="margin-top:7px"><button id="studyLearnNext" type="button" class="pri">▶ Pokaż i zagraj ten ruch</button></div><p class="mu small" style="margin:6px 0 0">Figura jest podświetlona, a zielona strzałka pokazuje ruch. Możesz też zagrać go samodzielnie na planszy.</p>`;
+   h+=`<p class="mu small" style="margin:6px 0 0">Figura jest podświetlona, a zielona strzałka pokazuje ruch. Możesz też zagrać go samodzielnie na planszy.</p>`;
   }else{
    const fen=o.game.fen().split(' '),num=fen[5]||'1',side=fen[1]==='b'?'czarne':'białe';
    h=`<div class="coach-q">🎓 Twój ruch ${num}. (${side}) — zagraj ruch z kursu</div>`;
@@ -5429,11 +5487,13 @@ function renderStudyCoach(){
  }
  if(mode!=='quiz'){const bn2=ch&&ch.branchNote&&o.moves.length<ch.branchNote.skip+3&&!o.finished?ch.branchNote.html:'';if(bn2)h=bn2+h}
  if(el._html!==h){el._html=h;el.innerHTML=h;el.scrollTop=0}
+ renderTrainActionBar();
 }
 /* Karta „Otwarcia” zwija się po wczytaniu kursu, żeby wskazówka trenera i ruchy były widoczne bez przewijania */
 function setOpenCtrlCollapsed(on){
- const body=$('#openCtrlBody'),btn=$('#openCtrlToggle');if(!body||!btn)return;
+ const body=$('#openCtrlBody'),btn=$('#openCtrlToggle'),card=$('#openCtrl');if(!body||!btn)return;
  body.hidden=!!on;btn.textContent=on?'Zmień kurs ▼':'Zwiń ▲';btn.setAttribute('aria-expanded',String(!on));
+ if(on&&card)card.scrollTop=0;
 }
 if($('#openCtrlToggle'))$('#openCtrlToggle').onclick=()=>setOpenCtrlCollapsed(!$('#openCtrlBody').hidden);
 function updateOpenModeUI(){
@@ -5895,18 +5955,22 @@ $('#studyMode').onchange=()=>{
   S.open.hintStep=0;S.open.ideaArrows=null;draw();
  }
 };
+/* Przycisk „Pokaż i zagraj ten ruch” (Tryb Nauki) — na dole planszy w miejscu dawnej notacji */
+function doStudyLearnNext(){
+ const o=S.open;if(S.mode!=='openings'||!o||!o.study||o.busy||o.finished)return;
+ const exp=expectedStudyMove(o);if(!exp||exp.color!==o.col)return;
+ studyUserMove(o,{from:exp.from,to:exp.to,promotion:exp.promotion||undefined});
+}
+if($('#trainActionBar'))$('#trainActionBar').onclick=e=>{
+ if(e.target.closest('#studyLearnNext'))doStudyLearnNext();
+};
 /* Wskazówka trenera: kolejne kliknięcia → figura → pole → ruch + strzałki → ukrycie */
 if($('#studyCoach'))$('#studyCoach').onclick=e=>{
  const sc=e.target.closest('#studyStartCourseBtn');if(sc){const o=S.open;if(o&&o.preview&&STUDY.chapters&&STUDY.chapters[STUDY.activeIndex])startStudyChapter(STUDY.activeIndex);return}
  const rc=e.target.closest('[data-rel-course]');if(rc){loadOpeningsDbEntry(rc.dataset.relCourse,{fromFinished:true});return}
  const rch=e.target.closest('[data-rel-chapter]');if(rch){const idx=+rch.dataset.relChapter;if(STUDY.chapters[idx])startStudyChapter(idx);return}
  const ln=e.target.closest('#studyLearnNext');
- if(ln){
-  const o=S.open;if(S.mode!=='openings'||!o||!o.study||o.busy||o.finished)return;
-  const exp=expectedStudyMove(o);if(!exp||exp.color!==o.col)return;
-  studyUserMove(o,{from:exp.from,to:exp.to,promotion:exp.promotion||undefined});
-  return;
- }
+ if(ln){doStudyLearnNext();return}
  const b=e.target.closest('#studyHintBtn');if(!b)return;
  const o=S.open;if(S.mode!=='openings'||!o||!o.study||studyMode()==='quiz')return;
  o.hintStep=((o.hintStep||0)+1)%4;
@@ -6441,7 +6505,7 @@ function mOverlayContent(kind){
  if(kind==='review')return mobileReviewOverlayHtml();
  if(kind==='reviewOpts')return mobileReviewOptsHtml();
  const coach=mobileTrainDetailsHtml();
- return (coach?`<div class="m-ov-h"><b>Wyjaśnienie trenera</b></div>${coach}`:'')+turnLogHtml();
+ return (coach?`<div class="m-ov-h"><b>Wyjaśnienie trenera</b></div>${coach}`:'')+turnLogHtml(false);
 }
 function ensureMOverlay(){
  if(mOverlayReady)return;
@@ -6628,6 +6692,8 @@ function initMobileUI(){
   const rc0=$('#retryTrainerCard');
   const wrap=document.createElement('div');wrap.id='mTrainWrap';
   wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div></div>`;
+  const movesStrip=document.createElement('div');movesStrip.id='mTrainMoves';movesStrip.setAttribute('aria-label','Notacja ruchów');
+  wrap.insertBefore(movesStrip,wrap.firstChild);
   const small=document.createElement('div');small.id='mSmallPrint';
   const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact,b)});

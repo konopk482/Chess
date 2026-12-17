@@ -1064,7 +1064,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  /* Tryby treningowe: widok planszy vs menu wstępne */
  #t-train[data-view="board"] #mTrainBody{display:none}
  #t-train[data-view="board"] #mTrainBoard{flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px}
- #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
  #t-train[data-view="board"] #boardBlock .bw{width:100%;flex-direction:column;gap:0}
  #t-train[data-view="menu"] #mTrainBoard,#t-train[data-view="menu"] #mCoachBubble,#t-train[data-view="menu"] #mSmallPrint,#t-train[data-view="menu"] #mPlayBar{display:none}
  #t-train[data-view="menu"] #mTrainBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 8px 18px}
@@ -1074,7 +1074,8 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard h3{font-size:17px;margin-bottom:10px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard .retry-field{font-size:14px}
  #mRetryStart{display:block;width:100%;margin-top:12px;padding:13px 10px;font-size:16px;border-radius:10px;background:#6dbb45;color:#fff;border:0;font-weight:800}
- #t-train[data-view="menu"][data-mode="openings"] #openCtrl .card-head{position:static;margin:0 0 6px;padding:0;box-shadow:none}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl:not(:has(#openCtrlBody[hidden])) .card-head{position:sticky;top:0;z-index:8;margin:0 -10px 6px;padding:8px 10px 6px;background:var(--p);box-shadow:0 6px 8px -8px rgba(0,0,0,.7)}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl:has(#openCtrlBody[hidden]) .card-head{position:static;margin:0;padding:0;box-shadow:none}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-catalog{max-height:min(46dvh,360px);overflow-y:auto}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-chapters{max-height:none}
 }
@@ -1096,11 +1097,11 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 @media(max-width:760px){
  /* Plansza w trybach treningowych wyśrodkowana (holder + dymek przy planszy) */
  #mTrainWrap{display:none}
- #t-train[data-view="board"] #mTrainWrap{display:flex;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
+ #t-train[data-view="board"] #mTrainWrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
  #t-train[data-view="menu"] #mTrainWrap{display:none}
  #mTrainHolder{position:relative;width:fit-content;max-width:100%}
  #mTrainBoard{display:block;flex:none;padding:0;width:auto}
- #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 240px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto}
+ #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto}
  #t-train[data-view="board"] #boardBlock .bw{width:100%}
  #mCoachBubble{top:8px;left:6px;max-width:64%}
  /* Ustawienia linii i Elo przeniesione z paska pod planszą do menu telefonu */
@@ -1179,21 +1180,27 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 }
 
 
-/* ===== Ruchy sesji na komputerze: kompaktowo dokładnie pod szachownicą ===== */
+/* ===== Notacja treningu na komputerze: stale po prawej stronie, stały rozmiar, własne przewijanie bez paska ===== */
 @media(min-width:761px){
- #centerCol>#trainMoves{margin:6px 0 0 var(--off);width:calc(100% - var(--off));padding:6px 9px;border-radius:8px}
- #centerCol>#trainMoves h3{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin:0 0 3px;font-weight:700}
- #centerCol>#trainMoves .move-nav-bar{display:flex;gap:3px;margin:0 0 4px}
- #centerCol>#trainMoves .move-nav-bar button{flex:1 1 0;height:22px;padding:0;font-size:12px;border-radius:5px}
- #centerCol>#trainMoves #trainMovesBody{max-height:52px;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);gap:1px 3px;overflow:auto}
- #centerCol>#trainMoves .tm-h{font-size:9px;padding:1px 0}
- #centerCol>#trainMoves .tm-n{font-size:10px;padding:1px 0}
- #centerCol>#trainMoves .tm-cell{padding:1px 2px;gap:2px}
- #centerCol>#trainMoves .tm-cell .mv{font-size:10.5px;gap:2px}
- #centerCol>#trainMoves .tm-cell .ci{width:12px;height:12px;font-size:7px}
- #centerCol>#trainMoves .tm-cell .ci.emoji{font-size:8px}
- #centerCol>#trainMoves #trainMovesBody>p{font-size:11px}
+ #rightCol>#trainMoves{flex:none;display:flex;flex-direction:column;height:clamp(150px,22dvh,220px);min-height:150px;max-height:220px;margin:10px 0 0;padding:10px 12px;overflow:hidden;border-radius:12px}
+ #rightCol>#trainMoves h3{flex:none;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 6px;font-weight:700}
+ #rightCol>#trainMoves .move-nav-bar{flex:none;display:flex;gap:4px;margin:0 0 6px}
+ #rightCol>#trainMoves .move-nav-bar button{flex:1 1 0;height:28px;padding:0;font-size:13px;border-radius:6px}
+ #rightCol>#trainMoves #trainMovesBody{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:2px 4px;padding-right:0;scrollbar-width:none;-ms-overflow-style:none}
+ #rightCol>#trainMoves #trainMovesBody::-webkit-scrollbar{display:none;width:0;height:0}
+ #rightCol>#trainMoves .tm-h{font-size:11px;padding:1px 0}
+ #rightCol>#trainMoves .tm-n{font-size:12px;padding:2px 0}
+ #rightCol>#trainMoves .tm-cell{padding:2px 3px;gap:3px}
+ #rightCol>#trainMoves .tm-cell .mv{font-size:13px;gap:3px}
+ #rightCol>#trainMoves .tm-cell .ci{width:15px;height:15px;font-size:8px}
+ #rightCol>#trainMoves #trainMovesBody>p{font-size:12px}
 }
+/* Przycisk „Pokaż i zagraj ten ruch” na dole ekranu ćwiczenia (w miejscu dawnej notacji pod planszą) */
+.train-action-bar{width:calc(100% - var(--off));margin:8px 0 0 var(--off)}
+.train-action-bar .row{margin:0}
+.train-action-bar button{width:100%;min-height:46px;font-size:15px;border-radius:10px}
+.train-action-bar:empty{display:none}
+@media(max-width:760px){#centerCol>.train-action-bar{display:none!important}}
 @media(min-width:1024px) and (min-height:640px){
  body.has-session-moves{--bs:min(calc(100dvh - 425px),calc(100vw - 520px))}
 }
@@ -1323,3 +1330,53 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #studyCoach{position:relative;height:clamp(170px,24dvh,210px);min-height:170px;max-height:210px;overflow-y:auto;margin:0 0 10px;padding:11px 13px;border:1px solid #4f6175;border-left:3px solid #d8b26a;border-radius:18px 18px 18px 5px;background:linear-gradient(180deg,#2c3744,#222b35);box-shadow:0 6px 18px #0007,inset 0 1px 0 #ffffff0d;overscroll-behavior:contain}
  #studyCoach::-webkit-scrollbar,#rightCol>#turnLog::-webkit-scrollbar{width:6px}
 }
+
+/* ===== Telefon: drobny poziomy pasek notacji nad szachownicą w trybach treningowych (jak na chess.com) ===== */
+#mTrainMoves{display:none}
+.m-rv-mvempty{color:var(--mu);font-size:12.5px;padding:0 6px;flex:none}
+@media(max-width:760px){
+ #t-train[data-view="board"] #mTrainMoves{flex:none;align-self:stretch;display:flex;align-items:center;gap:2px;width:100%;height:40px;margin:0 0 4px;padding:0 calc(6px + env(safe-area-inset-right)) 0 calc(6px + env(safe-area-inset-left));background:#20252b;border:1px solid var(--line);border-radius:8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ #t-train[data-view="menu"] #mTrainMoves{display:none}
+ #mTrainMoves::-webkit-scrollbar{display:none;width:0;height:0}
+ #mTrainMoves .m-rv-num{padding:0 1px 0 4px;font-size:12px}
+ #mTrainMoves .m-tm-tok{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:34px;padding:3px 7px;border-radius:6px;color:var(--tx);font-size:13px;font-weight:600;line-height:1}
+ #mTrainMoves .m-tm-tok.on{background:#e9edf1;color:#16191c;font-weight:800}
+ #mTrainMoves .m-tm-tok .mv-peek{border-bottom:0;padding:0;color:inherit}
+ #mTrainMoves .m-tm-tok.on .mv-peek{color:#16191c}
+ #mTrainMoves .m-tm-tok .m-rv-ic{width:16px;height:16px;font-size:9px}
+ #t-train[data-view="board"] #mSmallPrint{margin-top:0}
+}
+
+/* ===== Zwijana karta „Ostatnia wymiana” ===== */
+.tl-toggle{width:100%;display:flex;align-items:center;gap:8px;padding:0;margin:0 0 4px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit;min-height:0}
+.tl-toggle:hover:not(:disabled){border-color:transparent;color:#fff}
+.tl-toggle .tl-mode{margin-left:auto}
+.tl-caret{flex:none;font-size:11px;color:var(--ac);transition:transform .15s ease}
+#turnLog.collapsed .tl-caret{transform:rotate(-90deg)}
+#turnLog.collapsed .tl-toggle{margin-bottom:0}
+#turnLog.collapsed #turnLogBody>*:not(.tl-toggle){display:none!important}
+@media(min-width:761px){
+ #rightCol>#turnLog.collapsed{height:auto;min-height:0;max-height:none;overflow:visible;padding:9px 12px}
+}
+
+/* Notacja bez widocznego paska przewijania (komputer i telefon) */
+#moves{scrollbar-width:none;-ms-overflow-style:none}
+#moves::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* ===== Zwijane elementy: brak przewijania po zwinięciu + przycisk zwijania podąża za scrollem ===== */
+/* Zwinięte szczegóły (details) nie mogą przechwytywać ani utrzymywać przewijania */
+details:not([open]){overflow:hidden!important}
+details:not([open])>summary{position:static!important}
+#turnLog.collapsed{overflow:hidden!important;height:auto!important;min-height:0!important;max-height:none!important}
+#sumCard:not([open]),
+#openCtrl:has(#openCtrlBody[hidden]),
+#pop:not(.open){overflow:hidden!important;max-height:none!important;min-height:0!important}
+#sumCard:not([open]){flex:none!important}
+/* Przyciski zwijania pozostają widoczne podczas przewijania rozwiniętej treści */
+#turnLog .tl-toggle{position:sticky;top:0;z-index:6;background:#28313a;margin:-11px 0 4px;padding:11px 0 5px;border-radius:8px 8px 0 0}
+#turnLog.collapsed .tl-toggle{position:static;margin:0;padding:0;background:transparent}
+#pop #popToggle{position:sticky;top:0;z-index:6;background:var(--p);padding:2px 0}
+#sumCard>summary{position:sticky;top:0;z-index:6;background:var(--p);padding:2px 0}
+details.card>summary,details.ai-set>summary{position:sticky;top:0;z-index:5;background:var(--p);padding:2px 0}
+#mOverlay .tl-toggle{position:static;background:transparent;margin:0 0 4px;padding:0}
+.sum-note{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff12}
