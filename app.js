@@ -1781,11 +1781,6 @@ function curView(){
   const h=P.history({verbose:true}).pop();
   /* Kopia tablicy strzałek — do cached info.a dopisujemy strzałkę silnika tylko w lokalnej kopii */
   const arr=h?info(PL.fens[PL.fens.length-2],h).a.slice():[];
-  /* Najlepszy ruch silnika dla aktualnie ustawionej pozycji (PL.pv z ostatniej oceny po ruchu) */
-  if(PL.evalFen===P.fen()&&PL.pv&&PL.pv[0]){
-   const u=PL.pv[0];
-   arr.push([u.slice(0,2),u.slice(2,4),'#7fb069',null,'engine',0.96,'engine']);
-  }
   return{fen:P.fen(),last:h?[h.from,h.to]:[],arrows:arr,cp:PL.cp,badge:null};
  }
  if(S.mode=='retry'){
@@ -1883,19 +1878,21 @@ function curView(){
   return{fen:o.fens[o.fens.length-1],last:lm?[lm.from,lm.to]:[],arrows:arr,hl,cp:o.lesson&&o.lesson.cpAfter!=null?o.lesson.cpAfter:(o.cps&&o.cps.length?o.cps[o.cps.length-1]:0),badge};
  }
  const i=S.ply-1,m=i>=0?S.moves[i]:null,c=m?S.cls[i]:null,arr=[];
- const addBest=uci=>{if(uci)arr.push([uci.slice(0,2),uci.slice(2,4),'#7fb069',null,'engine',0.96,'engine'])};
+ const showEng=analysisLinesVisible();
+ const addBest=uci=>{if(uci&&showEng)arr.push([uci.slice(0,2),uci.slice(2,4),'#7fb069',null,'engine',0.96,'engine'])};
  if(m){
   arr.push(...info(S.fens[i],m).a);
-  /* Lepszy ruch silnika dla poprzedniego posunięcia — gdy mój ruch nie był pierwszym wyborem silnika */
+  /* Lepszy ruch silnika dla poprzedniego posunięcia — tylko w zakładce Analiza */
   if(c&&c.best&&c.u!==c.best)addBest(c.best);
  }
- /* Linie silnika: 1 lub 3 wg ustawienia MultiPV (główna strzałka dla linii nr 1,
-    półprzezroczyste dla linii nr 2 i 3) + wiązania/X-ray */
- const an=S.ana[S.ply],lines=(an&&an.lines)||[];
- const maxLines=S.engMpv===3?3:1;
- for(let k=0;k<Math.min(maxLines,lines.length);k++){
-  const u=lines[k]&&lines[k].pv&&lines[k].pv[0];if(!u)continue;
-  arr.push([u.slice(0,2),u.slice(2,4),ENG_LINE_COLS[k],String(k+1),'engine',k===0?0.96:0.45,k===0?'engine':k===1?'engine2':'engine3']);
+ /* Linie silnika: 1 lub 3 wg ustawienia MultiPV — tylko w zakładce Analiza (przeanalizowana partia) */
+ if(showEng){
+  const an=S.ana[S.ply],lines=(an&&an.lines)||[];
+  const maxLines=S.engMpv===3?3:1;
+  for(let k=0;k<Math.min(maxLines,lines.length);k++){
+   const u=lines[k]&&lines[k].pv&&lines[k].pv[0];if(!u)continue;
+   arr.push([u.slice(0,2),u.slice(2,4),ENG_LINE_COLS[k],String(k+1),'engine',k===0?0.96:0.45,k===0?'engine':k===1?'engine2':'engine3']);
+  }
  }
  const pins=findPins(S.fens[S.ply]);
  const pinRes=PIN_CHK[S.fens[S.ply]];
@@ -2272,15 +2269,19 @@ function engScore(cp){
  if(Math.abs(cp)>=9000){const n=Math.max(1,Math.round((10000-Math.abs(cp))/10));return cp>0?`#${n}`:`#-${n}`}
  return (cp>0?'+':'')+(cp/100).toFixed(2);
 }
+/* Linie silnika pokazujemy wyłącznie w zakładce Analiza, dla partii już przeanalizowanej */
+function analysisLinesVisible(){
+ const an=$('#t-analysis');
+ return !!(an&&!an.hidden&&S.mode==='view');
+}
 function renderEngLines(){
  const panel=$('#engPanel'),el=$('#engLines');if(!panel||!el)return;
  const fen=curFen();
+ const canShow=analysisLinesVisible();
  let lines=null,show=0;
- if(S.mode==='view'){
+ if(canShow){
   const an=S.ana[S.ply];
   if(an&&an.lines&&an.lines.length){lines=an.lines;show=S.engMpv}
- }else if(S.mode==='play'&&PL&&PL.evalFen===fen&&PL.pv&&PL.pv.length){
-  lines=[{cp:PL.cp,pv:PL.pv}];show=1;
  }
  let h='';
  if(lines){
@@ -2292,13 +2293,11 @@ function renderEngLines(){
    const mate=Math.abs(l.cp)>=9000;
    h+=`<div class="eng-line${k?' eng-alt':''}"><span class="eng-rank" style="background:${ENG_LINE_COLS[k%3]};color:${k===2?'#fff':'#14171a'}">${k+1}</span><b class="eng-score${mate?' eng-mate':''}">${esc(engScore(l.cp))}</b><span class="eng-moves">${moves?esc(moves):'—'}</span></div>`;
   }
-  if(!h)h='<span class="eng-empty">Silnik nie zwrócił linii dla tej pozycji.</span>';
- }else if(S.mode==='view'){
-  h='<span class="eng-empty">'+(S.ana&&S.ana.length?'Silnik nie zwrócił linii dla tej pozycji.':'Kliknij „Analizuj partię”, aby zobaczyć linie silnika.')+'</span>';
- }else{
-  h='<span class="eng-empty">Linie silnika pojawią się po ocenie pozycji.</span>';
  }
- panel.classList.toggle('empty',!(lines&&h&&!/eng-empty/.test(h)));
+ const showPanel=!!(canShow&&h);
+ panel.hidden=!showPanel;
+ panel.classList.toggle('empty',!showPanel);
+ if(!showPanel){if(el._engH!==''){el._engH='';el.innerHTML=''}return}
  if(el._engH!==h){el._engH=h;el.innerHTML=h}
 }
 function draw(){
