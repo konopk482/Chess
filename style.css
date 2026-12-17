@@ -118,6 +118,13 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 .move-nav-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 8px}
 .move-nav-bar button{display:flex;align-items:center;justify-content:center;height:40px;padding:0;font-size:17px;line-height:1;background:var(--p2);border:1px solid var(--line);border-radius:8px;color:var(--tx)}
 .move-nav-bar button:hover:not(:disabled){border-color:var(--ac);background:#39434d}
+/* Komputer/laptop: nawigacja partii (początek/wstecz/dalej/koniec/obróć/dźwięk) pod planszą */
+@media(min-width:1024px){
+ #boardNav{margin:8px 0 0 var(--off);width:calc(100% - var(--off))}
+ #boardNav .move-nav-bar{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0}
+ #boardNav .move-nav-bar button{height:44px;font-size:19px}
+}
+@media(max-width:1023px){#boardNav{display:none!important}}
 .chartwrap{position:relative;width:calc(100% - var(--off));height:80px;margin:10px 0 0 var(--off)}
 #chart{width:100%;height:100%;background:#12161a;border:1px solid var(--line);border-radius:8px;cursor:pointer;display:block}
 #chartHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;color:#74818b;font-size:12.5px;pointer-events:none}
@@ -164,7 +171,6 @@ details.card summary{font-weight:600;color:#f0d18a}
 .sumchip.sm{padding:2px 8px 2px 5px;font-size:12px}
 .sumchip.sm .ci{width:18px;height:18px;font-size:10px}
 .sumchip.sm .ci.emoji{font-size:11px}
-.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #summary{margin-top:2px}
 /* Dwukolumnowa tabela porównawcza: Twoje ruchy vs Ruchy przeciwnika */
 .sumtable{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}

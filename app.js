@@ -1686,14 +1686,7 @@ function renderSummaryDom(extraNote){
  $('#summary').innerHTML=`<div class="sumtable">${colHtml('Twoje ruchy',myName,my)}${colHtml('Ruchy przeciwnika',oppName,oppC)}</div>${onlyNote}${phaseHtml}${eloHtml}`;
  $('#sumCard').hidden=false;$('#sumCard').open=true;
 }
-function renderLegend(){
- const el=$('#legend');if(!el)return;
- const keys=onlyMpv3()?CL_KEYS:CL_KEYS.filter(k=>k!=='only');
- let h=keys.map(k=>`<span class="sumchip sm"><span class="ci${k==='book'?' emoji':''}" style="background:${CL[k][2]};color:${tagColor(k)}">${CL[k][0]}</span>${CL[k][1]}</span>`).join('');
- if(!onlyMpv3())h+=`<span class="mu small only-note">${esc(ONLY_HINT)}</span>`;
- el.innerHTML=h;
-}
-renderLegend();
+/* Legenda klasyfikacji pod notacją została usunięta — objaśnienia są w podsumowaniu partii i podpowiedziach ruchów */
 
 /* =====================================================================
    Taktyka po ruchu: ataki, obrona, widełki, wiązania, aktywność
@@ -3247,26 +3240,35 @@ function materialBalance(fen,side){
  for(const q of Object.keys(B)){const p=B[q];if(p.type==='k')continue;if(p.color===side)own+=VAL[p.type];else opp+=VAL[p.type]}
  return own-opp;
 }
-/* Wspólny pasek nawigacji ruchów: przenoszony nad tabelkę ruchów widocznej karty */
+/* Wspólny pasek nawigacji ruchów: na komputerze/laptopie pod planszą, na tablecie/telefonie nad tabelką ruchów */
 function placeMoveNav(){
  const bar=$('#moveNav');if(!bar)return;
- const an=$('#t-analysis'),tr=$('#t-train');
- bar.hidden=false;
+ const an=$('#t-analysis'),tr=$('#t-train'),bnav=$('#boardNav');
+ const viewActive=!!((an&&!an.hidden)||(tr&&!tr.hidden));
+ bar.hidden=!viewActive;
  /* W trybach treningowych ▶ i ⏭ są nieaktywne (⏮ resetuje bieżącą sesję treningową) */
  const train=isTrainMode();
  const bn=bar.querySelector('[data-nav="n"]'),be=bar.querySelector('[data-nav="e"]');
  if(bn)bn.disabled=train;
  if(be)be.disabled=train;
+ if(isDesktopNav()){
+  if(bnav){
+   bnav.hidden=!viewActive;
+   if(viewActive&&bar.parentElement!==bnav)bnav.append(bar);
+  }
+  return;
+ }
+ if(bnav)bnav.hidden=true;
+ if(!viewActive){bar.hidden=true;return}
  if(an&&!an.hidden){
   const mv=$('#moves'),card=mv&&mv.closest('.card');
   if(card&&bar.parentElement!==card)card.insertBefore(bar,mv);
  }else if(tr&&!tr.hidden){
   const tm=$('#trainMoves'),body=$('#trainMovesBody');
   if(tm&&body&&body.parentElement===tm&&bar.parentElement!==tm)tm.insertBefore(bar,body);
- }else{
-  bar.hidden=true;
  }
 }
+window.addEventListener('resize',()=>{try{placeMoveNav()}catch(e){}});
 $$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 /* Lewe menu: akcje treningu przełączają na zakładkę treningu i od razu uruchamiają właściwy tryb */
 $$('[data-train]').forEach(b=>b.onclick=()=>{
@@ -3344,7 +3346,7 @@ function setMultipv(v){
  S.engMpv=v===1?1:3;
  LS.set('tp_multipv',S.engMpv);
  ['#multipv','#multipvSide'].forEach(id=>{const el=$(id);if(el&&String(el.value)!==String(S.engMpv))el.value=String(S.engMpv)});
- updateEloNote();renderLegend();if(S.summary)renderSummaryDom();draw();
+ updateEloNote();if(S.summary)renderSummaryDom();draw();
 }
 ['#multipv','#multipvSide'].forEach(id=>{const el=$(id);if(el){el.value=String(S.engMpv);el.onchange=()=>setMultipv(+el.value)}});
 /* Wersja aplikacji (z parametru ?v= w adresie app.js — ten sam numer co VERSION w sw.js) — wyświetlana małym drukiem w menu */
