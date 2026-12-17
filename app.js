@@ -5353,12 +5353,14 @@ function renderStudyCoach(){
   const q=o.quiz;
   const left=q&&q.active?` · powtórka: ${q.queue.length} ${q.queue.length===1?'pozycja':'pozycji'}`:'';
   h=`<div class="coach-q">🎯 Test Wiedzy</div><p class="mu small" style="margin:0">Podpowiedzi i strzałki są ukryte. Błędy: <b>${q?q.mistakes:0}</b>${left}.</p>`;
+  if(o.finished&&ch&&ch.question)h+=`<div class="coach-question"><b>Pytanie trenera:</b> ${esc(ch.question)}</div>`;
  }else{
   const exp=expectedStudyMove(o),mine=!!(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply);
   const step=Math.max(0,Math.min(3,o.hintStep||0));
   if(o.finished){
    const rel=mode==='quiz'?[]:relatedCoursesForStudy(o);
    h=`<div class="coach-q">🎓 Trener</div><p class="mu small" style="margin:0">Rozdział „${esc(ch?ch.name:'')}” ukończony.${rel.length?' Wybierz polecany wariant poniżej albo cofnij ruch (◀).':' Możesz wybrać kolejny rozdział albo cofnąć ruch (◀).'}</p>`;
+   if(ch&&ch.question)h+=`<div class="coach-question"><b>Pytanie trenera:</b> ${esc(ch.question)}</div>`;
    if(rel.length){
     h+=`<div class="coach-related"><div class="cat-title">${STUDY.kind==='local'?'Polecane warianty tego kursu':'Polecane rozdziały tego kursu'}</div>`;
     rel.forEach(r=>{
@@ -5392,7 +5394,6 @@ function renderStudyCoach(){
   }
   if(ch&&!o.finished){
    if(ch.idea)h+=`<div class="coach-idea"><b>Cel otwarcia:</b> ${esc(commentDisplay(ch.idea))}</div>`;
-   if(ch.question&&mine)h+=`<div class="coach-question"><b>Pytanie trenera:</b> ${esc(ch.question)}</div>`;
   }
  }
  if(mode!=='quiz'){const bn2=ch&&ch.branchNote&&o.moves.length<ch.branchNote.skip+3&&!o.finished?ch.branchNote.html:'';if(bn2)h=bn2+h}
@@ -6380,11 +6381,11 @@ function mobileTrainDetailsHtml(){
    if(o.lesson&&!o.lesson.study){h+=`<div class="m-ov-coach">${openLessonHtml(o.lesson)}</div>`}
    else if(o.study&&o.studyChapter&&o.game){
     const ch=o.studyChapter;
-    if(ch.intro||ch.question||ch.idea){
+    if(ch.intro||ch.idea||(o.finished&&ch.question)){
      let extra='';
      if(ch.intro)extra+=`<p>${esc(commentDisplay(ch.intro))}</p>`;
-     if(ch.question)extra+=`<p><b>Pytanie trenera:</b> ${esc(ch.question)}</p>`;
      if(ch.idea)extra+=`<p><b>Cel otwarcia:</b> ${esc(commentDisplay(ch.idea))}</p>`;
+     if(o.finished&&ch.question)extra+=`<p><b>Pytanie trenera:</b> ${esc(ch.question)}</p>`;
      h+=`<div class="m-ov-coach">${extra}</div>`;
     }
     if(studyMode()!=='quiz'){
@@ -6836,7 +6837,7 @@ function renderMobileTrain(){
  if(mode==='openings'&&S.open&&S.open.study){
   const o=S.open,exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null,smode=studyMode();
   if(o.finished){
-   smallText='Ukończono rozdział „'+((STUDY.activeChapter&&STUDY.activeChapter.name)||'')+'”. Wybierz polecany wariant z menu ☰ albo cofnij ruch.';
+   smallText='Ukończono rozdział „'+((STUDY.activeChapter&&STUDY.activeChapter.name)||'')+'”.'+(o.studyChapter&&o.studyChapter.question?' Pytanie trenera: '+o.studyChapter.question:'')+' Wybierz polecany wariant z menu ☰ albo cofnij ruch.';
   }else if(smode==='quiz'){
    const qz=o.quiz;
    if(qz&&qz.active)smallText=`Test Wiedzy — powtórka: ${qz.queue.length} ${qz.queue.length===1?'pozycja':'pozycji'} do zaliczenia (błędy: ${qz.mistakes}). Zagraj poprawny ruch.`;
