@@ -9,11 +9,11 @@ const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(
    ===================================================================== */
 const PIECE_SVG={w:{},b:{}};
 let pieceSvgSeq=0;
-/* Zestawy figur: podstawowe warianty (Commons Cburnett, klasyczne 3D, drewniane, stalowe).
+/* Zestawy figur: wszystkie białe i czarne, różne style (Commons Cburnett, proste, cieniowane, stalowe).
    Licencje i atrybucja: pieces-LICENSES.md */
-const PIECE_SETS={basic:'basic',classic:'classic',wood:'wood',metal:'metal'};
-const PIECE_LABELS={basic:'Podstawowe',classic:'Klasyczne',wood:'Drewniane',metal:'Stalowe'};
-const PIECE_ALIAS={neo:'basic',modern:'classic',california:'classic',governor:'metal',chessnut:'wood',outline:'basic'};
+const PIECE_SETS={basic:'basic',simple:'simple',shaded:'shaded',metal:'metal'};
+const PIECE_LABELS={basic:'Podstawowe',simple:'Proste',shaded:'Cieniowane',metal:'Stalowe'};
+const PIECE_ALIAS={neo:'basic',modern:'shaded',california:'shaded',governor:'metal',chessnut:'simple',wood:'simple',classic:'shaded',outline:'basic'};
 const BOARD_THEMES=[
  {id:'green',name:'Zielona',l:'#eeeed2',d:'#769656'},
  {id:'brown',name:'Brązowa',l:'#f0d9b5',d:'#b58863'},
