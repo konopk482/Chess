@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=17"></head><body>
+<link rel="stylesheet" href="style.css?v=18"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -52,31 +52,65 @@
   
     </nav>
     <div class="card compact-card" id="sideTrainOpts">
-     <h3>Trening</h3>
-     <div class="sopt">
-      <label>Przeciwnik <select id="opp"><option value="me">Ruszam obiema stronami</option><option value="eng">Silnik (Elo z suwaka)</option></select></label>
-      <label>Gram jako <select id="playCol"><option value="auto">Kolor na ruchu</option><option value="w">Białe</option><option value="b">Czarne</option></select></label>
-      <label>Ruch przeciwnika <select id="replyMode"><option value="auto">Automatycznie</option><option value="manual">Po kliknięciu przycisku</option></select></label>
-     </div>
-     <label class="autoflip-row"><input type="checkbox" id="autoFlip"> Auto obrót planszy po każdym ruchu (strona na ruchu na dole)</label>
-     <div class="row play-tools-row"><button id="playResetBtn" type="button" class="pri">↺ Nowa gra / Reset</button></div>
      <button id="stepReplyBtnAlt" class="pri step-reply-btn" type="button" hidden>Wykonaj ruch przeciwnika ▶</button>
     </div>
     <div class="card" id="sideSettings">
        <h3>Ustawienia</h3>
-       <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
-       <div class="row set-row"><label for="pieceSet">Figury</label><select id="pieceSet"><option value="neo">Neo (jak chess.com)</option><option value="classic">Klasyczne</option><option value="modern">Nowoczesne</option></select></div>
-       <div class="row set-row"><label for="boardTheme">Kolory planszy</label><select id="boardTheme"><option value="green">Zielona (chess.com)</option><option value="brown">Brązowa</option><option value="blue">Niebieska</option><option value="gray">Stalowa</option><option value="purple">Fioletowa</option></select></div>
-       <div class="row set-row"><label for="multipvSide">Linie silnika (MultiPV)</label><select id="multipvSide"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie</option></select></div>
-       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
-       <div class="row set-row"><label for="sfxPack">Dźwięki</label><select id="sfxPack"><option value="wood">Drewno</option><option value="marimba">Marimba</option><option value="crystal">Kryształ</option></select></div>
-       <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
-        <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
+       <div class="set-tabs" id="setTabs" role="tablist" aria-label="Kategorie ustawień">
+        <button type="button" data-sgrp="look" class="on">Wygląd</button>
+        <button type="button" data-sgrp="lines">Linie</button>
+        <button type="button" data-sgrp="game">Gra</button>
+        <button type="button" data-sgrp="analyze">Analiza</button>
+        <button type="button" data-sgrp="sound">Dźwięki</button>
+        <button type="button" data-sgrp="keys">Klucze</button>
+        <button type="button" data-sgrp="info">Info</button>
        </div>
-       <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys" checked disabled> Klucze zapisywane na tym urządzeniu (przetrwają aktualizacje)</label></div>
-       <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
-       <p id="engStat" class="mu small" style="margin:7px 0 0"></p>
-       <p id="eloNote" class="mu small" style="margin:5px 0 0"></p>
+       <div class="set-grp" data-sgrp="look">
+        <div class="row set-row"><label for="pieceSet">Figury</label><select id="pieceSet"><option value="neo">Neo (jak chess.com)</option><option value="classic">Klasyczne</option><option value="modern">Nowoczesne</option></select></div>
+        <div class="row set-row"><label for="boardTheme">Kolory planszy</label><select id="boardTheme"><option value="green">Zielona (chess.com)</option><option value="brown">Brązowa</option><option value="blue">Niebieska</option><option value="gray">Stalowa</option><option value="purple">Fioletowa</option></select></div>
+        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="showThermo" checked> Termometr oceny (pasek oceny)</label></div>
+       </div>
+       <div class="set-grp" data-sgrp="lines" hidden>
+        <div class="set-lines">
+         <label class="qb-layer" title="Linie silnika (najlepszy ruch)"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
+         <label class="qb-layer" title="Najpopularniejsze ruchy (baza Lichess)"><input type="checkbox" id="lyT" checked><span>Popularne</span></label>
+         <label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>
+        </div>
+        <p class="mu small" style="margin:6px 0 0">Warstwy strzałek rysowanych na planszy w Partii, analizie i treningu.</p>
+       </div>
+       <div class="set-grp" data-sgrp="game" hidden>
+        <div class="sopt">
+         <label>Przeciwnik <select id="opp"><option value="me">Ruszam obiema stronami</option><option value="eng">Silnik (Elo z suwaka)</option></select></label>
+         <label>Gram jako <select id="playCol"><option value="auto">Kolor na ruchu</option><option value="w">Białe</option><option value="b">Czarne</option></select></label>
+         <label>Ruch przeciwnika <select id="replyMode"><option value="auto">Automatycznie</option><option value="manual">Po kliknięciu przycisku</option></select></label>
+        </div>
+        <div class="row set-row" style="margin-top:8px"><label class="qb-elo" for="elo">Elo silnika <b id="eloV">1600</b><input id="elo" type="range" min="800" max="2400" step="50" value="1600"></label></div>
+        <p id="eloNote" class="mu small" style="margin:4px 0 0"></p>
+        <label class="autoflip-row"><input type="checkbox" id="autoFlip"> Auto obrót planszy po każdym ruchu (strona na ruchu na dole)</label>
+        <div class="row play-tools-row"><button id="playResetBtn" type="button" class="pri">↺ Nowa gra / Reset</button></div>
+       </div>
+       <div class="set-grp" data-sgrp="analyze" hidden>
+        <div class="row set-row"><label for="depth">Głębokość analizy</label><select id="depth"><option value="12">12 (szybka)</option><option value="14">14</option><option value="16" selected>16 (zalecana)</option><option value="18">18</option><option value="20">20 (dokładna)</option></select></div>
+        <div class="row set-row"><label for="multipvSide">Linie silnika (MultiPV)</label><select id="multipvSide"><option value="1">1 linia (najlepsza)</option><option value="3">Top 3 linie (wolniejsze)</option></select></div>
+        <label class="open-keep"><input type="checkbox" id="keepBothArrows" checked> Pokazuj groźby i obrony obu stron (cały ruch)</label>
+        <label class="open-keep"><input type="checkbox" id="openShowBetter" checked> Pokaż lepszy ruch przy błędzie (zielona linia)</label>
+       </div>
+       <div class="set-grp" data-sgrp="sound" hidden>
+        <div class="row set-row"><label for="sfxPack">Zestaw dźwięków</label><select id="sfxPack"><option value="wood">Drewno</option><option value="marimba">Marimba</option><option value="crystal">Kryształ</option></select></div>
+        <div class="row sfx-test-row" id="sfxTest" role="group" aria-label="Odsłuch dźwięków">
+         <button type="button" data-sfx="move">Ruch</button><button type="button" data-sfx="capture">Bicie</button><button type="button" data-sfx="check">Szach</button><button type="button" data-sfx="castle">Roszada</button><button type="button" data-sfx="promote">Promocja</button><button type="button" data-sfx="end">Koniec</button><button type="button" data-sfx="illegal">Błędny</button>
+        </div>
+       </div>
+       <div class="set-grp" data-sgrp="keys" hidden>
+        <div class="row"><input id="tok" type="password" placeholder="Token Lichess (opcjonalny)" autocomplete="off"></div>
+        <div class="row set-row"><label class="keep-keys"><input type="checkbox" id="rememberKeys" checked disabled> Klucze zapisywane na tym urządzeniu</label></div>
+        <div class="row"><button id="clearKeysBtn" type="button">Wyczyść zapisane klucze</button></div>
+        <p class="mu small" style="margin:6px 0 0">Klucze AI i Lichess są zapisywane tylko na tym urządzeniu i przetrwają aktualizacje.</p>
+       </div>
+       <div class="set-grp" data-sgrp="info" hidden>
+        <p id="engStat" class="mu small" style="margin:0"></p>
+        <p class="mu small" style="margin:6px 0 0">Trener partii — analiza, otwarcia i powtórki błędów offline. Wersja widoczna na dole menu.</p>
+       </div>
       </div>
       <div id="appVer" class="app-ver" aria-label="Wersja aplikacji"></div>
    </div>
@@ -102,11 +136,6 @@
    <button type="button" class="qb-mode" data-tab="ai">Trener AI</button>
   </div>
   <div class="qb-tools">
-   <label class="qb-elo" for="elo">Elo <b id="eloV">1600</b><input id="elo" type="range" min="800" max="2400" step="50" value="1600"></label>
-   <span class="qb-tools-lbl" title="Warstwy strzałek na planszy">Linie</span>
-   <label class="qb-layer" title="Linie silnika (najlepszy ruch)"><input type="checkbox" id="lyE" checked><span>Silnik</span></label>
-   <label class="qb-layer" title="Najpopularniejsze ruchy (baza Lichess)"><input type="checkbox" id="lyT" checked><span>Popularne</span></label>
-   <label class="qb-layer" title="Zagrożenia taktyczne"><input type="checkbox" id="lyX" checked><span>Zagrożenia</span></label>
    <button type="button" class="qb-btn" id="qbFlip" title="Auto obrót szachownicy" aria-label="Auto obrót szachownicy po każdym ruchu" aria-pressed="false">⇅ Auto obrót</button>
    <button type="button" class="qb-btn pri" id="qbReset" title="Nowa gra od pozycji startowej" hidden>↺ Reset</button>
   </div>
@@ -130,7 +159,7 @@
   <button id="loadOlderBtn" type="button" hidden>Załaduj starsze partie</button>
   <details class="card"><summary>Wklej własny PGN</summary><textarea id="pgn" rows="5" placeholder="[Event ...] 1. e4 e5 ..."></textarea><button id="pgnBtn" style="margin-top:8px">Wczytaj PGN</button></details></div>
  <div id="t-analysis" hidden>
-  <div class="card"><div class="row"><label>Głębokość <select id="depth"><option value="12">12 (szybka)</option><option value="14">14</option><option value="16" selected>16 (zalecana)</option><option value="18">18</option><option value="20">20 (dokładna)</option></select></label>
+  <div class="card"><div class="row">
    <button id="anaBtn" class="pri">Analizuj partię</button>
    <button id="reanaBtn" type="button" hidden title="Usuń zapisaną analizę i przelicz partię ponownie Stockfishem">Przelicz ponownie</button>
    <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button>
@@ -166,10 +195,6 @@
     <div class="row" style="margin-top:6px"><button id="openPgnLoadBtn" type="button" class="pri">Wczytaj PGN jako kurs</button></div>
     <p id="openPgnStatus" class="mu small"></p>
     <div id="pgnChapters" class="study-chapters"></div>
-   </div>
-   <div class="open-keep-row">
-    <label class="open-keep"><input type="checkbox" id="keepBothArrows" checked> Pokazuj groźby i obrony obu stron (cały ruch)</label>
-    <label class="open-keep"><input type="checkbox" id="openShowBetter" checked> Pokaż lepszy ruch przy błędzie (zielona linia)</label>
    </div>
    </div>
   </div>
@@ -226,6 +251,6 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=17"></script>
-<script src="app.js?v=17"></script>
-<script src="pwa.js?v=17"></script></body></html>
+<script src="openings-db.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="pwa.js?v=18"></script></body></html>

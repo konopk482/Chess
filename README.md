@@ -22,7 +22,7 @@ Wskaźnik **Online/Offline** jest w lewym górnym rogu.
 Na telefonie (≤ 760 px) aplikacja ma osobny, pełnoekranowy interfejs w stylu chess.com: górny pasek, planszę „Partia” i dolną nawigację (Partia, Analiza, Powtórki, Otwarcia, Trening).
 - **Analiza = Game Review**: najpierw ekran podsumowania (celność, liczba ruchów genialnych/najlepszych/błędów, ocena gry, pasek postępu analizy na tym samym ekranie), przycisk „Rozpocznij przegląd” otwiera widok z przewijaną notacją u góry, dużą planszą, dymkiem trenera w rogu planszy, wyjaśnieniem małym drukiem pod planszą i prostym menu na dole (Opcje, Trener, Wstecz, Dalej).
 - **Otwarcia** i **Powtórki** zaczynają się od pełnoekranowego menu wyboru, a po wybraniu pokazują planszę z dymkiem trenera, małym drukiem i prostym menu na dole.
-- W Ustawieniach można wybrać **typ figur** (Neo jak chess.com, Klasyczne, Nowoczesne) i **kolory planszy** (zielona, brązowa, niebieska, stalowa, fioletowa).
+- **Ustawienia** są podzielone na kategorie (zakładki): Wygląd (typ figur Neo/Klasyczne/Nowoczesne, kolory planszy, termometr), Linie (Silnik/Popularne/Zagrożenia), Gra (przeciwnik, kolor, Elo, auto obrót), Analiza (głębokość, MultiPV, opcje otwarć), Dźwięki, Klucze i Info. Wybór figur i kolorów planszy działa od razu i zapisuje się na urządzeniu; na telefonie przycisk zamykania menu jest przyklejony do góry, a pasek wyjaśnienia pod planszą ma stałą wysokość (brak migotania planszy).
 
 ## Uruchomienie lokalnie
 ```bash

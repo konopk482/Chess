@@ -5548,8 +5548,6 @@ function initMobileUI(){
  const mc=$('#mMenuClose');if(mc)mc.onclick=()=>closeSideMenu();
  const gb=$('#mGamesBtn');if(gb)gb.onclick=()=>phoneNav('games');
  /* Na telefonie ustawienia linii i Elo z paska pod planszą przenosimy do menu (☰) */
- const qbt=document.querySelector('.qb-tools'),sto=$('#sideTrainOpts');
- if(qbt&&sto){const af=sto.querySelector('.autoflip-row');if(af)sto.insertBefore(qbt,af);else sto.append(qbt)}
  $$('#mTabBar [data-mnav]').forEach(b=>b.onclick=()=>{const k=b.dataset.mnav;if(k==='main')mCloseScreen();else phoneNav(k)});
 }
 function mTrainAction(a){
@@ -5782,6 +5780,23 @@ function applyThermo(on,save){
  const on=LS.get('tp_thermo',true)!==false;applyThermo(on,false);
  const cb=$('#showThermo');if(cb)cb.onchange=()=>applyThermo(cb.checked,true);
  const b=$('#mThermoBtn');if(b)b.onclick=()=>applyThermo(!thermoOn(),true);
+})();
+/* ===== Ustawienia: zakładki kategorii (bez przewijania długiej listy) ===== */
+(function initSettingsTabs(){
+ const tabs=$('#setTabs');if(!tabs)return;
+ const btns=Array.from(tabs.querySelectorAll('button[data-sgrp]'));
+ const show=g=>{btns.forEach(b=>b.classList.toggle('on',b.dataset.sgrp===g));Array.from(document.querySelectorAll('#sideSettings .set-grp')).forEach(el=>{el.hidden=el.dataset.sgrp!==g})};
+ btns.forEach(b=>b.onclick=()=>{show(b.dataset.sgrp);LS.set('tp_set_grp',b.dataset.sgrp)});
+ const saved=LS.get('tp_set_grp','look');show(btns.some(b=>b.dataset.sgrp===saved)?saved:'look');
+})();
+/* ===== Wybór typu figur i kolorów planszy (zapisywane na urządzeniu) ===== */
+(function initLookSettings(){
+ const pSel=$('#pieceSet'),bSel=$('#boardTheme');
+ const boards=['green','brown','blue','gray','purple'];
+ let p=LS.get('tp_pieces','neo');if(!PIECE_SETS[p])p='neo';buildPieceSet(p);
+ let b=LS.get('tp_board','green');if(!boards.includes(b))b='green';document.body.dataset.board=b;
+ if(pSel){pSel.value=p;pSel.onchange=()=>{buildPieceSet(pSel.value);LS.set('tp_pieces',pSel.value);draw()}}
+ if(bSel){bSel.value=b;bSel.onchange=()=>{document.body.dataset.board=bSel.value;LS.set('tp_board',bSel.value);draw()}}
 })();
 /* ---------- Start ---------- */
 initMobileUI();
