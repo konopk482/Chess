@@ -5428,7 +5428,7 @@ function renderStudyCoach(){
   }
  }
  if(mode!=='quiz'){const bn2=ch&&ch.branchNote&&o.moves.length<ch.branchNote.skip+3&&!o.finished?ch.branchNote.html:'';if(bn2)h=bn2+h}
- if(el._html!==h){el._html=h;el.innerHTML=h}
+ if(el._html!==h){el._html=h;el.innerHTML=h;el.scrollTop=0}
 }
 /* Karta „Otwarcia” zwija się po wczytaniu kursu, żeby wskazówka trenera i ruchy były widoczne bez przewijania */
 function setOpenCtrlCollapsed(on){

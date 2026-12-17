@@ -1315,3 +1315,11 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+/* ===== Stały układ prawej kolumny przy grze: brak skoków treści, trener jako dymek nad „Ostatnią wymianą” ===== */
+@media(min-width:761px){
+ /* Ostatnia wymiana ma stałą wysokość — zmiana treści przewija się wewnątrz, nie przesuwa notacji ani kontrolek */
+ #rightCol>#turnLog{height:200px;min-height:200px;max-height:200px;overflow-y:auto;overscroll-behavior:contain}
+ /* Trener tłumaczy ruch: dymek o stałej wysokości (własne przewijanie), żeby update nie zmieniał układu */
+ #studyCoach{position:relative;height:clamp(170px,24dvh,210px);min-height:170px;max-height:210px;overflow-y:auto;margin:0 0 10px;padding:11px 13px;border:1px solid #4f6175;border-left:3px solid #d8b26a;border-radius:18px 18px 18px 5px;background:linear-gradient(180deg,#2c3744,#222b35);box-shadow:0 6px 18px #0007,inset 0 1px 0 #ffffff0d;overscroll-behavior:contain}
+ #studyCoach::-webkit-scrollbar,#rightCol>#turnLog::-webkit-scrollbar{width:6px}
+}
