@@ -4998,7 +4998,7 @@ function autoFlipOn(){const el=$('#autoFlip');return el?!!el.checked:false}
 function applySessionFlip(color){
  S.flip=color==='b';
 }
-/* Przycisk „⇅ Obróć” pod planszą = przełącznik auto obrotu (podświetlony na żółto, gdy włączony) */
+/* Przycisk „⇅ Auto obrót” pod planszą = przełącznik auto obrotu (aktywny: zwykła ikona, wyłączony: przekreślona ikona) */
 function syncAutoFlipUI(){
  const b=$('#qbFlip');if(!b)return;
  const on=autoFlipOn();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
@@ -7938,7 +7938,7 @@ function renderMobileTrain(){
    const hasLesson=!!(o&&o.lesson&&!o.lesson.continued);
    const optsBtn=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`;
    const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
-   const bookBtn=`<button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa"><span>▶</span><small>Podpowiedź</small></button>`;
+   const bookBtn=`<button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa" aria-pressed="${o&&o.showBook?'true':'false'}"><span aria-hidden="true">📖</span><small>Podpowiedź</small></button>`;
    navHtml=navBtns+bookBtn;
    barHtml=optsBtn+courseBtn+(hasLesson?`<button type="button" data-mact="continueOpen"><span>▶</span><small>Graj dalej</small></button>`:'');
   }

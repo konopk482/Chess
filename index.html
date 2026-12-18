@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=1.04"></head><body>
+<link rel="stylesheet" href="style.css?v=1.05"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -22,7 +22,7 @@
  <button id="mMenuBtn" type="button" aria-label="Menu" title="Menu">☰</button>
  <div id="mTitle">Partia</div>
  <div class="m-app-actions">
-  <button id="mThermoBtn" type="button" title="Termometr oceny" aria-label="Termometr oceny" aria-pressed="true">🌡</button>
+  <button id="mThermoBtn" type="button" title="Termometr oceny" aria-label="Termometr oceny" aria-pressed="true"><span class="mi-emoji" aria-hidden="true">🌡</span></button>
   <button id="mGamesBtn" type="button" title="Moje partie" aria-label="Moje partie">📋</button>
   <span id="mAppVer" class="m-app-ver" aria-label="Wersja aplikacji"></span>
  </div>
@@ -179,7 +179,7 @@
    <button id="exportPgnBtn" type="button" hidden title="Pobierz plik PGN z ocenami i komentarzami">⬇ Eksportuj PGN</button>
    <button id="playHereBtn" type="button" hidden title="Rozpocznij wolny trening od pozycji pokazanej na planszy">♟ Graj od tej pozycji</button></div>
    <div class="bar" style="margin-top:10px"><i id="prog"></i></div>
-   <p id="stat" class="mu" style="margin:8px 0 0" aria-live="polite">Najpierw wczytaj partię.</p></div>
+   <p id="stat" class="mu" aria-live="polite">Najpierw wczytaj partię.</p></div>
   <details class="card" id="sumCard" hidden open><summary>Podsumowanie partii</summary><div id="summary"></div></details>
   <div class="card"><h3>Ruchy partii</h3><div id="moves"></div></div>
  </div>
@@ -279,7 +279,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=1.04"></script>
-<script src="pieces.js?v=1.04"></script>
-<script src="app.js?v=1.04"></script>
-<script src="pwa.js?v=1.04"></script></body></html>
+<script src="openings-db.js?v=1.05"></script>
+<script src="pieces.js?v=1.05"></script>
+<script src="app.js?v=1.05"></script>
+<script src="pwa.js?v=1.05"></script></body></html>

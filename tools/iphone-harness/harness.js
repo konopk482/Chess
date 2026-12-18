@@ -1134,12 +1134,17 @@
         const retryLead = ctx.d.querySelector('#retryTrainerCard .m-menu-lead');
         const retryBtn = ctx.d.querySelector('#mRetryStart');
         const retryBody = rectOf(ctx.w, ctx.d.querySelector('#mTrainBody'));
+        const retryLeadR = rectOf(ctx.w, retryLead);
         const retryBtnR = rectOf(ctx.w, retryBtn);
         ctx.check('Powtórki: jeden nagłówek (tytuł w pasku, bez duplikatu w karcie)',
           (retryTitle?.textContent || '').trim() === 'Powtórz błędy' && !visible(ctx.w, retryH3));
         ctx.check('Powtórki: krótki opis menu widoczny', visible(ctx.w, retryLead) && (retryLead?.textContent || '').trim().length > 20);
-        ctx.check('Powtórki: główny przycisk na górze menu', retryBtnR && retryBody && retryBtnR.top - retryBody.top <= 40,
-          retryBtnR && retryBody ? `offset=${r2(retryBtnR.top - retryBody.top)} px` : 'brak');
+        ctx.check('Powtórki: główny przycisk na górze menu (pod opisem S-13)',
+          retryBtnR && retryLeadR && retryBody && retryLeadR.top >= retryBody.top - 1 &&
+          retryBtnR.top >= retryLeadR.bottom - 1 && retryBtnR.top - retryLeadR.bottom <= 16,
+          retryBtnR && retryLeadR
+            ? `offset od opisu=${r2(retryBtnR.top - retryLeadR.bottom)} px, od góry menu=${r2(retryBtnR.top - retryBody.top)} px`
+            : 'brak');
         ctx.check('Powtórki: przycisk główny ma min. 44 px wysokości', retryBtnR && retryBtnR.h >= 44, retryBtnR ? `${r2(retryBtnR.h)} px` : 'brak');
         const retryBtnBg = ctx.w.getComputedStyle(retryBtn).backgroundColor;
         await tap(ctx, '#t-train > .m-head .m-back');
