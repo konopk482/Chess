@@ -6441,7 +6441,7 @@ function renderStudyCoach(){
 /* Karta „Otwarcia” zwija się po wczytaniu kursu, żeby wskazówka trenera i ruchy były widoczne bez przewijania */
 function setOpenCtrlCollapsed(on){
  const body=$('#openCtrlBody'),btn=$('#openCtrlToggle'),card=$('#openCtrl');if(!body||!btn)return;
- body.hidden=!!on;btn.textContent=on?'Zmień kurs ▼':'Zwiń ▲';btn.setAttribute('aria-expanded',String(!on));
+ body.hidden=!!on;btn.textContent=on?'Zmień kurs ▸':'Zwiń ▾';btn.setAttribute('aria-expanded',String(!on));
  if(on&&card)card.scrollTop=0;
 }
 if($('#openCtrlToggle'))$('#openCtrlToggle').onclick=()=>setOpenCtrlCollapsed(!$('#openCtrlBody').hidden);
@@ -7674,10 +7674,10 @@ function initMobileUI(){
   kids.forEach(k=>body.append(k));
   orderEls.forEach(el=>body.append(el));
   tr.append(mMakeHead('Trening',true),wrap,small,bar,body);
-  if(rc0){const rs=document.createElement('button');rs.type='button';rs.id='mRetryStart';rs.className='pri m-only';rs.textContent='▶ Rozpocznij powtórkę';rs.onclick=()=>{const sc=$('#retryScope');if(sc&&sc.value==='history')startRetryHistory();else startRetryCurrent();};rc0.append(rs);}
+  if(rc0){const rs=document.createElement('button');rs.type='button';rs.id='mRetryStart';rs.className='pri m-only';rs.textContent='▶ Rozpocznij powtórkę';rs.onclick=()=>{const sc=$('#retryScope');if(sc&&sc.value==='history')startRetryHistory();else startRetryCurrent();};const rl=rc0.querySelector('.m-menu-lead');if(rl)rl.after(rs);else rc0.prepend(rs);}
   const oc0=$('#openCtrl');
   if(oc0&&!oc0.querySelector('#mOpenStartBtn')){
-   const os=document.createElement('button');os.type='button';os.id='mOpenStartBtn';os.className='pri m-only';os.textContent='▶ Zacznij ćwiczenie';os.style.cssText='width:100%;margin:0 0 8px;min-height:44px';
+   const os=document.createElement('button');os.type='button';os.id='mOpenStartBtn';os.className='pri m-only';os.textContent='▶ Zacznij ćwiczenie';
    os.onclick=()=>{
     if(!isPhoneUI())return;
     const om=$('#openMode')?$('#openMode').value:'study';
@@ -7687,7 +7687,7 @@ function initMobileUI(){
     MUI.trainView=(om==='book'||hasChapter)?'board':'menu';
     setOpenCtrlCollapsed(false);mOpenScreen('openings');
    };
-   oc0.prepend(os);
+   const ol=oc0.querySelector('.m-menu-lead');if(ol)ol.after(os);else oc0.prepend(os);
   }
  })();
  /* --- Zdarzenia paska, nawigacji i przycisków --- */

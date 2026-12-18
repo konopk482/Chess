@@ -40,9 +40,11 @@ Do zrobienia:
 
 Wynik: lista `[ekran] [problem] [plik/funkcja] [priorytet]` dopisana do sekcji „Backlog” w tym pliku. **Brak commitów kodu w tym etapie.**
 
-> **Status 18.12:** zrobione (audyt v82, commity `ebffa26`, `d6056ed`). Etapy 1–5: niezrealizowane. Kolejność względem poprawek funkcjonalnych: `aktualizacje-plan.md` → Audyt §5 (etapy stylistyczne na końcu; wyjątki S-10/S-16 → PR-3, S-15 → PR-8, S-17 → PR-6).
+> **Status 18.12:** zrobione (audyt v82, commity `ebffa26`, `d6056ed`). **Sesja 1 (v1.01):** Etap 1 zrealizowany; z Etapu 2 wykonano S-11, S-12, S-13. Pozostałe pozycje Etapów 2–5: do realizacji. Kolejność względem poprawek funkcjonalnych: `aktualizacje-plan.md` → Audyt §5 (etapy stylistyczne na końcu; wyjątki S-10/S-16 → PR-3, S-15 → PR-8, S-17 → PR-6).
 
 ### Etap 1 — Telefon: menu, nagłówki, zwijane elementy
+
+> **Status (Sesja 1, v1.01):** zrealizowane — `#mMenuClose` 52×52 px (sticky, prawy górny róg), zwijane panele zablokowane po zwinięciu (overflow hidden, scrollTop 0), sticky nagłówki podczas przewijania rozwiniętej treści, spójne nagłówki z ▸/▾; nagłówek „Otwarcia” w menu telefonu nie zostaje sticky po zwinięciu.
 
 Zakres:
 - Duży przycisk X zamykania menu (`#mMenuClose`) — prawy górny róg, czytelny, sticky podczas przewijania menu, nie zasłania treści.
@@ -145,15 +147,15 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
 - [ ] **S-10 [telefon, Game Review — górny panel] Stały, większy panel nad szachownicą + rozwijany opis ruchu** — górny obszar z aktualizowanymi elementami (notacja ruchów `#mRvMoves`, ocena/opis ruchu `#mRvExpl`, termometr `#bar`) powinien mieć stałą, większą wysokość i nie „skakać”/nie migotać przy zmianie ruchu (zmiana treści nie może zmieniać wysokości ani przesuwać planszy). Opis ruchu ma być domyślnie skrócony (np. stałe 2–3 linie), a po kliknięciu/tapnięciu rozwijany do pełnej treści (np. w dymku/nakładce lub rozwijanym panelu), żeby nie powiększać na stałe górnej sekcji i nie powodować flickeru. [priorytet: wysoki]
   Zrzut: `plan-screenshots/phone-review-360x640.png` (górny panel: notacja + opis ruchu + termometr nad planszą)
   **Status 18.12:** częściowo — `min-height` 3 linie i skrót do 2 linii (style.css:1148–1151), ale bez stałej wysokości (rozjazd ~2 px przez `border-box` + padding 5+6 px, style.css:1476), bez `nowrap` pierwszej linii i bez rozwijania po tapnięciu. **Duplikat** części F-4 (`aktualizacje-plan.md`, Audyt §2.3) — realizować razem (PR-3).
-- [ ] **S-11 [telefon, Trener AI] Pierwsza karta „Ustawienia API” rozciągnięta na pół ekranu (pusty prostokąt)** — na telefonie karta z `#aiSet` ma wysokość ~450 px i puste wnętrze, a karta czatu nie wypełnia ekranu. Przyczyna: w CSS mobilnym `#t-ai>.card:nth-of-type(2)` łapie pierwszą kartę, bo `initMobileUI` dodaje wcześniej `div.m-head` (zmienia numerację `nth-of-type`). Poprawić selektor (np. `:last-child` / klasa), aby czat zajmował wolną przestrzeń, a karta ustawień była zwinięta. [priorytet: wysoki]
+- [x] **S-11 [telefon, Trener AI] Pierwsza karta „Ustawienia API” rozciągnięta na pół ekranu (pusty prostokąt)** — na telefonie karta z `#aiSet` ma wysokość ~450 px i puste wnętrze, a karta czatu nie wypełnia ekranu. Przyczyna: w CSS mobilnym `#t-ai>.card:nth-of-type(2)` łapie pierwszą kartę, bo `initMobileUI` dodaje wcześniej `div.m-head` (zmienia numerację `nth-of-type`). Poprawić selektor (np. `:last-child` / klasa), aby czat zajmował wolną przestrzeń, a karta ustawień była zwinięta. [priorytet: wysoki]
   Zrzut: `plan-screenshots/phone-ai.png`
-  **Status 18.12:** niezrealizowane (style.css:931). Desktop ma już poprawny wzorzec `:last-child` (style.css:673) — skopiować go.
-- [ ] **S-12 [telefon, menu startowe Otwarcia/Powtórki] Zdublowane nagłówki** — na ekranie widać tytuł w górnym pasku („Otwarcia” / „Powtórz błędy”) i zaraz pod nim taki sam nagłówek karty. Ujednolicić: zostawić jeden nagłówek (np. tylko w górnym pasku albo tylko w karcie) we wszystkich menu początkowych. [priorytet: średni]
+  **Status 18.12:** zrealizowane (Sesja 1, v1.01) — selektor `#t-ai>.card:last-child`; `#aiSet` zwinięty ma ~56 px, karta czatu wypełnia ekran (546 px na 390×844); po rozwinięciu `#aiSet` panel przewija się, a nagłówek zostaje sticky.
+- [x] **S-12 [telefon, menu startowe Otwarcia/Powtórki] Zdublowane nagłówki** — na ekranie widać tytuł w górnym pasku („Otwarcia” / „Powtórz błędy”) i zaraz pod nim taki sam nagłówek karty. Ujednolicić: zostawić jeden nagłówek (np. tylko w górnym pasku albo tylko w karcie) we wszystkich menu początkowych. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
-  **Status 18.12:** niezrealizowane (kod bez zmian od v82).
-- [ ] **S-13 [telefon, menu startowe] Niespójny układ ekranów początkowych** — Otwarcia wypełniają cały ekran przewijaną listą, a Powtórki to mała karta u góry z pustym tłem; przyciski główne są w różnych miejscach („Zacznij ćwiczenie” na górze, „Rozpocznij powtórkę” w karcie). Ujednolicić szablon menu: nagłówek, krótki opis, sekcje, główny przycisk na dole/na górze w tym samym miejscu. [priorytet: średni]
+  **Status 18.12:** zrealizowane (Sesja 1, v1.01) — jeden nagłówek w górnym pasku (`.m-head .m-title`), nagłówki `h3` w kartach ukryte w obu menu telefonu.
+- [x] **S-13 [telefon, menu startowe] Niespójny układ ekranów początkowych** — Otwarcia wypełniają cały ekran przewijaną listą, a Powtórki to mała karta u góry z pustym tłem; przyciski główne są w różnych miejscach („Zacznij ćwiczenie” na górze, „Rozpocznij powtórkę” w karcie). Ujednolicić szablon menu: nagłówek, krótki opis, sekcje, główny przycisk na dole/na górze w tym samym miejscu. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
-  **Status 18.12:** niezrealizowane; realizować razem z S-12.
+  **Status 18.12:** zrealizowane (Sesja 1, v1.01) — wspólny szablon: tytuł w pasku → krótki opis `.m-menu-lead` → główny przycisk (identyczny styl i pozycja w obu menu) → sekcje; w Otwarciach nagłówek zwijania jest sticky tylko przy rozwiniętej treści.
 - [ ] **S-14 [telefon, wszystkie tryby — wspólny szkielet ekranu gry] Wspólny układ: notacja → dymek/opis → termometr → plansza → strzałki pod planszą** — obecnie każdy tryb układa elementy inaczej:
   - Game Review: notacja przyklejona pod nagłówkiem, opis ruchu pod notacją, termometr nad planszą, strzałki Wstecz/Dalej pod planszą (najbliżej docelowego układu),
   - Otwarcia / Powtórki / Wolny trening: pasek notacji jest wyśrodkowany w pionie z planszą (na 390×844 ~120 px pustki nad nim), dymek trenera w ogóle nie istnieje (F-1), termometr nad planszą, a nawigacja/akcje są w dolnym pasku zamiast pod planszą.
@@ -184,6 +186,7 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
 
   Logika: F-3 / PR-6–7. [priorytet: wysoki]
 - [ ] **S-18 [CSS, dług] Warstwowe nadpisywanie reguł „per wersja”** — wielokrotne definicje `#mRvExpl` (style.css:1037, 1149, 1476), `#mRvReview #boardBlock` (style.css:1035, 1478, 1495), `#bar` (style.css:828, 1061, 1492–1493), 14× `!important`. Skonsolidować w Etapie 4 przed Etapem 5. [priorytet: średni]
+- [ ] **S-19 [telefon, menu Otwarcia] Ucięta nazwa opcji „Kurs / Studium Lichess”** — w 2-kolumnowym `.open-grid` select `#openMode` ma ~170 px szerokości i przycina tekst opcji (widoczne „Kurs / Studium Liches…” na 360–390 px). Na telefonie dać polom pełną szerokość (1 kolumna) lub krótszą etykietę. [priorytet: niski]
 - [ ] (dopisywać tutaj nowe uwagi użytkownika)
 
 ## Czego nie robić

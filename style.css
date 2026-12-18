@@ -940,10 +940,14 @@ body.no-thermo #boardBlock .bw{flex-direction:column}
  #mGamesBody details.card{padding:9px 10px}
  #mGamesBody #loadOlderBtn{margin-top:4px}
 
- /* Trener AI: czat jako pełne okno */
+ /* Trener AI: czat jako pełne okno (ostatnia karta), ustawienia API zwinięte u góry.
+    Po rozwinięciu #aiSet cały ekran przewija się, nagłówek zostaje u góry, a czat nie zapada się poniżej 160 px. */
+ body.m-screen-open .col-right>#t-ai:not([hidden]){overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ #t-ai>.m-head{position:sticky;top:0;z-index:12}
  #t-ai>#aiSet{flex:none}
- #t-ai>.card{margin:6px 8px;padding:8px}
- #t-ai>.card:nth-of-type(2){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-bottom:calc(8px + env(safe-area-inset-bottom))}
+ #t-ai>.card{flex:none;margin:6px 8px;padding:8px}
+ #t-ai>.card:last-child{flex:1 1 auto;min-height:160px;display:flex;flex-direction:column;margin-bottom:calc(8px + env(safe-area-inset-bottom))}
+ #t-ai #aiSet>summary{top:calc(46px + env(safe-area-inset-top))}
  #t-ai .ai-log{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
  #t-ai .ai-form{flex:none}
  #t-ai #aiQ{font-size:16px}
@@ -1087,13 +1091,19 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #t-train[data-view="menu"] #mTrainBoard,#t-train[data-view="menu"] #mCoachBubble,#t-train[data-view="menu"] #mSmallPrint,#t-train[data-view="menu"] #mPlayBar{display:none}
  #t-train[data-view="menu"] #mTrainBody{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;padding:8px 8px 18px}
  #t-train[data-view="menu"] #mTrainBody>*{display:none}
- #t-train[data-view="menu"][data-mode="openings"] #openCtrl{display:block;margin:0;padding:10px}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl{display:block;margin:0;padding:12px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard{display:block!important;margin:0;padding:12px}
- #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard h3{font-size:17px;margin-bottom:10px}
  #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard .retry-field{font-size:14px}
- #mRetryStart{display:block;width:100%;margin-top:12px;padding:13px 10px;font-size:16px;border-radius:10px;background:#6dbb45;color:#fff;border:0;font-weight:800}
- #t-train[data-view="menu"][data-mode="openings"] #openCtrl:not(:has(#openCtrlBody[hidden])) .card-head{position:sticky;top:0;z-index:8;margin:0 -10px 6px;padding:8px 10px 6px;background:var(--p);box-shadow:0 6px 8px -8px rgba(0,0,0,.7)}
+ /* Menu startowe Otwarcia/Powtórki: jeden nagłówek (w górnym pasku), wspólny opis i główny przycisk na górze */
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl .card-head h3,
+ #t-train[data-view="menu"][data-mode="retry"] #retryTrainerCard>h3{display:none}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl .card-head{justify-content:flex-end}
+ #t-train[data-view="menu"] .m-menu-lead{display:block;margin:0 0 10px;min-height:calc(3 * 1.42em);font-size:13.5px;line-height:1.42;color:var(--mu)}
+ #t-train[data-view="menu"] #mOpenStartBtn,
+ #t-train[data-view="menu"] #mRetryStart{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin:0 0 10px;padding:12px 10px;font-size:16px;font-weight:800;border-radius:10px;background:var(--ac);color:#1b1305;border:1px solid var(--ac);box-shadow:0 4px 12px #0005}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl:not(:has(#openCtrlBody[hidden])) .card-head{position:sticky;top:0;z-index:8;margin:0 -12px 6px;padding:8px 12px 6px;background:var(--p);box-shadow:0 6px 8px -8px rgba(0,0,0,.7)}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl:has(#openCtrlBody[hidden]) .card-head{position:static;margin:0;padding:0;box-shadow:none}
+ #t-train[data-view="menu"][data-mode="openings"] #openCtrl #mOpenStartBtn{margin-bottom:10px}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-catalog{max-height:min(46dvh,360px);overflow-y:auto}
  #t-train[data-view="menu"][data-mode="openings"] #openCtrl .study-chapters{max-height:none}
 }
@@ -1566,4 +1576,13 @@ body.pure-game .set-row:has(#depth){display:none!important}
 /* ===== Telefon: podpowiedź trenera tylko w dymku nad planszą (bez duplikatu pod planszą i migotania wysokości) ===== */
 @media(max-width:760px){
  #t-train[data-view="board"] #mSmallPrint{display:none!important}
+ /* Zwijane opisy (<details class="more-det">) jak pozostałe nagłówki paneli: pełna szerokość, pogrubienie, ▸/▾, sticky przy przewijaniu treści */
+ details.more-det{max-width:100%}
+ details.more-det>summary{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;width:100%;margin:0;padding:7px 10px;font-weight:800;font-size:13.5px;line-height:1.3;color:#f5f0e3;background:var(--p2);border:1px solid var(--line);border-radius:8px;list-style:none}
+ details.more-det[open]>summary{margin-bottom:6px}
+ details.more-det>summary::-webkit-details-marker{display:none}
+ details.more-det>summary::before{content:"▸";flex:none;color:var(--ac);font-size:12px;font-weight:800}
+ details.more-det[open]>summary::before{content:"▾"}
+ #mCoachBubble details.opp-err-det>summary{width:auto}
+ #pop:not(.open) #popToggle{position:static}
 }
