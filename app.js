@@ -6796,9 +6796,9 @@ function initMobileUI(){
   const rc0=$('#retryTrainerCard');
   const wrap=document.createElement('div');wrap.id='mTrainWrap';
   wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div></div>`;
-  {const holder=$('#mTrainHolder');if(holder){const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=()=>{const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};holder.append(cb);}}
   const movesStrip=document.createElement('div');movesStrip.id='mTrainMoves';movesStrip.setAttribute('aria-label','Notacja ruchów');
   wrap.insertBefore(movesStrip,wrap.firstChild);
+  {const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=()=>{const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};wrap.insertBefore(cb,wrap.querySelector('#mTrainHolder'));}
   const small=document.createElement('div');small.id='mSmallPrint';
   const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact,b)});

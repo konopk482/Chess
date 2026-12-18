@@ -47,7 +47,7 @@
 - **`undoMove` gdy zaczyna silnik** (`app.js:3188`): cofnięcie zdejmuje tylko ruch silnika, a `afterMove` go powtarza. Cofać do ostatniej pozycji z ruchem gracza; w przeciwnym razie `startPlay`.
 - **`openingsEngineReply` timeout** (`app.js:5653`): natywne Elo bez `timeoutMs` wpada w domyślne 45 s. Dodać `timeoutMs:8000` jak w `chooseEngineMove` (`app.js:4687`).
 
-### [ ] PR-2 — F-1: `#mCoachBubble` na telefonie [wymaga D-1]
+### [x] PR-2 — F-1: `#mCoachBubble` na telefonie [wymaga D-1]
 - **Zrzut:** `plan-screenshots/phone-openings.png`.
 - **Przyczyna:** w `initMobileUI` (`app.js:6796`) `$('#mTrainHolder')` jest szukany w dokumencie, zanim `wrap` trafi do DOM. Komentarze ze studium Lichess lądują tylko w `#mSmallPrint`.
 - **Zakres:** szukać wewnątrz `wrap` albo tworzyć po dołączeniu, zweryfikować `renderMobileCoachBubble`, umieścić wg D-1. Nie zmieniać stylów reszty ekranu.

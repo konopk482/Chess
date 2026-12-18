@@ -1436,6 +1436,7 @@ html,body{touch-action:pan-x pan-y}
  #mCoachBubble .coach-explain{margin:0;padding:0;background:transparent;border:0;font-size:inherit;line-height:inherit;color:inherit}
  #mCoachBubble .coach-explain .coach-mv{color:#1f6b33;font-weight:800}
  #mCoachBubble .coach-explain b{color:#111}
+ #mTrainWrap>#mCoachBubble{position:static;align-self:stretch;width:auto;max-width:none;margin:0 0 4px;top:auto;left:auto;z-index:auto}
 }
 
 /* ===== Przeciąganie figury: animacja podniesienia, płynne prowadzenie i opuszczenia ===== */
