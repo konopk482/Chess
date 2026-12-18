@@ -432,7 +432,7 @@ details.more-det ul{margin:4px 0 4px;padding-left:18px}
 #pop .hint details.more-det{margin-left:30px}
 /* ===== #pop — desktop (≥1024 px) ===== */
 @media(min-width:1024px) and (min-height:640px){
- #rightCol>#pop{flex:0 1 auto;min-height:0;max-height:30%;overflow-y:auto}
+ #rightCol>#pop{flex:none;min-height:0;max-height:none;overflow:visible}
 }
 /* ===== #pop — tablet i telefon (≤1023 px) ===== */
 @media(max-width:1023px){
@@ -666,23 +666,28 @@ details#sumCard:not([open])>summary{margin:0}
  .eng-panel{margin-top:8px}
  .eng-line{font-size:13px}
 
- #rightCol{height:100%;min-height:0;overflow:hidden}
+ /* Prawa kolumna przewija się w całości (także na niskich oknach 640–760 px) — nic nie jest ucięte. */
+ #rightCol{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:4px;margin-right:-4px}
  #rightCol>*{flex:none}
- #rightCol>#t-games,#rightCol>#t-analysis,#rightCol>#t-train,#rightCol>#t-ai{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px;margin-right:-4px}
- #rightCol>#turnLog{max-height:36%;overflow-y:auto}
+ #rightCol>#turnLog{max-height:none;overflow-y:auto}
+ #rightCol>#pop{flex:none;max-height:none;overflow:visible}
 
+ #rightCol>#t-games{flex:1 1 auto;min-height:0;overflow-y:auto}
  #rightCol>#t-games:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
  #t-games>*{flex:none}
  #t-games>#list{flex:1 1 auto;min-height:110px;max-height:none}
 
- #rightCol>#t-analysis:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+ /* Analiza: podsumowanie ma pełną, czytelną wysokość (bez mikro-przewijania), notacja stałą wysokość. */
+ #rightCol>#t-analysis:not([hidden]){display:flex;flex-direction:column;overflow:visible}
  #t-analysis>*{flex:none}
- #t-analysis>#sumCard{flex:0 1 auto;max-height:42%;overflow-y:auto}
- #t-analysis>.card:last-child{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column;overflow:hidden;margin-bottom:0}
+ #t-analysis>#sumCard{max-height:none;overflow:visible}
+ #t-analysis>.card:last-child{flex:none;display:flex;flex-direction:column;overflow:hidden;margin-bottom:10px}
  #t-analysis>.card:last-child>*{flex:none}
  #t-analysis #moves{flex:1 1 auto;min-height:0;max-height:none;align-content:start}
 
- #rightCol>#t-ai:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+ /* Trening: naturalna wysokość paneli — kontrolki kursu są zawsze osiągalne po przewinięciu kolumny. */
+ #rightCol>#t-train{flex:none;min-height:0;overflow:visible}
+ #rightCol>#t-ai:not([hidden]){display:flex;flex-direction:column;overflow:hidden;flex:1 1 auto;min-height:0}
  #t-ai>.card{flex:none}
  #t-ai>.card:last-child{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
  #t-ai .ai-log{flex:1 1 auto;max-height:none;min-height:70px}
@@ -1046,7 +1051,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  .m-rv-badge span{display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:29px;padding:0 5px;border-radius:50%;font-weight:800;font-size:12.5px;white-space:nowrap}
  .m-rv-extra{font-size:12px;color:var(--mu);text-align:center;margin:6px 0 2px}
  .m-rv-wait{padding:16px 6px;font-size:13px;color:var(--mu);text-align:center}
- .m-rv-start{width:100%;padding:15px 12px;border-radius:10px;background:#6dbb45;color:#fff;font-weight:800;font-size:17px;border:0;margin-top:10px;box-shadow:0 4px 14px #0006}
+ .m-rv-start{width:100%;padding:15px 12px;border-radius:10px;background:var(--ac);color:#1b1305;font-weight:800;font-size:17px;border:0;margin-top:10px;box-shadow:0 4px 14px #0006}
  .m-rv-start:disabled{opacity:.4;background:#4a5560}
  .m-rv-new{width:100%;padding:12px;margin-top:8px;border-radius:10px;background:#343c44;font-weight:700;font-size:14px}
 
@@ -1132,9 +1137,9 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
 @media(max-width:760px){
  /* Plansza w trybach treningowych wyśrodkowana (holder + dymek przy planszy) */
  #mTrainWrap{display:none}
- #t-train[data-view="board"] #mTrainWrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;align-items:center;justify-content:center;padding:4px 0;overflow:hidden}
+ #t-train[data-view="board"] #mTrainWrap{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;align-items:center;justify-content:flex-start;padding:4px 0 0;overflow:hidden}
  #t-train[data-view="menu"] #mTrainWrap{display:none}
- #mTrainHolder{position:relative;width:fit-content;max-width:100%}
+ #mTrainHolder{position:relative;flex:1 1 auto;min-height:0;width:100%;max-width:100%;display:flex;align-items:center;justify-content:center}
  #mTrainBoard{display:block;flex:none;padding:0;width:auto}
  #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:0 auto}
  #t-train[data-view="board"] #boardBlock .bw{width:100%}
@@ -1170,8 +1175,8 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #sideSettings .open-keep,#sideSettings .sopt label,#sideSettings .qb-elo{font-size:15px}
 }
 @media(max-width:760px){
- #sideSettings .set-tabs{top:-12px;margin:-4px -4px 8px;padding:6px 4px}
- #sideSettings .set-tabs button{font-size:12.5px;padding:7px 8px}
+ #sideSettings .set-tabs{top:-12px;margin:-4px -4px 8px;padding:6px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #sideSettings .set-tabs button{font-size:12.5px;padding:7px 8px;flex:none;width:100%}
  #sideSettings .set-lines .qb-layer{font-size:15.5px}
  #sideSettings .set-grp .row.set-row label{font-size:14.5px}
  #sideSettings .set-grp select{font-size:15px;padding:6px 8px}
@@ -1481,8 +1486,10 @@ html,body{touch-action:pan-x pan-y}
 #mThermoBtn:not(.on)::after{content:"";position:absolute;left:50%;top:50%;width:28px;height:2px;border-radius:2px;background:#f5f0e3;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none;opacity:.9}
 
 .m-info-btn{position:relative}
+.m-info-btn .mi-emoji{display:inline-block;line-height:1}
 .m-info-btn[data-info="train"].on,.m-info-btn[data-info="review"].on{background:var(--p2);color:var(--tx);border-color:var(--line)}
-.m-info-btn[data-info="train"]:not(.on)::after,.m-info-btn[data-info="review"]:not(.on)::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:2px;border-radius:2px;background:#f5f0e3;transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none;opacity:.9}
+.m-info-btn[data-info="train"]:not(.on) .mi-emoji,.m-info-btn[data-info="review"]:not(.on) .mi-emoji{opacity:.72;filter:grayscale(.55) brightness(.95)}
+.m-info-btn[data-info="train"]:not(.on)::after,.m-info-btn[data-info="review"]:not(.on)::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:2px;border-radius:2px;background:#f0f4f8;box-shadow:0 0 0 1.5px var(--p2);transform:translate(-50%,-50%) rotate(-45deg);pointer-events:none;opacity:.95}
 
 .qb-btn.on{background:var(--p2);color:var(--tx);border-color:var(--line);font-weight:inherit;box-shadow:none}
 .qb-btn.on:hover:not(:disabled){border-color:var(--ac)}
@@ -1504,13 +1511,13 @@ html,body{touch-action:pan-x pan-y}
 
 /* ===== Telefon: Game Review — oceny ruchów pod notacją i nad szachownicą, strzałki Wstecz/Dalej pod planszą ===== */
 @media(max-width:760px){
- #mRvBoardWrap{flex:none;padding:2px 0 4px;overflow:visible}
+ #mRvBoardWrap{flex:1 1 auto;min-height:0;padding:2px 0 4px;overflow:hidden}
  #mRvNav{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left));background:var(--p)}
  #mRvNav button{flex:1 1 0;max-width:170px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:9px;background:var(--p2);border:1px solid var(--line);color:#e9edf1;font-size:13.5px;font-weight:700}
  #mRvNav button span{font-size:17px;line-height:1}
  #mRvNav button small{font-size:13px;line-height:1.1}
  #mRvNav button:disabled{opacity:.35}
- #mRvReview #mRvBottom{margin-top:auto}
+ #mRvReview #mRvBottom{margin-top:0}
  #mRvReview #mRvBottom button{max-width:42%}
  #mSmallPrint:empty{display:none}
 }

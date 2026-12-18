@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#181c20">
+<title>Test Harness — iPhone</title>
+<link rel="stylesheet" href="/__harness__/harness.css">
+</head>
+<body>
+<iframe id="appFrame" title="Testowana aplikacja" src="about:blank"></iframe>
+
+<main id="panel">
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1>🎛 Test Harness <span class="tag">iPhone</span></h1>
+        <p class="sub" id="serverLine">Serwer: ładowanie…</p>
+      </div>
+      <span id="statusPill" class="pill">Gotowy</span>
+    </div>
+    <div id="deviceBox" class="device-box"></div>
+  </header>
+
+  <section class="actions">
+    <button id="runBtn" type="button" class="pri">▶ Uruchom wszystkie testy</button>
+    <div class="actions-row">
+      <button id="previewBtn" type="button">👁 Podgląd aplikacji</button>
+      <button id="reloadBtn" type="button">↻ Odśwież app</button>
+    </div>
+  </section>
+
+  <section id="summary" class="summary" hidden></section>
+
+  <section id="results" class="results" aria-live="polite"></section>
+
+  <footer class="foot">
+    <p>Wyniki są wysyłane na Maca — zobaczysz je w terminalu oraz w pliku
+      <code>tools/iphone-harness/results/last-run.json</code>.</p>
+    <p class="muted" id="saveState">Testy uruchamiają się w prawdziwej przeglądarce iPhone'a. Aplikacja działa w ukrytej ramce na tym samym originie.</p>
+  </footer>
+</main>
+
+<button id="backBtn" type="button">← Wróć do testów</button>
+
+<script src="/__harness__/harness.js"></script>
+</body>
+</html>

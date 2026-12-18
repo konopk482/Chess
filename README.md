@@ -50,6 +50,7 @@ Klucze API (AI, token Lichess) każda osoba wpisuje u siebie. Są zapisywane trw
 - `index.html`, `style.css`, `app.js`, `pieces.js`, `openings-db.js` – aplikacja (`pieces.js` zawiera figury SVG – licencje i atrybucja w `pieces-LICENSES.md`)
 - `pwa.js`, `sw.js`, `manifest.json`, `icons/` – PWA (offline, instalacja)
 - `vendor/` – chess.js oraz Stockfish 19 Lite (WASM, licencja GPL-3.0 – patrz `STOCKFISH-LICENSE-GPL3.txt`)
+- `tools/iphone-harness/` – test harness na iPhone'a przez Wi-Fi (15 testów funkcji i stylu, patrz `tools/iphone-harness/README.md`)
 
 ## Uwagi
 - Dźwięki ruchów i zdarzeń są syntezowane w przeglądarce (Web Audio API) — własne, bez plików zewnętrznych, działają offline. W Ustawieniach jest przełącznik dźwięków, wybór trzech zestawów (Drewno, Marimba, Kryształ) i przyciski odsłuchu. Ustawienia (warstwy Linie: Silnik / Popularne / Zagrożenia, Elo, głębokość analizy, przeciwnik, tryb odpowiedzi, tryb i kolor kursu, kolor otwarć) zapisują się na urządzeniu i są przywracane po odświeżeniu.

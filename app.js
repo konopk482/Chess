@@ -5417,7 +5417,8 @@ function renderOpenInfo(){
  if(o&&o.study){
   const ch=o.studyChapter;
   if(!ch){setOpeningBanner(null);return}
-  const nm=(STUDY.name?STUDY.name+' — ':'')+(ch.name||'Rozdział');
+  const course=STUDY.name||'',chapter=ch.name||'Rozdział';
+  const nm=(course&&course!==chapter)?course+' — '+chapter:(chapter||course);
   setOpeningBanner({eco:'',name:nm},'Kurs:');
   return;
  }
@@ -5783,7 +5784,7 @@ renderStudyCatalog('');
    studiów, więc kursy z Lichess wczytuje się po linku lub ID studium. */
 async function searchLichessStudies(q){
  const st=$('#studyStatus'),box=$('#studyResults');
- q=String(q||'').trim();if(!q){if(st)st.textContent='Wpisz nazwę otwarcia, np. Scotch, Sycylijska, Włoska, Gambit Evansa.';return}
+ q=String(q||'').trim();if(!q){if(box)box.innerHTML='';renderStudyCatalog('');if(st)st.textContent='Wpisz nazwę otwarcia, np. Scotch, Sycylijska, Włoska, Gambit Evansa.';return}
  if(box)box.innerHTML='';
  renderStudyCatalog(q);
  const localN=searchLocalOpenings(q).length;
@@ -7410,7 +7411,7 @@ async function askAI(q){
 function isPhoneUI(){return !!(window.matchMedia&&window.matchMedia('(max-width: 760px)').matches)}
 const MUI={screen:null,inited:false,lastTrain:null,reviewView:'home',trainView:'menu',trainMode:null,coach:true,chartHidden:false};
 let mOverlayKind=null,mOverlayOwner=null,mOverlayBlockUntil=0,mOverlayReady=false,mOverlayMovesAnchor=null;
-function mInfoBtnHtml(kind){return `<button type="button" class="m-info-btn" data-info="${kind}" aria-label="Szczegóły" title="Szczegóły" aria-expanded="false">💡</button>`}
+function mInfoBtnHtml(kind){return `<button type="button" class="m-info-btn" data-info="${kind}" aria-label="Szczegóły" title="Szczegóły" aria-expanded="false"><span class="mi-emoji" aria-hidden="true">💡</span></button>`}
 function mMakeHead(title,withInfo){
  const d=document.createElement('div');d.className='m-head';
  d.innerHTML=`<button type="button" class="m-back" aria-label="Wróć" title="Wróć">←</button><div class="m-title">${esc(title)}</div><div class="m-head-actions">${withInfo?mInfoBtnHtml('train'):''}</div>`;
