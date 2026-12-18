@@ -3412,7 +3412,7 @@ function draw(){
  if(isPhoneUI()&&MUI.inited){
   if(MUI.screen==='analysis')renderMobileReview();
   else if(MUI.screen==='retry'||MUI.screen==='openings'||MUI.screen==='play')renderMobileTrain();
-  updatePhoneEmptyState();updatePhoneTitle();
+  updatePhoneEmptyState();updatePhoneMainNav();updatePhoneTitle();
   mOverlayRefresh();
  }
  if(aidsOn()&&S.mode!='retry'&&S.mode!='openings'&&!S.prev&&!PEEK.data&&!(S.mode==='view'&&$('#t-train')&&!$('#t-train').hidden))ensurePop(V);
@@ -7563,6 +7563,15 @@ function updatePhoneTitle(){
  const h=`Partia: ${esc(short(hd.White))} – ${esc(short(hd.Black))}`;
  if(t.innerHTML!==h)t.innerHTML=h;
 }
+function updatePhoneMainNav(){
+ const nav=$('#mMainNav');if(!nav)return;
+ const loaded=isPhoneUI()&&MUI.inited&&S.mode==='view'&&Array.isArray(S.moves)&&S.moves.length>0;
+ nav.hidden=!loaded;
+ if(!loaded)return;
+ const pb=nav.querySelector('[data-nav="p"]'),nb=nav.querySelector('[data-nav="n"]');
+ if(pb)pb.disabled=S.ply<=0;
+ if(nb)nb.disabled=S.ply>=S.moves.length;
+}
 function updatePhoneEmptyState(){
  const card=$('#mEmptyState');if(!card)return;
  const empty=isPhoneUI()&&MUI.inited&&!(S.moves&&S.moves.length);
@@ -7695,7 +7704,7 @@ function initMobileUI(){
  if(menuBtn)menuBtn.onclick=()=>{if(!sm)return;const open=!sm.classList.contains('open');sm.classList.toggle('open',open);syncInertPanels();menuBtn.setAttribute('aria-expanded',String(open));const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded',String(open))};
  const mc=$('#mMenuClose');if(mc)mc.onclick=()=>closeSideMenu();
  const gb=$('#mGamesBtn');if(gb)gb.onclick=()=>phoneNav('games');
- updatePhoneEmptyState();updatePhoneTitle();
+ updatePhoneEmptyState();updatePhoneMainNav();updatePhoneTitle();
  /* Na telefonie ustawienia linii i Elo z paska pod planszą przenosimy do menu (☰) */
  $$('#mTabBar [data-mnav]').forEach(b=>b.onclick=()=>{const k=b.dataset.mnav;if(k==='main')mCloseScreen();else phoneNav(k)});
 }

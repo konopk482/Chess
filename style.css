@@ -1017,6 +1017,13 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  #mEmptyState p{margin:0 0 10px;color:var(--tx);font-size:14px;line-height:1.45}
  #mEmptyState .m-empty-btn{width:100%;min-height:44px;font-weight:700;background:var(--ac);color:#1b1305;border-color:var(--ac)}
  body:has(#mEmptyState:not([hidden])) #centerCol #boardBlock{width:min(calc(100vw - 8px),calc(100dvh - 326px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ /* Partia: przyciski przewijania ruchów pod planszą, widoczne po wczytaniu partii */
+ #mMainNav{display:flex;align-items:center;justify-content:center;gap:10px;flex:none;order:2;width:min(calc(100vw - 8px),calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));margin:8px auto 0}
+ #mMainNav button{flex:1 1 0;min-width:0;max-width:170px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:9px;background:var(--p2);border:1px solid var(--line);color:#e9edf1;font-size:13.5px;font-weight:700;white-space:nowrap}
+ #mMainNav button span{font-size:17px;line-height:1}
+ #mMainNav button small{font-size:13px;line-height:1.1}
+ #mMainNav button:disabled{opacity:.35}
+ body:has(#mMainNav:not([hidden])) #centerCol #boardBlock{width:min(calc(100vw - 8px),calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
  #mAppCard .m-app-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
  #mAppCard .net-status{height:32px;padding:0 10px;font-size:13px}
  #mAppCard .install-btn{height:44px;padding:0 14px;font-size:14px}
@@ -1562,10 +1569,12 @@ body.pure-game .set-row:has(#depth){display:none!important}
 
 /* ===== PR-14: telefon w poziomie — dymek trenera obok planszy (nie ściska jej), czysta gra mieści kontrolki ===== */
 @media(max-width:760px) and (orientation:landscape) and (max-height:500px){
+ #mMainNav button small{display:none}
+ #mMainNav button{padding:7px 4px;gap:0}
  #t-train[data-view="board"] #mTrainWrap{flex-direction:row;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:4px 10px;padding:4px 8px}
  #t-train[data-view="board"] #mTrainMoves{flex:1 0 100%;width:100%;margin:0}
  #mTrainWrap>#mCoachBubble{flex:0 1 260px;width:auto;max-width:none;height:84px;max-height:84px;min-height:0;align-self:center;margin:0;overflow-y:auto}
- #mTrainHolder{flex:none}
+ #mTrainHolder{flex:none;width:auto;min-height:0;display:block}
  #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 }
 @media(min-width:761px) and (max-width:1023px) and (orientation:landscape) and (max-height:500px){
