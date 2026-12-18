@@ -532,7 +532,7 @@
         refresh();
         ctx.check('Trening: plansza w widoku gry', !!d.querySelector('#mTrainBoard #board') && d.querySelectorAll('#board .sq').length === 64);
         ctx.check('Trening: pasek akcji widoczny', visible(w, d.querySelector('#mPlayBar')) &&
-          visible(w, d.querySelector('#mPlayBar [data-mact="undo"]')));
+          visible(w, d.querySelector('#playUndoBtn')));
         ctx.check('Trening: tytuł „Wolny trening”',
           (d.querySelector('#t-train > .m-head .m-title')?.textContent || '').trim() === 'Wolny trening');
         await backToMain('play');
@@ -616,7 +616,7 @@
           ctx.d.querySelector('#mTrainBoard #board'),
           { timeout: 4000, label: 'ekran Wolny trening' });
 
-        ctx.require('przycisk cofania jest widoczny', visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="undo"]')));
+        ctx.require('przycisk cofania jest widoczny', visible(ctx.w, ctx.d.querySelector('#playUndoBtn')));
         ctx.check('przed ruchem pion stoi na e2', /e2, białe pionek/.test(sqLabel(ctx, 'e2')), sqLabel(ctx, 'e2'));
 
         // 1) Kliknięcie dotykiem: e2 → e4
@@ -636,7 +636,7 @@
           ctx.d.querySelectorAll('#mTrainMoves .m-tm-tok').length >= 1 && /e4/.test(strip?.textContent || ''),
           (strip?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50));
 
-        await tap(ctx, '#mPlayBar [data-mact="undo"]');
+        await tap(ctx, '#playUndoBtn');
         await ctx.waitFor(() => /e2, białe pionek/.test(sqLabel(ctx, 'e2')) && /e4, pole puste/.test(sqLabel(ctx, 'e4')),
           { timeout: 3000, label: 'cofnięcie ruchu' });
         ctx.check('cofnięcie przywraca pozycję startową',
@@ -652,7 +652,7 @@
           { timeout: 3000, label: 'upuszczenie figury na e4' });
         ctx.check('drag & drop wykonuje ruch e2→e4', /e4, białe pionek/.test(sqLabel(ctx, 'e4')));
         ctx.check('po upuszczeniu ghost znika', !ctx.d.querySelector('.ghost'));
-        await tap(ctx, '#mPlayBar [data-mact="undo"]');
+        await tap(ctx, '#playUndoBtn');
         await ctx.waitFor(() => /e2, białe pionek/.test(sqLabel(ctx, 'e2')), { timeout: 3000, label: 'cofnięcie po drag & drop' });
       }
     },
@@ -697,7 +697,7 @@
         await tap(ctx, first);
 
         await ctx.waitFor(() => ctx.d.querySelector('#t-train').dataset.view === 'board' &&
-          visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="startCourse"]')),
+          visible(ctx.w, ctx.d.querySelector('#mTrainNav [data-mact="startCourse"]')),
           { timeout: 6000, label: 'podgląd pozycji końcowej kursu' });
 
         const bubble = ctx.d.querySelector('#mCoachBubble');
@@ -706,11 +706,11 @@
           visible(ctx.w, bubble) && /Pozycja końcowa|Cel otwarcia/.test(bubble?.textContent || ''),
           (bubble?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90));
         ctx.check('podgląd kursu: przycisk „Rozpocznij kurs” widoczny',
-          visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="startCourse"]')));
+          visible(ctx.w, ctx.d.querySelector('#mTrainNav [data-mact="startCourse"]')));
 
-        await tap(ctx, '#mPlayBar [data-mact="startCourse"]');
-        await ctx.waitFor(() => !ctx.d.querySelector('#mPlayBar [data-mact="startCourse"]') &&
-          !!ctx.d.querySelector('#mPlayBar [data-mact="next"]') &&
+        await tap(ctx, '#mTrainNav [data-mact="startCourse"]');
+        await ctx.waitFor(() => !ctx.d.querySelector('#mTrainNav [data-mact="startCourse"]') &&
+          !!ctx.d.querySelector('#mTrainNav [data-mact="next"]') &&
           ctx.d.querySelector('#mCoachBubble') && !ctx.d.querySelector('#mCoachBubble').hidden,
           { timeout: 8000, label: 'start kursu i podpowiedź trenera' });
 
@@ -719,7 +719,7 @@
           visible(ctx.w, bubble2) && (bubble2?.textContent || '').trim().length > 0,
           (bubble2?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90));
         ctx.check('przycisk „Zagraj ruch” jest dostępny',
-          visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="next"]')));
+          visible(ctx.w, ctx.d.querySelector('#mTrainNav [data-mact="next"]')));
 
         // Błędny ruch (f2–f3) → lekcja trenera, potem cofnięcie
         await touchTap(ctx, 'f2');
@@ -730,13 +730,13 @@
         ctx.check('błędny ruch pokazuje lekcję trenera', true,
           (ctx.d.querySelector('#mCoachBubble')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80));
 
-        await tap(ctx, '#mPlayBar [data-mact="undo"]');
+        await tap(ctx, '#mTrainNav [data-mact="undo"]');
         await ctx.waitFor(() => /f2, białe pionek/.test(sqLabel(ctx, 'f2')) && /f3, pole puste/.test(sqLabel(ctx, 'f3')),
           { timeout: 3000, label: 'cofnięcie błędnego ruchu w kursie' });
         ctx.check('cofnięcie przywraca pozycję kursu', /f2, białe pionek/.test(sqLabel(ctx, 'f2')));
 
         // Poprawny ruch przyciskiem „Zagraj ruch” (Tryb Nauki)
-        await tap(ctx, '#mPlayBar [data-mact="next"]');
+        await tap(ctx, '#mTrainNav [data-mact="next"]');
         await ctx.waitFor(() => ctx.d.querySelectorAll('#mTrainMoves .m-tm-tok').length >= 1 &&
           /e4/.test(ctx.d.querySelector('#mTrainMoves')?.textContent || ''),
           { timeout: 5000, label: 'poprawny ruch e4 w notacji kursu' });
@@ -1186,10 +1186,10 @@
           { timeout: 5000, label: 'katalog Otwarć' });
         await tap(ctx, '#studyCatalog .cat-item[data-course]');
         await ctx.waitFor(() => ctx.d.querySelector('#t-train').dataset.view === 'board' &&
-          visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="startCourse"]')),
+          visible(ctx.w, ctx.d.querySelector('#mTrainNav [data-mact="startCourse"]')),
           { timeout: 6000, label: 'podgląd kursu' });
-        await tap(ctx, '#mPlayBar [data-mact="startCourse"]');
-        await ctx.waitFor(() => !!ctx.d.querySelector('#mPlayBar [data-mact="next"]'),
+        await tap(ctx, '#mTrainNav [data-mact="startCourse"]');
+        await ctx.waitFor(() => !!ctx.d.querySelector('#mTrainNav [data-mact="next"]'),
           { timeout: 6000, label: 'plansza kursu' });
 
         const head = rectOf(ctx.w, ctx.d.querySelector('#t-train > .m-head'));
@@ -1342,7 +1342,7 @@
           { timeout: 5000, label: 'katalog Otwarć w poziomie' });
         await tap(ctx, '#studyCatalog .cat-item[data-course]');
         await ctx.waitFor(() => ctx.d.querySelector('#t-train').dataset.view === 'board' &&
-          visible(ctx.w, ctx.d.querySelector('#mPlayBar [data-mact="startCourse"]')),
+          visible(ctx.w, ctx.d.querySelector('#mTrainNav [data-mact="startCourse"]')),
           { timeout: 6000, label: 'podgląd kursu w poziomie' });
         const bubble = rectOf(ctx.w, ctx.d.querySelector('#mCoachBubble'));
         const board = rectOf(ctx.w, ctx.d.querySelector('#board'));

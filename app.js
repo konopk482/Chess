@@ -3648,6 +3648,7 @@ if($('#playHereBtn'))$('#playHereBtn').onclick=playFromCurrentPosition;
 if($('#playResignBtn'))$('#playResignBtn').onclick=()=>resignPurePlay();
 if($('#playReviewNowBtn'))$('#playReviewNowBtn').onclick=()=>startSuspendedReview();
 if($('#playReviewBtn'))$('#playReviewBtn').onclick=()=>finishPlayToReview();
+if($('#playUndoBtn'))$('#playUndoBtn').onclick=()=>undoMove();
 const TABS=['games','analysis','train','ai'];
 function tab(t){
  if(isPhoneUI()){
@@ -5122,13 +5123,15 @@ function renderPlayControls(){
   if(banner._h!==t){banner._h=t;banner.textContent=t}
   banner.hidden=!end;
  }
- const resign=$('#playResignBtn'),now=$('#playReviewNowBtn'),rev=$('#playReviewBtn');
+ const resign=$('#playResignBtn'),now=$('#playReviewNowBtn'),rev=$('#playReviewBtn'),undo=$('#playUndoBtn');
  if(resign)resign.hidden=!!end;
  if(now)now.hidden=!!end;
  if(rev)rev.hidden=!end;
+ if(undo)undo.hidden=!!end;
  const cnt=PL&&Array.isArray(PL.hist)?PL.hist.length:0;
  if(now)now.disabled=!cnt;
  if(rev)rev.disabled=!cnt;
+ if(undo)undo.disabled=!cnt;
 }
 function capturePlaySnapshot(){
  const hv=(PL&&Array.isArray(PL.hist))?PL.hist:[];
@@ -7673,13 +7676,15 @@ function initMobileUI(){
   const orderEls=['#studyCoach','#trainMsgCard','#retryBox','#openCtrl','#retryTrainerCard','#turnLog','#trainMoves','#pop'].map(s=>$(s)).filter(Boolean);
   const rc0=$('#retryTrainerCard');
   const wrap=document.createElement('div');wrap.id='mTrainWrap';
-  wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div></div>`;
+  wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div><div id="mTrainNav" class="m-train-nav" role="group" aria-label="Akcje treningu" hidden></div></div>`;
   const movesStrip=document.createElement('div');movesStrip.id='mTrainMoves';movesStrip.setAttribute('aria-label','Notacja ruchów');
   wrap.insertBefore(movesStrip,wrap.firstChild);
   {const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=e=>{if(e.target&&e.target.closest&&e.target.closest('details,summary'))return;const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};wrap.insertBefore(cb,wrap.querySelector('#mTrainHolder'));}
   const small=document.createElement('div');small.id='mSmallPrint';
   const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact,b)});
+  const tnav=wrap.querySelector('#mTrainNav');
+  if(tnav)tnav.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact,b)});
   const body=document.createElement('div');body.id='mTrainBody';body.className='m-screen-body';
   kids.forEach(k=>body.append(k));
   orderEls.forEach(el=>body.append(el));
@@ -7912,39 +7917,46 @@ function renderMobileTrain(){
  const mode=(isPhoneUI()&&MUI.trainMode)?MUI.trainMode:S.mode;
  const menuView=(MUI.trainView==='menu')&&(mode==='openings'||mode==='retry');
  tr.dataset.view=menuView?'menu':'board';
- const bar=$('#mPlayBar');
- if(bar){
-  let btns='';
-  if(mode==='play'){
-   btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button>`;
-  }else if(mode==='openings'){
-   const o=S.open,finished=!!(o&&o.finished),smode=studyMode();
-   const navBtns=`<button type="button" data-mact="undo" title="Poprzedni ruch" aria-label="Poprzedni ruch"><span>◀</span><small>Wstecz</small></button>`;
-   if(o&&o.study){
-    const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
-    const base=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+navBtns;
-    if(o.preview)btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+courseBtn+`<button type="button" data-mact="startCourse" class="pri"><span>▶</span><small>Rozpocznij kurs</small></button>`;
-    else if(smode==='learn')btns=base+`<button type="button" data-mact="next"${finished?' disabled':''}><span>▶</span><small>Zagraj ruch</small></button>`+courseBtn;
-    else if(smode==='normal')btns=base+(finished?'':`<button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="next"><span>▶</span><small>Pokaż ruch</small></button>`)+courseBtn;
-    else btns=base+courseBtn;
-   }else{
-    const hasLesson=!!(o&&o.lesson&&!o.lesson.continued);
-    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`+navBtns+`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button><button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa"><span>▶</span><small>Podpowiedź</small></button>${hasLesson?`<button type="button" data-mact="continueOpen"><span>▶</span><small>Graj dalej</small></button>`:''}`;
-   }
-  }else if(mode==='retry'){
-   const rr=S.retry;
-   if(rr&&(rr.anim||rr.badAnim)){
-    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="back"><span>↩</span><small>Wróć</small></button>`;
-   }else if(rr&&rr.show&&!rr.contDone){
-    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="cont"><span>▶</span><small>Kontynuacja</small></button><button type="button" data-mact="back"><span>↩</span><small>Wróć</small></button>`;
-   }else{
-    btns=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show"><span>👁</span><small>Rozwiązanie</small></button><button type="button" data-mact="badCont" title="Pokaż kontynuację złego ruchu" aria-label="Pokaż kontynuację złego ruchu"><span>↯</span><small>Zły wariant</small></button>`;
-   }
+ const bar=$('#mPlayBar'),nav=$('#mTrainNav');
+ let barHtml='',navHtml='';
+ if(mode==='play'){
+  const pure=isPurePlayMode();
+  if(!pure)navHtml=`<button type="button" data-mact="undo"><span>↶</span><small>Cofnij</small></button>`;
+  barHtml=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button><button type="button" data-mact="reset"><span>↺</span><small>Reset</small></button>`;
+ }else if(mode==='openings'){
+  const o=S.open,finished=!!(o&&o.finished),smode=studyMode();
+  const navBtns=`<button type="button" data-mact="undo" title="Poprzedni ruch" aria-label="Poprzedni ruch"><span>◀</span><small>Wstecz</small></button>`;
+  if(o&&o.study){
+   const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
+   const optsBtn=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`;
+   if(o.preview){navHtml=navBtns+`<button type="button" data-mact="startCourse" class="pri"><span>▶</span><small>Rozpocznij kurs</small></button>`;barHtml=optsBtn+courseBtn}
+   else if(smode==='learn'){navHtml=navBtns+(finished?'':`<button type="button" data-mact="next" class="pri"><span>▶</span><small>Zagraj ruch</small></button>`);barHtml=optsBtn+courseBtn}
+   else if(smode==='normal'){navHtml=navBtns+(finished?'':`<button type="button" data-mact="next" class="pri"><span>▶</span><small>Pokaż ruch</small></button>`);barHtml=optsBtn+(finished?'':`<button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button>`)+courseBtn}
+   else{navHtml=navBtns;barHtml=optsBtn+courseBtn}
+  }else{
+   const hasLesson=!!(o&&o.lesson&&!o.lesson.continued);
+   const optsBtn=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`;
+   const courseBtn=`<button type="button" data-mact="openMenu"><span>⚙</span><small>Kurs</small></button>`;
+   const bookBtn=`<button type="button" data-mact="book" class="${o&&o.showBook?'on':''}" title="Podpowiedź książkowa" aria-label="Podpowiedź książkowa"><span>▶</span><small>Podpowiedź</small></button>`;
+   navHtml=navBtns+bookBtn;
+   barHtml=optsBtn+courseBtn+(hasLesson?`<button type="button" data-mact="continueOpen"><span>▶</span><small>Graj dalej</small></button>`:'');
   }
-  const previewNoMoves=mode==='openings'&&S.open&&S.open.study&&S.open.preview;
-  if(btns&&!previewNoMoves)btns+=`<button type="button" data-mact="moves"><span>📜</span><small>Ruchy</small></button>`;
-  if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
+ }else if(mode==='retry'){
+  const rr=S.retry;
+  const optsBtn=`<button type="button" data-mact="opts"><span>☰</span><small>Opcje</small></button>`;
+  if(rr&&(rr.anim||rr.badAnim)){
+   navHtml=`<button type="button" data-mact="back" class="pri"><span>↩</span><small>Wróć</small></button>`;barHtml=optsBtn;
+  }else if(rr&&rr.show&&!rr.contDone){
+   navHtml=`<button type="button" data-mact="cont" class="pri"><span>▶</span><small>Kontynuacja</small></button><button type="button" data-mact="back"><span>↩</span><small>Wróć</small></button>`;barHtml=optsBtn;
+  }else{
+   navHtml=`<button type="button" data-mact="hint"><span>💡</span><small>Podpowiedź</small></button><button type="button" data-mact="show" class="pri"><span>👁</span><small>Rozwiązanie</small></button>`;
+   barHtml=optsBtn+`<button type="button" data-mact="badCont" title="Pokaż kontynuację złego ruchu" aria-label="Pokaż kontynuację złego ruchu"><span>↯</span><small>Zły wariant</small></button>`;
+  }
  }
+ const previewNoMoves=mode==='openings'&&S.open&&S.open.study&&S.open.preview;
+ if(barHtml&&!previewNoMoves)barHtml+=`<button type="button" data-mact="moves"><span>📜</span><small>Ruchy</small></button>`;
+ if(bar&&bar._h!==barHtml){bar._h=barHtml;bar.innerHTML=barHtml}
+ if(nav){if(nav._h!==navHtml){nav._h=navHtml;nav.innerHTML=navHtml}nav.hidden=!navHtml}
  if(menuView)return;
  const small=$('#mSmallPrint');
  let smallText='';
@@ -7988,7 +8000,7 @@ function renderMobileTrain(){
    if(r&&r.tried&&r.tried.cls){const k=CL[r.tried.cls];smallText+=` · ${k[0]} ${k[1]}`}
   }
  }else if(mode==='play'){
-  smallText='';
+  smallText=(!isPurePlayMode()&&PL&&PL.kind==='explore')?'Eksploracja z Analizy — zagraj dowolny ruch, aby sprawdzić wariant.':'';
  }
  if(mode==='openings'&&S.open&&S.open.study&&MUI.trainWarn&&S.open.studyPly===0&&!(S.open.moves||[]).some(m=>m.byUser))smallText=MUI.trainWarn+(smallText?' '+smallText:'');
  const st=(smallText||'').replace(/\s+/g,' ').trim();
