@@ -85,7 +85,7 @@
   - Ocena termometru przechowywana per tryb (`PL.cp`, `S.ana`) zamiast globalnego `curCp`; `cancelPlay` czyści `PL.tl`.
 - **Ryzyko regresji:** pominięcie `PL.kind==='explore'` wyłączy termometr/oceny w eksploracji z Analizy.
 
-### [ ] PR-6 — F-3: izolacja czystego Wolnego treningu
+### [x] PR-6 — F-3: izolacja czystego Wolnego treningu
 - **Zrzut:** `plan-screenshots/phone-play.png` (dowód: termometr „+0.3” i 💡).
 - **Zakres:**
   - Przez `aidsOn()` wyłączyć: strzałki taktyczne `info().a` (`app.js:2389`), teorię (`app.js:2984–2985`) i `ensurePop` (`app.js:3069`), termometr `cp:PL.cp` (`app.js:2390`), `tlMyBadge` (`app.js:2390`), `turnLogHtml` (`app.js:2744–2766, 2816`), 💡 `mOverlayContent` (`app.js:6607–6608`), ikonę „•” w notacji (`app.js:4476, 4464, 4503–4504`).

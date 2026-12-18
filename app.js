@@ -2385,9 +2385,10 @@ function curView(){
  if(S.prev)return{fen:S.prev.fen,last:S.prev.last,arrows:S.prev.arrows,cp:null,badge:null};
  if(S.mode=='play'){
   const h=P.history({verbose:true}).pop();
+  const on=aidsOn();
   /* Kopia tablicy strzałek — do cached info.a dopisujemy strzałkę silnika tylko w lokalnej kopii */
-  const arr=h?info(PL.fens[PL.fens.length-2],h).a.slice():[];
-  return{fen:P.fen(),last:h?[h.from,h.to]:[],arrows:arr,cp:PL.cp,badge:tlMyBadge(PL.tl)};
+  const arr=h&&on?info(PL.fens[PL.fens.length-2],h).a.slice():[];
+  return{fen:P.fen(),last:h?[h.from,h.to]:[],arrows:arr,cp:on?PL.cp:null,badge:on?tlMyBadge(PL.tl):null};
  }
  if(S.mode=='retry'){
   const r=S.retry,i=r.list[r.pos],c=S.cls[i],b=c.best,ms=S.moves[i],arr=[],tr=r.tried||null;
@@ -2725,6 +2726,7 @@ function tlMoveText(entry){
 function tlEvalTxt(cp){return cp==null?'—':evalShort(cp)}
 function tlCollapsed(){return LS.get('tp_turnlog_collapsed',false)===true}
 function turnLogHtml(collapsible){
+ if(!aidsOn())return '';
  const tl=getTL()||tlFresh();
  const modeLbl={play:'Wolny trening',retry:'Powtórka błędu',openings:'Trening otwarć'}[S.mode]||'Trening';
  const my=tl.my,opp=tl.opp;
@@ -2814,7 +2816,7 @@ function turnLogCacheKey(){
 }
 function renderTurnLog(){
  const el=$('#turnLog'),body=$('#turnLogBody');if(!el||!body)return;
- const tt=$('#t-train'),vis=(S.mode==='play'||S.mode==='retry'||S.mode==='openings')&&!(tt&&tt.hidden);
+ const tt=$('#t-train'),vis=(S.mode==='play'||S.mode==='retry'||S.mode==='openings')&&!(tt&&tt.hidden)&&aidsOn();
  el.hidden=!vis;
  el.classList.toggle('collapsed',tlCollapsed());
  if(!vis){if(body.innerHTML)body.innerHTML='';body._tlHtml='';return}
@@ -2959,6 +2961,7 @@ function requestDraw(){
 function draw(){
  if(drawRaf){cancelAnimationFrame(drawRaf);drawRaf=0}
  try{
+ syncPureGame();
  if(PEEK.data&&PEEK.el&&!document.contains(PEEK.el)){PEEK.data=null;PEEK.el=null;PEEK.sticky=false;updatePeekUI()}
  const V=curView(),L=S.layers;
  const ae0=document.activeElement,focusedSq=ae0&&ae0.classList&&ae0.classList.contains('sq')&&ae0.dataset&&SQE[ae0.dataset.sq]===ae0?ae0.dataset.sq:null;
@@ -2980,7 +2983,7 @@ function draw(){
  if(pins.length&&!PIN_CHK[V.fen]&&!($('#anaBtn')&&$('#anaBtn').disabled)&&pinCandidateMoves(V.fen,pins).length)checkPinExceptions(V.fen,pins);
  /* Warstwy przełączane checkboxami: engine / theory / threats; pozostałe (np. blunder w powtórce, podgląd) są zawsze widoczne */
  const raw=(V.arrows||[]).filter(a=>a[4]==='engine'?L.engine:a[4]==='theory'?L.theory:a[4]==='threats'?L.threats:true);
- if(!S.prev&&S.mode!='retry'&&!PEEK.data){
+ if(aidsOn()&&!S.prev&&S.mode!='retry'&&!PEEK.data){
   if(S.mode==='openings'){
    /* W treningu otwarć standardowe strzałki teorii dopiero po włączeniu „Pokaż 3 ruchy książkowe” (brązowe, stonowane) */
    if(S.open&&S.open.showBook){
@@ -3073,7 +3076,7 @@ function draw(){
   updatePhoneEmptyState();updatePhoneTitle();
   mOverlayRefresh();
  }
- if(S.mode!='retry'&&S.mode!='openings'&&!S.prev&&!PEEK.data)ensurePop(V);
+ if(aidsOn()&&S.mode!='retry'&&S.mode!='openings'&&!S.prev&&!PEEK.data&&!(S.mode==='view'&&$('#t-train')&&!$('#t-train').hidden))ensurePop(V);
  if(promo)positionPromo();
  }catch(err){
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')console.error('draw:',err);
@@ -3190,6 +3193,7 @@ function cancelPlay(){
 function isTrainMode(){return S.mode==='play'||S.mode==='retry'||S.mode==='openings'}
 /* Pomoce wg D-5: czysta gra (free/fromPos) bez pomocy; eksploracja z Analizy zawsze je zachowuje. */
 function aidsOn(){return S.mode!=='play'||!!(PL&&PL.kind==='explore')}
+function syncPureGame(){document.body.classList.toggle('pure-game',S.mode==='play'&&!aidsOn())}
 function go(i){
  const prevMode=S.mode,prevPly=S.ply,np=Math.max(0,Math.min(S.fens.length-1,i));
  stopRetryAnim(true);cancelOpenings();clearMarks();
@@ -4501,7 +4505,7 @@ function trainMovesData(){
   fens=o.fens.slice();
  }else if(S.mode==='play'&&P){
   const hv=P.history({verbose:true});
-  items=hv.map(m=>({from:m.from,to:m.to,promotion:m.promotion||'',san:m.san,color:m.color,cls:'good'}));
+  items=hv.map(m=>({from:m.from,to:m.to,promotion:m.promotion||'',san:m.san,color:m.color,cls:aidsOn()?'good':null}));
   fens=PL.fens.slice(0,hv.length+1);
  }else if(S.mode==='retry'&&S.retry){
   const r=S.retry,i=r.list[r.pos];
@@ -4607,6 +4611,8 @@ function startPlay(fen,silent,kind,resume){
  PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now()};S.barCp=null;
  if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+ syncPureGame();
+ if(!aidsOn())cancelNextPopPrefetch();
  msg('');$('#mSmallPrint')&&($('#mSmallPrint').innerHTML='');
  if(!silent)afterMove();else draw();
 }
@@ -4664,11 +4670,14 @@ function applyPlayBestStatus(my){
  if(u===String(PL.branchBest).slice(0,4))my.status='best';
 }
 async function afterMove(){
- const t=++PL.token;requestDraw();
+ const t=++PL.token;syncPureGame();requestDraw();
+ const on=aidsOn();
  if(P.game_over()){
   try{if(P.history({verbose:true}).length){finishPlayToReview();return}}catch(e){}
-  PL.cp=P.in_checkmate()?(P.turn()=='w'?-10000:10000):0;PL.evalFen=P.fen();PL.pv=[];
-  if(PL.tl&&PL.tl.my&&PL.tl.my.pendingEval)updateTlMyEval(PL.tl.my,PL.cp);
+  if(on){
+   PL.cp=P.in_checkmate()?(P.turn()=='w'?-10000:10000):0;PL.evalFen=P.fen();PL.pv=[];
+   if(PL.tl&&PL.tl.my&&PL.tl.my.pendingEval)updateTlMyEval(PL.tl.my,PL.cp);
+  }
   requestDraw();
   const end=gameEndReason(P.fen());
   if(end&&end.type==='draw'){
@@ -4684,7 +4693,7 @@ async function afterMove(){
  if(engineOpp){
   const my=PL.tl&&PL.tl.my;
   /* Najpierw ocena pozycji po ruchu użytkownika — Sekcja 1 turnLog (przed → po) i strzałki info() */
-  if(my&&my.pendingEval){
+  if(on&&my&&my.pendingEval){
    let r=null;try{r=await run(P.fen(),{depth:10,opts:OFF,timeoutMs:8000})}catch(e){}
    if(t!=PL.token||S.mode!=='play')return;
    const cpAfter=r&&r.lines&&r.lines[0]?r.lines[0].cp:null;
@@ -4703,6 +4712,7 @@ async function afterMove(){
   return playEngineReply(t);
  }
  msg('');
+ if(!on)return;
  const r=await run(P.fen(),{depth:10,opts:OFF,timeoutMs:8000});
  if(t!=PL.token||!r||S.mode!=='play')return;
  if(r.lines&&r.lines[0]){
@@ -6638,6 +6648,7 @@ function mobileTrainDetailsHtml(){
 function mOverlayContent(kind){
  if(kind==='review')return mobileReviewOverlayHtml();
  if(kind==='reviewOpts')return mobileReviewOptsHtml();
+ if(!aidsOn())return '';
  const coach=mobileTrainDetailsHtml();
  return (coach?`<div class="m-ov-h"><b>Wyjaśnienie trenera</b></div>${coach}`:'')+turnLogHtml(false);
 }

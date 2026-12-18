@@ -1491,3 +1491,30 @@ html,body{touch-action:pan-x pan-y}
  body.no-thermo #bar{display:none!important}
  #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 312px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 }
+
+/* ===== Czysty Wolny trening (PR-6): ukrycie pomocy i odzyskanie wysokości planszy ===== */
+body.pure-game #bar,
+body.pure-game #turnLog,
+body.pure-game #pop,
+body.pure-game .badge,
+body.pure-game .ci,
+body.pure-game .m-rv-ic,
+body.pure-game .m-info-btn[data-info="train"],
+body.pure-game #mCoachBubble{display:none!important}
+body.pure-game #lyE,
+body.pure-game #lyT,
+body.pure-game #lyX,
+body.pure-game #showThermo,
+body.pure-game #keepBothArrows,
+body.pure-game #depth,
+body.pure-game .qb-layer:has(#lyE),
+body.pure-game .qb-layer:has(#lyT),
+body.pure-game .qb-layer:has(#lyX),
+body.pure-game .keep-keys:has(#showThermo),
+body.pure-game .open-keep:has(#keepBothArrows),
+body.pure-game .set-row:has(#depth){display:none!important}
+@media(max-width:760px){
+ body.pure-game #mTrainMoves .m-tm-tok:not(:has(.m-rv-ic))::before,
+ body.pure-game #mTrainMoves .m-rv-ic:empty{content:none!important;display:none!important;width:0!important;height:0!important}
+ body.pure-game #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 228px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+}
