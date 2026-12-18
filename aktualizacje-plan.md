@@ -52,7 +52,7 @@
 - **Przyczyna:** w `initMobileUI` (`app.js:6796`) `$('#mTrainHolder')` jest szukany w dokumencie, zanim `wrap` trafi do DOM. Komentarze ze studium Lichess lądują tylko w `#mSmallPrint`.
 - **Zakres:** szukać wewnątrz `wrap` albo tworzyć po dołączeniu, zweryfikować `renderMobileCoachBubble`, umieścić wg D-1. Nie zmieniać stylów reszty ekranu.
 
-### [ ] PR-3 — F-4 + S-10: stabilizacja layoutu i CSS (flickering)
+### [x] PR-3 — F-4 + S-10: stabilizacja layoutu i CSS (flickering)
 - **Przyczyny (CSS):**
   - `#mRvExpl` ma tylko `min-height: calc(3*1.4em + 9px)` przy `box-sizing:border-box` (`style.css:3, 1037, 1149`) i nadpisany padding `5+6 px` (`style.css:1476`) → skoki wysokości.
   - Pierwsza linia (ruch + tag + ocena) bez `nowrap` zawija się na 360 px.
