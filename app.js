@@ -398,9 +398,10 @@ const SFX=(()=>{
  let actx=null,graph=null;
  const noiseBufs=new Map();
  const rnd=span=>1+(Math.random()*2-1)*span;
- /* iOS: tryb „playback” sprawia, że dźwięki działają także przy włączonym wyciszeniu (wibracje) */
+ /* iOS: tryb „playback” sprawia, że dźwięki działają także przy włączonym wyciszeniu (wibracje),
+    ale nie może zostać aktywny po zminimalizowaniu aplikacji (inaczej iOS utrzymuje sesję audio / ekran blokady). */
  function setPlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
- setPlaybackSession();
+ function clearPlaybackSession(){try{if(typeof navigator!=='undefined'&&navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
  function getCtx(){
   try{
    setPlaybackSession();
@@ -408,11 +409,20 @@ const SFX=(()=>{
    return actx;
   }catch(e){return null}
  }
- function unlock(){setPlaybackSession();const ctx=getCtx();if(ctx&&ctx.state==='suspended'){try{ctx.resume().catch(()=>{})}catch(e){}}}
+ function unlock(){
+  if(typeof document!=='undefined'&&document.hidden)return;
+  setPlaybackSession();const ctx=getCtx();if(ctx&&ctx.state==='suspended'){try{ctx.resume().catch(()=>{})}catch(e){}}
+ }
+ function stopAudio(){
+  clearPlaybackSession();
+  try{const c=actx;actx=null;graph=null;if(c){try{c.close().catch(()=>{})}catch(e){try{c.suspend()}catch(_){}}}}catch(e){}
+ }
  try{
   addEventListener('pointerdown',unlock,{capture:true});
   addEventListener('touchstart',unlock,{capture:true,passive:true});
   addEventListener('keydown',unlock,{capture:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio()});
+  addEventListener('pagehide',stopAudio);
  }catch(e){}
  function getNoise(ctx){
   let buf=noiseBufs.get(ctx.sampleRate);
@@ -566,6 +576,7 @@ const SFX=(()=>{
  }
  function play(kind,opts){
   try{
+   if(typeof document!=='undefined'&&document.hidden)return;
    if(!S.sound&&!(opts&&opts.force))return;
    setPlaybackSession();
    const k=TYPES.includes(kind)?kind:'move',ctx=getCtx();if(!ctx)return;
