@@ -3185,7 +3185,8 @@ function undoMove(){
   if(PL.fens.length<2)return;
   engineStopAll('training');
   closePromo();P.undo();PL.fens.pop();
-  if($('#opp').value=='eng'&&P.turn()!=PL.uc&&PL.fens.length>1){P.undo();PL.fens.pop()}
+  while($('#opp').value=='eng'&&PL.fens.length>1&&P.turn()!=PL.uc){P.undo();PL.fens.pop()}
+  if($('#opp').value=='eng'&&PL.fens.length===1&&P.turn()!=PL.uc){startPlay(PL.fens[0]);return}
   PL.token++;busy=false;PL.cp=null;curCp=null;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
   /* Automatyczny powrót do Analizy po cofnięciu eksploracyjnego ruchu do branchPly */
   if(PL.branchPly!=null&&S.fens[PL.branchPly]&&P.fen()===S.fens[PL.branchPly]){
@@ -4496,8 +4497,9 @@ function renderMobileTrainMovesStrip(items,fens,firstNum){
  const strip=$('#mTrainMoves');if(!strip)return;
  if(!items.length){strip._h='<span class="m-rv-mvempty">Brak ruchów</span>';strip.innerHTML=strip._h;strip._key='';return}
  let sh='';
+ const off=fens[0]&&fens[0].split(' ')[1]==='b'?1:0;
  for(let k=0;k<items.length;k++){
-  const it=items[k],mvNum=firstNum+Math.floor(k/2);
+  const it=items[k],mvNum=firstNum+Math.floor((k+off)/2);
   if(it.color==='w')sh+=`<span class="m-rv-num">${mvNum}.</span>`;
   else if(k===0)sh+=`<span class="m-rv-num">${mvNum}...</span>`;
   const c=CL[it.cls],fg=(it.cls==='blunder'||it.cls==='brilliant'||it.cls==='only')?'#fff':'#14171a';
@@ -4525,9 +4527,10 @@ function renderTrainMoves(){
  renderMobileTrainMovesStrip(items,fens,firstNum);
  if(!items.length){body.innerHTML='<p class="mu small" style="margin:0">Brak ruchów w bieżącej sesji.</p>';return}
  const byNum=new Map();
+ const off=(fens[0]||START).split(' ')[1]==='b'?1:0;
  for(let k=0;k<items.length;k++){
   const it=items[k];
-  const mvNum=firstNum+Math.floor(k/2);
+  const mvNum=firstNum+Math.floor((k+off)/2);
   const fenBefore=fens[k]||(fens[0]||START),after=fens[k+1]||fenBefore;
   const cell=trainMoveCell(it,fenBefore,after);
   if(!byNum.has(mvNum))byNum.set(mvNum,{w:'',b:''});
@@ -5650,7 +5653,7 @@ async function openingsEngineReply(o,token,fen){
   if(token!==o.token||S.open!==o||S.mode!=='openings')return null;
   const native=!!(e&&engineUsesNativeElo(e,elo));let uci=null,cp=null;
   if(native){
-   const r=await run(fen,{movetime:650,mpv:1,opts:{UCI_LimitStrength:'true',UCI_Elo:Math.min(2400,elo)}},e);
+   const r=await run(fen,{movetime:650,mpv:1,opts:{UCI_LimitStrength:'true',UCI_Elo:Math.min(2400,elo)},timeoutMs:8000},e);
    if(token!==o.token||S.open!==o||S.mode!=='openings')return null;uci=r&&r.best||null;
    if(r&&r.lines&&r.lines[0]&&r.lines[0].cp!=null)cp=r.lines[0].cp;
   }else{

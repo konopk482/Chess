@@ -42,7 +42,7 @@
 
 ## Kolejka wdrożenia (PR-1 → PR-14)
 
-### [ ] PR-1 — Szybkie poprawki logiki (P1/P2)
+### [x] PR-1 — Szybkie poprawki logiki (P1/P2)
 - **Numeracja notacji od czarnych** (`renderMobileTrainMovesStrip`, `renderTrainMoves`, `app.js:4500–4502, 4530`): `mvNum=firstNum+floor(k/2)` zawodzi, gdy sesja startuje ruchem czarnych („Graj od tej pozycji”, eksploracja). Poprawka: `off=turn==='b'?1:0; mvNum=firstNum+floor((k+off)/2)`.
 - **`undoMove` gdy zaczyna silnik** (`app.js:3188`): cofnięcie zdejmuje tylko ruch silnika, a `afterMove` go powtarza. Cofać do ostatniej pozycji z ruchem gracza; w przeciwnym razie `startPlay`.
 - **`openingsEngineReply` timeout** (`app.js:5653`): natywne Elo bez `timeoutMs` wpada w domyślne 45 s. Dodać `timeoutMs:8000` jak w `chooseEngineMove` (`app.js:4687`).
