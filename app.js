@@ -2960,7 +2960,7 @@ function renderEngLines(){
 }
 /* ===== PR-9: wspólna warstwa animacji ruchów (FLIP) w .bwrap ===== */
 const FLIP_MS=150;
-let flipPrev=null,flipLayer=null,flipActive=[],flipSeq=0,fromDrag=false;
+let flipPrev=null,flipLayer=null,flipActive=[],flipSeq=0,fromDrag=false,suppressFlip=false,suppressFlipKey='';
 function flipPosKey(fen){const p=String(fen||'').split(' ');return (p[0]||'')+' '+(p[1]||'')}
 function flipBoardMap(fen){
  const map={},rows=String(fen||'').split(' ')[0].split('/');
@@ -3099,6 +3099,7 @@ function draw(){
  /* Auto obrót (przycisk pod planszą, tylko wolny trening): plansza po stronie gracza, który ma ruch */
  if(S.mode==='play'&&autoFlipOn()&&V&&V.fen&&!promo){const stm=curSideToMove(V.fen);S.flip=stm==='b'}
  const flipCtxNow=flipCtx(),flipPosNow=flipPosKey(V.fen),flipPromoKey=promo?(promo.from+promo.to):'',flipCur=!!S.flip;
+ const suppressFlipNow=suppressFlip&&(!suppressFlipKey||suppressFlipKey!==flipPosNow);
  const flipTransient=!!(PEEK.data||peekBoardOnly||S.prev);
  const flipSameCtx=!!(flipPrev&&flipCtxSame(flipPrev.ctx,flipCtxNow));
  const flipStateReset=!flipPrev||flipPrev.posKey!==flipPosNow||flipPrev.flip!==flipCur||flipPrev.promoKey!==flipPromoKey||!flipSameCtx;
@@ -3175,7 +3176,7 @@ function draw(){
   const cls='sq '+d.dataset.base+((V.wrong&&V.wrong.includes(sq))?' wrong':'')+(V.last&&V.last.includes(sq)?' last':'')+(S.sel==sq?' sel':'')+(V.hl&&V.hl.includes(sq)?' hl':'')+(rmark?' rmark':'')+(hang?' hang':'')+pinCls+(isMateKing?' mate-king':'')+(isWinKing?' win-king':'')+dropCls;
   const html=co+(p&&!(DR&&DR.drag&&DR.sq==sq)?pieceSvg(p.color,p.type,'sq-'+sq):'')+(legal.includes(sq)?'<i class="dot"></i>':'')+badge+(hang?'<b class="hang-ic" title="Wisząca / darmowa figura">!</b>':'')+(isMateKing?'<span class="mate-mark" title="Szach-mat">#</span>':'')+(isWinKing?'<span class="win-crown" title="Zwycięski król">👑</span>':'');
   const key=cls+'|'+html;
-  if(SC[sq]!==key){SC[sq]=key;d.className=cls;d.innerHTML=html}
+  if(SC[sq]!==key||d.className!==cls){SC[sq]=key;d.className=cls;d.innerHTML=html}
   const isTab=sq===tabSq;
   if((d.tabIndex===0)!==isTab)d.tabIndex=isTab?0:-1;
   if(d.getAttribute('role')!=='gridcell')d.setAttribute('role','gridcell');
@@ -3187,10 +3188,11 @@ function draw(){
  }
  if(flipActive.length)flipRehide();
  if(!flipTransient){
-  if(flipPrev&&flipPrev.posKey!==flipPosNow&&flipPrev.posKey&&flipSameCtx&&!flipPrev.promoKey&&!flipPromoKey&&!fromDrag&&!flipReduced()){
+  if(flipPrev&&flipPrev.posKey!==flipPosNow&&flipPrev.posKey&&flipSameCtx&&!flipPrev.promoKey&&!flipPromoKey&&!fromDrag&&!suppressFlipNow&&!flipReduced()){
    const tr=flipFindTransition(flipPrev.fen,V.fen,flipPrev.last,V.last);
    if(tr){const ms=flipMovements(tr,V.fen);if(ms.length)flipAnimateMoves(ms,flipPrev.flip,flipCur)}
   }
+  if(suppressFlipNow){suppressFlip=false;suppressFlipKey=''}
   if(fromDrag&&flipPrev&&flipPrev.posKey!==flipPosNow)fromDrag=false;
   flipPrev={fen:V.fen,last:Array.isArray(V.last)?V.last.slice(0,2):[],posKey:flipPosNow,flip:flipCur,promoKey:flipPromoKey,ctx:flipCtxNow};
  }
@@ -3383,7 +3385,7 @@ function undoMove(){
 function navBack(){if(isTrainMode()){undoMove();return}go(S.ply-1)}
 function navFwd(){if(isTrainMode())return;go(S.ply+1)}
 function navStart(){
- if(S.mode==='play'&&PL&&PL.fens.length){startPlay(PL.fens[0],false,PL.kind,playResumeState());return}
+ if(S.mode==='play'&&PL&&PL.fens.length){const rs=playResumeState();delete rs.cp;delete rs.barCp;startPlay(PL.fens[0],false,PL.kind,rs);return}
  if(S.mode==='retry'&&S.retry){showRetry();return}
  if(S.mode==='openings'){startOpenings();return}
  go(0);
@@ -3629,7 +3631,7 @@ if($('#engLines'))$('#engLines').addEventListener('click',async e=>{
    ===================================================================== */
 function openPromo(from,to){
  const g=gOf();if(!g)return;
- promo={from,to,color:g.turn()};
+ promo={from,to,color:g.turn(),drag:fromDrag};
  const box=$('#promo');
  box.innerHTML=['q','r','b','n'].map(t=>`<button type="button" data-p="${t}" title="${PROMO_NAME[t]}"><span class="psym">${pieceSvg(promo.color,t,'promo-'+t)}</span><span class="plbl">${PROMO_NAME[t]}</span></button>`).join('');
  box.hidden=false;positionPromo();
@@ -3648,7 +3650,9 @@ function positionPromo(){
 function closePromo(){if(!promo)return;promo=null;$('#promo').hidden=true}
 $('#promo').addEventListener('click',e=>{
  const b=e.target.closest('button[data-p]');if(!b||!promo)return;
- const p=promo;closePromo();tryMove(p.from,p.to,b.dataset.p);
+ const p=promo;closePromo();
+ if(p.drag){suppressFlip=true;suppressFlipKey=flipPosKey(curView().fen)}
+ tryMove(p.from,p.to,b.dataset.p);
 });
 addEventListener('resize',()=>{if(promo)positionPromo()});
 
@@ -3742,9 +3746,13 @@ function markDragSource(sq){
  const el=SQE[sq];
  for(const s in SQE){
   const x=SQE[s];
-  if(x!==el)x.classList.remove('sel','drag-src');
+  let changed=false;
+  if(x!==el&&(x.classList.contains('sel')||x.classList.contains('drag-src'))){x.classList.remove('sel','drag-src');changed=true}
+  const dots=x.querySelectorAll('.dot');
+  if(dots.length){dots.forEach(dt=>dt.remove());changed=true}
+  if(changed)delete SC[s];
  }
- if(el)el.classList.add('sel','drag-src');
+ if(el){el.classList.add('sel','drag-src');delete SC[sq]}
 }
 /* Prawy przycisk myszy na szachownicy: bez menu kontekstowego przeglądarki */
 BD.addEventListener('contextmenu',e=>e.preventDefault());
@@ -3820,6 +3828,7 @@ addEventListener('pointerup',e=>{
   const enteredExplore=wasView&&S.mode==='play'&&PL&&PL.kind==='explore';
   /* view → explore przenosi DOM planszy w tryMove; draw/pomiary dopiero w następnym rAF */
   if(enteredExplore)requestDraw();else draw();
+  if(fromDrag&&!enteredExplore&&!busy){const nowKey=flipPosKey(curView().fen);if(flipPrev&&flipPrev.posKey===nowKey){fromDrag=false;suppressFlip=false;suppressFlipKey=''}}
  }else{
   removeGhostInstant();
   if(t)onSq(t);
@@ -3830,6 +3839,7 @@ addEventListener('pointercancel',e=>{
  if(d&&d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
  if(d&&d.drag&&ghost)animateGhostDrop(d.sq);
  else{stopGhostRaf();if(ghost){ghost.remove();ghost=null}}
+ if(d&&d.drag){S.sel=null;fromDrag=false}
  rmbFrom=null;draw();
 });
 BD.addEventListener('lostpointercapture',e=>{
@@ -3838,6 +3848,7 @@ BD.addEventListener('lostpointercapture',e=>{
  const d=DR;DR=null;
  if(d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
  if(ghost)animateGhostDrop(d.sq);else stopGhostRaf();
+ if(d.drag){S.sel=null;fromDrag=false}
  draw();
 });
 
@@ -4103,7 +4114,7 @@ function retryExplain(i,reveal){
  const _op=captureDetailsOpen(box);box.innerHTML=h;restoreDetailsOpen(box,_op);
  box.onclick=e=>{if(e.target.closest('#badBackB2'))retryBackToPosition()};
 }
-function retryBackToPosition(){stopRetryAnim(true);showRetry();msg('Wrócono do pozycji sprzed błędu — spróbuj jeszcze raz lub kliknij „Podpowiedź”.');draw()}
+function retryBackToPosition(){stopRetryAnim(true);showRetry();msg('Wrócono do pozycji sprzed błędu — spróbuj jeszcze raz lub kliknij „Podpowiedź”.');draw();if(S.retry)S.retry.barCp=null}
 /* =====================================================================
    Zbiorcza powtórka błędów z ostatnich 15 zapisanych partii (IndexedDB)
    ===================================================================== */
@@ -4265,7 +4276,7 @@ function showRetry(){
  ensureRetryContext(r);
  const i=r.list[r.pos];
  trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
- r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.hintStep=0;r.doneCp=null;r.lastFrom=null;r.lastTo=null;r.fenAfter=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};r.token=(r.token||0)+1;
+ r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.hintStep=0;r.doneCp=null;r.lastFrom=null;r.lastTo=null;r.fenAfter=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};r.token=(r.token||0)+1;r.barCp=null;
  busy=false;
  if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='retry'}
  R=new Chess(S.fens[i]);S.mode='retry';S.barCp=null;S.sel=null;S.prev=null;cancelPlay();applySessionFlip(S.uc);
@@ -4281,7 +4292,7 @@ function showRetry(){
  }else{
   msg(`Błąd ${r.pos+1}/${r.list.length} (ruch ${Math.floor(i/2)+1}, ${m.color=='w'?'białe':'czarne'}). W partii zagrałeś ${moveLabel(i,m.san)} — ${CL[c.c][0]} ${CL[c.c][1]}. Znajdź lepsze zagranie.`);
  }
- draw();
+ draw();r.barCp=null;
 }
 function undoRetry(){
  if(S.mode!='retry'||!S.retry)return;
@@ -4294,17 +4305,17 @@ function undoRetry(){
   c.playerMoves=c.moves.filter(x=>x.byUser).length;
   const lastMv=c.moves[c.moves.length-1];
   c.fen=lastMv?lastMv.fen:c.baseFen;c.last=lastMv?{from:lastMv.from,to:lastMv.to}:null;c.game=new Chess(c.fen);c.hint=null;c.arrows=[];
-  r.tl={my:null,opp:null};r.fenAfter=null;r.done=false;r.show=false;r.solved=false;r.tried=null;
+  r.tl={my:null,opp:null};r.fenAfter=null;r.done=false;r.show=false;r.solved=false;r.tried=null;r.barCp=null;
   R=new Chess(S.fens[i]);S.sel=null;S.prev=null;
   msg(`Cofnięto ruch kontynuacji. Kontynuacja (${c.playerMoves}/${c.maxPlayerMoves}) — Twój ruch.`);
-  draw();return;
+  draw();r.barCp=null;return;
  }
  stopRetryAnim(true);engineStopAll('training');
  r.token=(r.token||0)+1;busy=false;
- r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.fenAfter=null;r.lastFrom=null;r.lastTo=null;r.doneCp=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};
+ r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.fenAfter=null;r.lastFrom=null;r.lastTo=null;r.doneCp=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};r.barCp=null;
  R=new Chess(S.fens[i]);S.sel=null;S.prev=null;
  msg(`Cofnięto ruch — znajdź lepsze zagranie w pozycji błędu (${r.pos+1}/${r.list.length}). Możesz też użyć strzałki › w nagłówku powtórki.`);
- draw();
+ draw();r.barCp=null;
 }
 /* Klasyfikacja ruchu próbnego w powtórce na podstawie straty na pasku oceny (mw) */
 function retryTriedClass(u,bestU,loss){
@@ -4367,7 +4378,7 @@ function finishRetryContinuation(r){
 async function retryContinuationMove(m){
  const r=S.retry,c=r&&r.cont;if(!r||!c||!c.active||!c.waitingUser)return;
  const token=++r.token,side=c.color,fenBefore=c.fen,g=c.game||new Chess(fenBefore);
- let mv=null;try{mv=g.move(m)}catch(e){}if(!mv)return;
+ let mv=null;try{mv=g.move(m)}catch(e){}if(!mv){fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  const fenAfter=g.fen(),u=mv.from+mv.to+(mv.promotion||'');
  stopRetryAnim(true);clearMarks();
  c.waitingUser=false;c.busy=true;busy=true;msg('Oceniam ruch…');draw();
@@ -4375,9 +4386,9 @@ async function retryContinuationMove(m){
  const pBefore=run(fenBefore,{depth:Math.max(10,Math.min(12,S.D)),opts:OFF}).catch(()=>({lines:[]}));
  const pAfter=gameOver?Promise.resolve({lines:[]}):run(fenAfter,{depth:Math.max(10,Math.min(12,S.D)),opts:OFF}).catch(()=>({lines:[]}));
  const [eBefore,eAfter]=await Promise.all([pBefore,pAfter]);
- if(token!==r.token||S.mode!=='retry'||S.retry!==r||!r.cont||r.cont!==c){busy=false;return}
+ if(token!==r.token||S.mode!=='retry'||S.retry!==r||!r.cont||r.cont!==c){busy=false;fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  if(!eBefore.lines||!eBefore.lines.length||(!gameOver&&(!eAfter.lines||!eAfter.lines.length))){
-  busy=false;c.busy=false;c.waitingUser=true;c.game=new Chess(c.fen);msg('Silnik nie zwrócił oceny — spróbuj ponownie.');draw();return;
+  busy=false;c.busy=false;c.waitingUser=true;c.game=new Chess(c.fen);fromDrag=false;suppressFlip=false;suppressFlipKey='';msg('Silnik nie zwrócił oceny — spróbuj ponownie.');draw();r.barCp=null;return;
  }
  const cpBefore=eBefore.lines[0].cp;
  const cpAfter=gameOver?(g.in_checkmate()?(g.turn()==='w'?-10000:10000):0):eAfter.lines[0].cp;
@@ -4419,20 +4430,20 @@ async function retryContinuationMove(m){
   retryResetTimer=setTimeout(()=>{
    retryResetTimer=null;
    if(S.mode!=='retry'||S.retry!==r||r.token!==token||!r.cont||r.cont!==c)return;
-   busy=false;c.busy=false;c.waitingUser=true;c.fen=fenBefore;c.last=prevLast;c.moves=prevMoves;c.game=new Chess(fenBefore);c.hint=null;c.hintStep=0;c.hintMove=null;c.badMove=null;c.arrows=[];
+   busy=false;c.busy=false;c.waitingUser=true;c.fen=fenBefore;c.last=prevLast;c.moves=prevMoves;c.game=new Chess(fenBefore);c.hint=null;c.hintStep=0;c.hintMove=null;c.badMove=null;c.arrows=[];r.barCp=null;
    const t2=r.tl||(r.tl=tlFresh());t2.my=null;t2.opp=null;
    msg(`Wróć do pozycji sprzed złego ruchu i spróbuj ponownie — kontynuacja krok ${Math.min(c.playerMoves+1,c.maxPlayerMoves)}/${c.maxPlayerMoves} (próba ${c.attempts}). Możesz też kliknąć „Podpowiedź”.`);
-   draw();
+   draw();r.barCp=null;
   },1500);
  }
 }
 async function retryMove(m){
- const r=S.retry;if(!r)return;
+ const r=S.retry;if(!r){fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  if(r.cont&&r.cont.active&&r.cont.waitingUser){return retryContinuationMove(m)}
  const token=++r.token;const i=r.list[r.pos],side=S.moves[i].color,a=S.ana[i];
- if(!a||!a.lines||!a.lines.length)return;
+ if(!a||!a.lines||!a.lines.length){fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  const before=mw(a.cp,side),t=new Chess(S.fens[i]),mv=t.move(m);
- if(!mv)return;
+ if(!mv){fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  clearMarks();
  const u=mv.from+mv.to+(mv.promotion||''),bestU=a.lines[0].pv&&a.lines[0].pv[0];
  stopRetryAnim(true);
@@ -4442,11 +4453,11 @@ async function retryMove(m){
  else if(t.game_over()){after=t.in_checkmate()?100:50;cpAfter=t.in_checkmate()?(t.turn()=='w'?-10000:10000):0}
  else{
   const x=await run(t.fen(),{depth:S.D,opts:OFF});
-  if(token!==r.token||S.mode!=='retry'||S.retry!==r){busy=false;return}
-  if(!x.lines||!x.lines.length){busy=false;msg('Silnik nie zwrócił oceny — spróbuj ponownie.');draw();return}
+  if(token!==r.token||S.mode!=='retry'||S.retry!==r){busy=false;fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
+  if(!x.lines||!x.lines.length){busy=false;fromDrag=false;suppressFlip=false;suppressFlipKey='';msg('Silnik nie zwrócił oceny — spróbuj ponownie.');draw();r.barCp=null;return}
   after=mw(x.lines[0].cp,side);cpAfter=x.lines[0].cp;replyPv=x.lines[0].pv||[];
  }
- if(token!==r.token||S.mode!=='retry'||S.retry!==r){busy=false;return}
+ if(token!==r.token||S.mode!=='retry'||S.retry!==r){busy=false;fromDrag=false;suppressFlip=false;suppressFlipKey='';return}
  busy=false;
  const cpLossPawns=isBest?0:Math.max(0,(side==='w'?clampCp(a.cp):-clampCp(a.cp))-(side==='w'?clampCp(cpAfter):-clampCp(cpAfter)))/100;
  const loss=Math.max(0,before-after);
@@ -4486,7 +4497,7 @@ async function retryMove(m){
    if(att>=5){const bi=r.list[r.pos],bu=S.cls[bi]&&S.cls[bi].best;if(!bu){msg('Brak rozwiązania dla tej pozycji (analiza niepełna)');draw();return}const fenB=S.fens[bi];r.hintStep=2;r.hint=bu.slice(0,2);let why='';try{const g=new Chess(fenB),mm=g.move(uci2m(bu));if(mm)why=info(fenB,mm).t.join('; ')||TL_INFO_FALLBACK}catch(e){}
     msg(`Wróć do pozycji sprzed błędu i spróbuj ponownie (błąd ${r.pos+1}/${r.list.length}, próba ${att}).<br><b>Trener podpowiada:</b> podświetlono figurę na polu <b>${bu.slice(0,2)}</b>. Kliknij „Podpowiedź”, aby zobaczyć ruch.${why?`<br><span class="mu">${esc(why)}</span>`:''}`);
    }else msg(`Wróć do pozycji sprzed błędu — spróbuj ponownie (błąd ${r.pos+1}/${r.list.length}, próba ${att}). Możesz też kliknąć „Podpowiedź”.`);
-   draw();
+   draw();r.barCp=null;
   },1800);
  }
 }
@@ -4818,8 +4829,9 @@ function startPlay(fen,silent,kind,resume){
  const pcEl=$('#playCol'),pcol=pcEl?pcEl.value:'auto';
  const uc=rs&&(rs.uc==='w'||rs.uc==='b')?rs.uc:((pcol==='w'||pcol==='b')?pcol:P.turn());
  const rcp=k==='explore'&&rs&&Number.isFinite(rs.cp)?rs.cp:null;
- const rbar=rs&&Number.isFinite(rs.barCp)?rs.barCp:(rs&&Number.isFinite(rs.cp)?rs.cp:null);
- PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now(),resigned:false};S.barCp=null;
+ const rbar=k==='explore'&&rs?(Number.isFinite(rs.barCp)?rs.barCp:(Number.isFinite(rs.cp)?rs.cp:null)):null;
+ PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now(),resigned:false};
+ if(k!=='explore'){S.moves=[];S.fens=[];S.ana=[];S.cls=[];S.curGameId=null;S.curGame=null;S.barCp=null;}
  if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  syncPureGame();
@@ -4933,6 +4945,8 @@ function capturePlaySnapshot(){
   evalFen:PL.evalFen||null,
   tl:PL.tl?JSON.parse(JSON.stringify(PL.tl)):{my:null,opp:null},
   resigned:!!PL.resigned,
+  pendingReply:!!PL.pendingReply,
+  pendingCalc:!!PL.pendingCalc,
   token:PL.token,
   flip:!!S.flip,
   sPly:S.ply,
@@ -4947,8 +4961,8 @@ function startSuspendedReview(){
  if(!hv.length){notify(esc('Wykonaj co najmniej jeden ruch, aby otworzyć przegląd do tej chwili.'),'stat');return false}
  clearPendingEvalFlags();
  const data=playPgnData(hv,{fens:(PL.fens||[]).slice(),result:'*'});
- invalidatePlayEngine();
  const snap=capturePlaySnapshot();
+ invalidatePlayEngine();
  tabCore('analysis');
  PL_SUSPENDED=snap;S.suspendedReview=true;
  S.moves=hv;S.fens=data.fens;S.ana=[];S.barCp=null;S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
@@ -4969,17 +4983,28 @@ function resumeSuspendedPlay(){
  if(S.analyzing){S.aid=(S.aid||0)+1;engineStopAll('analysis');S.analyzing=false;}
  engineStopAll('training');
  const startFen=(snap.fens&&snap.fens[0])||START;
+ const kind=snap.kind||'free';
  P=new Chess(startFen);
  if(Array.isArray(snap.moves))for(const m of snap.moves){try{P.move(m)}catch(e){}}
- PL={token:(snap.token||0)+1,fens:(snap.fens||[startFen]).slice(),cp:snap.cp!=null?snap.cp:null,kind:snap.kind||'free',uc:snap.uc||'w',pv:snap.pv?snap.pv.slice():null,evalFen:snap.evalFen||null,barCp:Number.isFinite(snap.barCp)?snap.barCp:null,tl:snap.tl?JSON.parse(JSON.stringify(snap.tl)):{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:snap.branchPly!=null?snap.branchPly:null,branchFlip:snap.branchFlip!=null?snap.branchFlip:null,branchBest:snap.branchBest||null,oppStart:Date.now(),resigned:!!snap.resigned};
+ PL={token:(snap.token||0)+1,fens:(snap.fens||[startFen]).slice(),cp:snap.cp!=null?snap.cp:null,kind,uc:snap.uc||'w',pv:snap.pv?snap.pv.slice():null,evalFen:snap.evalFen||null,barCp:Number.isFinite(snap.barCp)?snap.barCp:null,tl:snap.tl?JSON.parse(JSON.stringify(snap.tl)):{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:snap.branchPly!=null?snap.branchPly:null,branchFlip:snap.branchFlip!=null?snap.branchFlip:null,branchBest:snap.branchBest||null,oppStart:Date.now(),resigned:!!snap.resigned};
  if(snap.opp&&$('#opp'))$('#opp').value=snap.opp;
  if(snap.replyMode&&$('#replyMode'))$('#replyMode').value=snap.replyMode;
  if(snap.playCol&&$('#playCol'))$('#playCol').value=snap.playCol;
+ if(kind!=='explore'){S.moves=[];S.fens=[];S.ana=[];S.cls=[];S.curGameId=null;S.curGame=null;S.barCp=null;}
  S.mode='play';S.sel=null;S.prev=null;S.flip=!!snap.flip;S.uc=PL.uc;if(snap.sPly!=null)S.ply=snap.sPly;
  busy=false;closePromo();clearMarks();
  syncPureGame();
+ const needOpp=P.turn()!==PL.uc&&!P.game_over();
+ let startOpp=false;
+ if(needOpp&&$('#opp')&&$('#opp').value==='eng'){
+  if(replyMode()==='manual'){
+   PL.pendingReply=true;
+   msg('Kliknij planszę (lub „Wykonaj ruch przeciwnika ▶”), aby zobaczyć ruch silnika.');
+  }else startOpp=true;
+ }
  $$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train==='whatif'));
  tab('train');
+ if(startOpp)afterMove();
  return true;
 }
 function resignPurePlay(){
@@ -5849,6 +5874,7 @@ function studyUserMove(o,m){
    const learnExp=(studyMode()==='learn'&&!o.quiz)?('<br><span class="mu">Trener podpowiada:</span> '+studyExpectedExplain(o,exp)):'';
    msg(`<b class="L">${plSan(mv.san)}</b> nie jest ruchem z kursu. Spróbuj ponownie${studyMode()==='learn'?'':' — użyj 💡 Podpowiedzi'} lub cofnij ruch (◀).`+learnExp);
   }
+  fromDrag=false;suppressFlip=false;suppressFlipKey='';
   draw();return;
  }
  const token=++o.token;
