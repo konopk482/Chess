@@ -40,7 +40,7 @@ Do zrobienia:
 
 Wynik: lista `[ekran] [problem] [plik/funkcja] [priorytet]` dopisana do sekcji „Backlog” w tym pliku. **Brak commitów kodu w tym etapie.**
 
-> **Status 18.12:** zrobione (audyt v82, commity `ebffa26`, `d6056ed`). **Sesja 1 (v1.01):** Etap 1 zrealizowany; z Etapu 2 wykonano S-11, S-12, S-13. **Sesja 2 (v1.03):** Etap 2 — S-14, S-1, S-2 zrealizowane; S-10/S-15/S-16 zweryfikowane; S-3–S-7 w zmianach spoza sesji (`1e52bd0`). Pozostałe pozycje Etapów 3–5: do realizacji. Kolejność względem poprawek funkcjonalnych: `aktualizacje-plan.md` → Audyt §5 (etapy stylistyczne na końcu; wyjątki S-10/S-16 → PR-3, S-15 → PR-8, S-17 → PR-6).
+> **Status 18.12:** zrobione (audyt v82, commity `ebffa26`, `d6056ed`). **Sesja 1 (v1.01):** Etap 1 zrealizowany; z Etapu 2 wykonano S-11, S-12, S-13. **Sesja 2 (v1.03):** Etap 2 — S-14, S-1, S-2 zrealizowane; S-10/S-15/S-16 zweryfikowane; S-3–S-7 w zmianach spoza sesji (`1e52bd0`). **Sesja 3 (v1.04):** Etap 3 zrealizowany — S-4/S-5/S-6 zweryfikowane po `1e52bd0` bez dodatkowej zmiany, S-7 domknięte (wielkość liter i końcowe spacje), lupa/menu, stała notacja i przewijana prawa kolumna; S-19–S-22 zostają w Backlog. Pozostałe pozycje Etapów 4–5: do realizacji. Kolejność względem poprawek funkcjonalnych: `aktualizacje-plan.md` → Audyt §5 (etapy stylistyczne na końcu; wyjątki S-10/S-16 → PR-3, S-15 → PR-8, S-17 → PR-6).
 
 ### Etap 1 — Telefon: menu, nagłówki, zwijane elementy
 
@@ -81,6 +81,8 @@ Kryteria akceptacji:
 - W Game Review przyciski Wstecz/Dalej są pod planszą i poprawnie się blokują.
 
 ### Etap 3 — Desktop: prawa kolumna, notacja, panele, szerokości 1024–1279 px
+
+> **Status (Sesja 3, v1.04):** zrealizowane — lupa w nagłówku pozostaje widoczna nad rozwiniętym menu (`z-index` 72 > 64), a rozwinięte wyszukiwanie jest nad menu i nie zasłania jego treści (`z-index` 76 > 60/64; treść menu przesuwa się pod wyszukiwarkę także przy `header:hover`, nie tylko `:focus-within`). `#trainMoves` i `#moves` mają stałą wysokość, własny scroll pionowy i ukryty pasek; zwinięcie `#turnLog`/`#sumCard` nie zmienia ich wymiarów (0 px). `#rightCol` przewija całą kolumnę na oknach 640–768 px; karty `#pop`, `#sumCard`, `#openCtrl` mają naturalną wysokość (bez ucinania), sticky nagłówki zwiniętych paneli wracają do `static`, a odstępy kart w prawej kolumnie są spójne (10 px). S-4, S-5, S-6 zweryfikowane po `1e52bd0` bez dodatkowej zmiany; S-7 domknięte (porównanie nazw kursu i rozdziału ignoruje wielkość liter i końcowe spacje).
 
 Zakres:
 - Prawa kolumna przy 1024–1279 px: lupa w nagłówku nie znika, gdy rozwija się menu po lewej; rozwinięte wyszukiwanie jest nad menu; brak nakładania.
@@ -133,15 +135,19 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
 - [x] **S-4 [desktop ≥1280, analiza] Ucięta karta „Najpopularniejsze ruchy”** — przy 1440×900 karta na dole prawej kolumny jest przycięta przez `#rightCol{overflow:hidden}` (widać tylko początek nagłówka); pomóc może przewijanie prawej kolumny lub elastyczny układ. [priorytet: wysoki]
   Zrzut: `plan-screenshots/desktop-analysis.png`
   **Status 18.12:** zrealizowane w zmianach spoza sesji (commit `1e52bd0`) — `#rightCol` przewija się w pionie (`overflow-y:auto`), karta popularnych ruchów ma naturalną wysokość.
+  **Status Sesja 3 (v1.04):** zweryfikowane po `1e52bd0`, bez dodatkowej zmiany — 1440×900 (`#rightCol` 876/1548 px, karta `#pop` naturalna, osiągalna po przewinięciu) i 1024×768 (`#rightCol` 744/1523 px, karta `#pop` w całości widoczna po przewinięciu).
 - [x] **S-5 [laptop 1024–1279, analiza 1024×768] „Podsumowanie partii” ściśnięte do ~110 px** — widać tylko nagłówki kolumn, reszta jest w mikro-przewijaniu; karta „Najpopularniejsze ruchy” ucięta na dole. Prawa kolumna nie mieści action + summary + stałej notacji. [priorytet: wysoki]
   Zrzut: `plan-screenshots/laptop-1024x768-analysis.png`
   **Status 18.12:** zrealizowane w zmianach spoza sesji (commit `1e52bd0`) — podsumowanie bez `max-height`, tabela ruchów w stałej wysokości, prawa kolumna przewijana.
+  **Status Sesja 3 (v1.04):** zweryfikowane po `1e52bd0`, bez dodatkowej zmiany — 1024×768 rozwinięta `#sumCard` ma 859,3 px wysokości (client 857, scrollHeight 857, bez mikro-przewijania), a `#moves` po jej zwinięciu pozostaje 220 px (różnica 0 px).
 - [x] **S-6 [laptop 1024×700, otwarcia] Panel „Otwarcia” ucięty pod tabelą „Ruchy sesji”** — prawa kolumna jest przeładowana: dymek trenera 170 px + Ostatnia wymiana 200 px + stała notacja 150 px zostawiają bardzo mało miejsca na kontrolki kursu. [priorytet: wysoki/średni]
   Zrzut: `plan-screenshots/laptop-1024x700-openings.png`
   **Status 18.12:** zrealizowane w zmianach spoza sesji (commit `1e52bd0`) — `#rightCol>#t-train` ma naturalną wysokość, kontrolki kursu są osiągalne po przewinięciu kolumny.
+  **Status Sesja 3 (v1.04):** zweryfikowane po `1e52bd0`, bez dodatkowej zmiany — 1024×700 (`#rightCol` 676/809 px) i 1024×640 (616/805 px) przewijają całą kolumnę; rozwinięty `#openCtrl` ma naturalną wysokość 775 px (`overflow:visible`) i jego dół jest osiągalny po przewinięciu.
 - [x] **S-7 [desktop, otwarcia] Zdublowana nazwa kursu w banerze** — „Kurs: Gambit Królewski — Gambit Królewski”, gdy nazwa kursu i rozdziału są takie same (STUDY.name == chapter.name). [priorytet: średni]
   Zrzut: `plan-screenshots/desktop-openings.png`
   **Status 18.12:** zrealizowane w zmianach spoza sesji (commit `1e52bd0`) — `renderOpenInfo` pomija powtórzoną nazwę rozdziału.
+  **Status Sesja 3 (v1.04):** domknięte — porównanie nazw kursu i rozdziału ignoruje wielkość liter i końcowe spacje (np. `Gambit Królewski` vs `gambit królewski   ` daje „Kurs: Gambit Królewski”), a dla różnych nazw zachowany jest format `Kurs — Rozdział` (`Kurs Testowy — Rozdział Testowy`).
 - [ ] **S-8 [iPhone, dźwięk] Brak dźwięku w trybie wyciszonym (wibracje)** — mimo włączonej opcji dźwięku na iPhonie z przełącznikiem wibracji dźwięk nie odtwarza się; obecne `navigator.audioSession.type='playback'` w `SFX` nie wystarcza na zgłaszanym urządzeniu. Sprawdzić realny iPhone i dodać pewne odblokowanie audio (np. element audio / sesja audio / test na Safari PWA). [priorytet: wysoki]
   **Status 18.12:** niezrealizowane (app.js:402 — tylko `audioSession`); wymaga testu na fizycznym urządzeniu.
 - [ ] **S-9 [dźwięk/ikona] Automatyczna synchronizacja ikony z głośnością** — przy podgłośnieniu ikona dźwięku ma się automatycznie włączać, a przy ściszeniu do 0 wyłączać (powiązać stan ikony z poziomem głośności, jeśli dostępny jest suwak/system). [priorytet: średni]
@@ -190,6 +196,7 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
 - [ ] **S-20 [telefon w poziomie, Game Review] Bardzo mała plansza (~105 px) przy 695×393** — stałe segmenty (nagłówek 46, notacja 40, `#mRvExpl` 80, nawigacja 44, pasek Opcje 54) zostawiają na planszę ~105 px; przy 844×390 działa układ tabletu. Rozważyć w przyszłości kompaktowy układ boczny dla `#mRvReview` w landscape (bez zmiany stałej wysokości `#mRvExpl` w pionie). [priorytet: niski — wykryte w Sesji 2, v1.03]
 - [ ] **S-21 [telefon, menu Otwarcia] Zwinięty `#openCtrl` ma ~181 px wysokości** — to celowy układ menu (S-12/S-13): `.m-menu-lead` (57,5 px) + `#mOpenStartBtn` (50 px) + nagłówek zwijania (28 px) + padding 24 px. Do decyzji, czy po zwinięciu ukrywać też opis/CTA; nie naprawiano w Sesji 2. [priorytet: niski]
 - [ ] **S-22 [tools/iphone-harness, test 11] Próg „główny przycisk na górze menu” (≤40 px) w menu Powtórki** — `.m-menu-lead` nad przyciskiem ma 57,5 px (min-height 3 linii), więc `#mRetryStart` wypada 88,5 px od górnej krawędzi `#mTrainBody` (zgodnie z szablonem S-13: opis → CTA); test 11 zgłasza 1 fail mimo zgodności układu z S-12/S-13. Poprawić próg/odniesienie w harnessie poza Sesją 2 (Sesja 2 zaktualizowała tylko selektory przeniesionych przycisków). [priorytet: niski — test harness]
+- [ ] **S-23 [desktop, Wolny trening — czysta gra] Puste karty w prawej kolumnie podczas gry** — w `body.pure-game` prawa kolumna nadal pokazuje kartę `#trainMsgCard` bez treści (po `msg('')` przed ruchem) oraz kartę wykresu z komunikatem „Wykres oceny pojawi się po analizie partii”. Na telefonie te elementy są ukryte w czystej grze. Do rozważenia ukrycie ich w `body.pure-game` spójnie z telefonem, bez zmian w logice PR-6/7. [priorytet: niski — wykryte w Sesji 3, v1.04]
 - [ ] (dopisywać tutaj nowe uwagi użytkownika)
 
 ## Czego nie robić

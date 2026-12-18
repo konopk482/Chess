@@ -680,6 +680,7 @@ details#sumCard:not([open])>summary{margin:0}
  /* Analiza: podsumowanie ma pełną, czytelną wysokość (bez mikro-przewijania), notacja stałą wysokość. */
  #rightCol>#t-analysis:not([hidden]){display:flex;flex-direction:column;overflow:visible}
  #t-analysis>*{flex:none}
+ #t-analysis>.card{margin-bottom:10px}
  #t-analysis>#sumCard{max-height:none;overflow:visible}
  #t-analysis>.card:last-child{flex:none;display:flex;flex-direction:column;overflow:hidden;margin-bottom:10px}
  #t-analysis>.card:last-child>*{flex:none}
@@ -1284,6 +1285,7 @@ body[data-board="red"]{--l:#f2dcd6;--d:#b56a62}
  header:hover #savedUsers,header:focus-within #savedUsers{display:flex}
  #sideMenu.col-left{top:0;bottom:92px;width:56px;padding:64px 6px 8px;z-index:60;overflow:hidden;border-right:1px solid var(--line);transition:width .18s ease,padding .18s ease,box-shadow .18s ease}
  #sideMenu.col-left:hover,#sideMenu.col-left:focus-within{width:220px;padding:64px 10px 8px;box-shadow:0 16px 44px #000e;z-index:65}
+ body:has(header:hover) #sideMenu.col-left,
  body:has(header:focus-within) #sideMenu.col-left{padding-top:128px}
  #sideMenu #modeNav .mode-btn{display:flex;align-items:center;justify-content:center;gap:0;text-align:center;padding:10px 0;font-size:0;white-space:nowrap;overflow:hidden}
  #sideMenu #modeNav .mode-btn::before{font-size:20px;line-height:1;flex:none}

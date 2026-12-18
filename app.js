@@ -5420,8 +5420,9 @@ function renderOpenInfo(){
  if(o&&o.study){
   const ch=o.studyChapter;
   if(!ch){setOpeningBanner(null);return}
-  const course=STUDY.name||'',chapter=ch.name||'Rozdział';
-  const nm=(course&&course!==chapter)?course+' — '+chapter:(chapter||course);
+  const course=String(STUDY.name||'').trim(),chapter=String(ch.name||'').trim()||'Rozdział';
+  const sameName=!!course&&course.toLocaleLowerCase('pl')===chapter.toLocaleLowerCase('pl');
+  const nm=(course&&!sameName)?course+' — '+chapter:(course||chapter);
   setOpeningBanner({eco:'',name:nm},'Kurs:');
   return;
  }
