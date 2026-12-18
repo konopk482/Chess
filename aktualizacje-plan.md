@@ -161,7 +161,7 @@
 - `go()` (`app.js:3170–3173`): wołać `cancelPlay` / `engineStopAll('training')` wyłącznie przy wyjściu z trybu treningu (nie przy każdym kroku nawigacji — przy pustej puli analiza idzie na MAIN, `app.js:741–742, 1408–1413`).
 - Usunąć martwe gałęzie `only` (`app.js:67, 3135, 6953`).
 
-### [ ] PR-14 — Weryfikacja końcowa funkcji (dawny Etap 4 + 5)
+### [x] PR-14 — Weryfikacja końcowa funkcji (dawny Etap 4 + 5)
 - Spójność desktop/mobile w Analizie (notacja, oceny, wykres, eksport PGN, „Graj od tej pozycji”, klasyfikacje i statystyki faz, świeża analiza vs odczyt z IDB).
 - Sprawdzić nawigację klawiaturą, ARIA i focus na planszy oraz przyciskach.
 - Testy na: `1440×900`, `1024×768`, `820×1180`, `390×844`, `360×640` oraz landscape telefonu (wszystkie tryby od startu do końca, zero błędów w konsoli).

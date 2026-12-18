@@ -650,7 +650,7 @@ function initEngine(c,idx){
   w.onmessage=ev=>{
    if(done)return;const l=String(ev.data);
    if(l.startsWith('Stockfish'))banner=l;
-   const m=l.match(/^option name (\S+)/);if(m)opts.add(m[1]);
+   const m=l.match(/^option name (.+?) type /);if(m)opts.add(m[1].trim());
    if(l==='uciok'){
     done=true;clearTimeout(timer);revokeBlob();
     const e={w,q:Promise.resolve(),l:null,opts,banner,name:c.name,idx,dead:false,cand:c,gen:0};
@@ -1978,7 +1978,7 @@ function info(fen,mv){
  else if(mobDiff<=-2&&!t.length)positional.push(`${NM[p.type]} traci ${-mobDiff} pól ruchu (gorsze pole)`);
  /* Pole atakowane, figura niebroniona */
  const capVal=r.captured?(VAL[r.captured]||0):0;
- if(hit.has(to)&&VAL[p.type]>0&&capVal<VAL[p.type]&&!ks.some(s=>s!==to&&B[s].color===c&&reach(B,s).includes(to)))t.push('⚠ pole atakowane, a figura niebroniona');
+ if(hit.has(to)&&VAL[p.type]>0&&capVal<VAL[p.type]&&!ks.some(s=>s!==to&&B[s].color===c&&reach(B,s).includes(to)))t.push('⚠ Pole atakowane, a figura niebroniona');
  if(!t.length&&!positional.length){
   const tot=(M,col)=>Object.keys(M).filter(s=>M[s].color===col).reduce((n,s)=>n+mob(M,s),0),dm=tot(B,c)-tot(A,c);
   if(dm>=3)positional.push(`poprawia ustawienie figur (odblokowuje +${dm} pól ruchu)`);
@@ -2025,12 +2025,13 @@ function xCut(p){let n=Math.min(p.bal.length,4);while(n<Math.min(p.bal.length,6)
 /* Jedyny dodatkowy run(): PV po ruchu krótsze niż 3 półruchy (lowPriority, token S.aid, depth ≤12) */
 function xNeedPv(fa){
  if(XPV[fa]||XREQ[fa]||S.analyzing)return;
- XREQ[fa]=1;const tok=S.aid;
+ XREQ[fa]=1;const tok=S.aid,gid=S.curGameId,mode=S.mode,retryRef=S.retry,openRef=S.open;
  run(fa,{depth:Math.min(12,S.D||12),opts:OFF,lowPriority:true}).then(r=>{
-  if(tok!==S.aid){delete XREQ[fa];return}
+  delete XREQ[fa];
+  if(tok!==S.aid||gid!==S.curGameId||mode!==S.mode||retryRef!==S.retry||openRef!==S.open)return;
   const pv=r&&!r.error&&r.lines&&r.lines[0]&&r.lines[0].pv;
   if(pv&&pv.length){XPV[fa]=pv;capCache(XPV,200);try{if(S.mode==='retry'&&S.retry)renderRetryBox();renderMobileReview()}catch(e){}}
- }).catch(()=>{});
+ }).catch(()=>{delete XREQ[fa]});
 }
 function xReplySentence(rip,ply){
  if(!rip||!rip.san)return '';
@@ -2145,7 +2146,7 @@ function explainMove(i,opt){
 function explainSectionsHtml(ex,{hideWhy=false,skip=[]}={}){
  if(!ex||!ex.full)return '';
  return ['opp','lose','watch','why'].filter(k=>!(k==='why'&&hideWhy)&&!skip.includes(k)&&ex.sections[k]&&ex.sections[k].length)
-  .map(k=>`<p><b>${esc(ex.titles[k])}:</b> ${ex.sections[k].map(esc).join(' ')}</p>`).join('');
+  .map(k=>`<p><b>${esc(ex.titles[k])}:</b> ${ex.sections[k].map(esc).join(' ')}</p>`).join('\n');
 }
 /* Po classify(): wstępne policzenie złych ruchów w czasie bezczynności (bez run()) */
 function explainWarm(){
@@ -3650,10 +3651,11 @@ function tab(t){
 }
 function tabCore(t){
  if(isMobileView())closeSideMenu();
- /* Reset trybu przy zmianie zakładki na Analizę lub Partie */
- if(t=='analysis'||t=='games'){
+ /* Reset trybu przy zmianie zakładki na Analizę, Partie lub Trenera AI */
+ if(t=='analysis'||t=='games'||t=='ai'){
   const wasView=S.mode==='view';
   S.mode='view';if(!wasView)S.barCp=null;S.prev=null;S.sel=null;clearMarks();cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+  if(!Array.isArray(S.fens)||!S.fens.length){S.fens=[START];S.ply=0;S.moves=[];S.ana=[];S.cls=[];S.curGameId=null;S.curGame=null;S.summary=null}
   setOpeningBanner(t=='analysis'?S.opening:null);
  }
  TABS.forEach(k=>{const el=$('#t-'+k);if(el)el.hidden=k!=t;$$(`[data-tab=${k}]`).forEach(b=>b.classList.toggle('on',k==t))});
@@ -3704,7 +3706,7 @@ function placeMoveNav(){
   if(tm&&body&&body.parentElement===tm&&bar.parentElement!==tm)tm.insertBefore(bar,body);
  }
 }
-window.addEventListener('resize',()=>{try{placeMoveNav()}catch(e){}});
+window.addEventListener('resize',()=>{try{placeMoveNav();if(typeof isPhoneUI==='function'&&isPhoneUI()&&MUI.inited&&MUI.screen==='analysis'&&MUI.reviewView==='review')renderMobileReview()}catch(e){}});
 $$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 /* Lewe menu: akcje treningu przełączają na zakładkę treningu i od razu uruchamiają właściwy tryb */
 $$('[data-train]').forEach(b=>b.onclick=()=>{
@@ -4238,7 +4240,7 @@ function replyInfo(last){
 }
 function retryExplain(i,reveal){
  const m=S.moves[i],c=S.cls[i],a=S.ana[i],b=S.ana[i+1];if(!m||!c)return '';
- const ii=info(S.fens[i],m),label=moveLabel(i,m.san),cl=CL[c.c],ex=explainMove(i,{lazy:true});
+ const ii=info(S.fens[i],m),label=moveLabel(i,m.san),cl=CL[c.c]||CL.good,ex=explainMove(i,{lazy:true});
  const first=ex&&ex.full?ex.short:(ii.t&&ii.t.length?capFirst(ii.t[0]):'pogorszenie pozycji bez bezpośredniego zagrożenia');
  /* Krótkie podsumowanie (1–2 linijki) */
  let h=`<div class="rx-sum"><div class="rx-sum-top"><span class="rx-move">${esc(label)}</span> <span class="tag" style="background:${cl[2]};color:${tagColor(c.c)}">${cl[0]} ${cl[1]}</span> <span class="rx-eval">Ocena: <b>${evalShort(a&&a.cp)}</b> → <b>${evalShort(b&&b.cp)}</b></span></div><div class="rx-first">Skutek: ${esc(first)}${c.loss!=null?` <span class="mu">(−${Math.max(1,Math.round(c.loss))}% szans${c.missed?' · przeoczenie mata':''})</span>`:''}</div></div>`;
@@ -4334,7 +4336,8 @@ function applyRecordToState(rec){
  S.fens=rec.fens.slice();
  S.ana=(rec.ana||[]).slice();
  S.barCp=null;
- S.cls=(rec.cls||[]).slice();
+ const legacyOnly=Array.isArray(rec.cls)&&rec.cls.some(c=>c&&c.c==='only');
+ S.cls=legacyOnly?[]:(rec.cls||[]).slice();
  S.uc=(rec.color==='b')?'b':'w';
  if(rec.user)S.user=rec.user;
  S.opening=rec.opening||null;
@@ -4342,9 +4345,11 @@ function applyRecordToState(rec){
  S.aid=(S.aid||0)+1;
  S.ply=Math.max(0,Math.min(S.ply||0,S.fens.length-1));
  try{S.summary=rec.summary?JSON.parse(JSON.stringify(rec.summary)):null}catch(e){S.summary=rec.summary||null}
- if(S.summary&&!S.summary.phases){try{S.summary.phases=computePhaseStats(S.moves,S.fens,S.ana,S.cls)}catch(e){}}
+ if(legacyOnly)S.summary=null
+ else if(S.summary&&!S.summary.phases){try{S.summary.phases=computePhaseStats(S.moves,S.fens,S.ana,S.cls)}catch(e){}}
  S.analyzing=false;
- if(S.summary)renderSummaryDom();
+ if(legacyOnly){try{classify()}catch(e){S.cls=[];S.summary=null}}
+ else if(S.summary)renderSummaryDom();
  $('#reanaBtn').hidden=false;$('#exportPgnBtn').hidden=!S.moves.length;
  $('#prog').style.width='100%';
  return true;
@@ -5483,7 +5488,7 @@ function translateChapterComments(chapter){
  chapter._trStarted=true;
  translateCommentList(texts).then(res=>{
   if(res&&res.noKey){chapter._trStarted=false;return}
-  if(res&&res.newCount&&S.mode==='openings'&&S.open&&S.open.studyChapter===chapter)draw();
+  if(res&&res.newCount&&S.mode==='openings'&&S.open&&S.open.studyChapter===chapter){touchTl(S.open);draw()}
  }).catch(()=>{chapter._trStarted=false});
 }
 function commentDisplay(text){if(!text)return '';const cache=trCacheLoad();return cache[text]||text}
@@ -6283,13 +6288,12 @@ function oppErrDetailsHtml(o,err,compact){
  }
  if(err.kind==='studyComment'){
   const c=capFirst(err.comment);
-  const sum=`<b>Komentarz autora:</b> ${esc(plSan(err.san))} — ${esc(c)}`;
-  return `<div class="opp-err">${head}<details class="more-det opp-err-det" data-opp-err="1"${open?' open':''}><summary>${sum}</summary><div class="det-body"><p><b>Komentarz autora o ruchu przeciwnika:</b> ${esc(c)}</p></div></details></div>`;
+  return `<div class="opp-err">${head}<p class="opp-err-comment"><b>Komentarz autora o ruchu przeciwnika:</b> ${esc(plSan(err.san))} — ${esc(c)}</p></div>`;
  }
  if(err.kind==='studyEngine'){
   const sum=`<b>Wskazówka silnika:</b> zagraj <b>${esc(plSan(err.san))}</b>`;
-  let body=`<p>Silnik (krótki limit czasu) sugeruje: <b>${esc(plSan(err.san))}</b>.</p>`;
-  if(err.short)body+=`<p>${esc(capFirst(err.short))}${/[.!]$/.test(err.short)?'':'.'}</p>`;
+  let body=`<p>Silnik (krótki limit czasu) sugeruje: <b>${esc(plSan(err.san))}</b>.</p>\n`;
+  if(err.short)body+=`<p>${esc(capFirst(err.short))}${/[.!]$/.test(err.short)?'':'.'}</p>\n`;
   if(err.pvText)body+=`<p class="mu"><b>Wariant (PV):</b> ${esc(err.pvText)}</p>`;
   return `<div class="opp-err">${head}<details class="more-det opp-err-det" data-opp-err="1"${open?' open':''}><summary>${sum}</summary><div class="det-body">${body}</div></details></div>`;
  }
@@ -7045,7 +7049,7 @@ async function getEvalForPosition(fen){
  const q={cp:r.lines[0].cp,pv:r.lines[0].pv,src:'szybka ocena silnika',depth:10};S.quick[fen]=q;capCache(S.quick);return q;
 }
 async function buildSnapshot(){
- const fen=curFen(),parts=fen.split(' '),turn=parts[1];
+ const fen=curFen()||START,parts=fen.split(' '),turn=parts[1];
  const modeLabel=S.mode=='play'?'Trening (gra)':S.mode=='retry'?'Powtórka mojego błędu':S.mode==='openings'?'Trening otwarć (książkowe)':'Przeglądanie partii';
  let histSan,last=null;
  if(S.mode=='play'){
@@ -7833,13 +7837,14 @@ function renderMobileReview(){
  if(!S.moves.length)h='<span class="m-rv-mvempty">Brak ruchów</span>';
  else S.moves.forEach((m,i)=>{
   if(i%2===0)h+=`<span class="m-rv-num">${Math.floor(i/2)+1}.</span>`;
-  const c=S.cls[i],k=c?CL[c.c]:null,fg=c&&(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a';
+  const c=S.cls[i],k=c?(CL[c.c]||null):null,fg=c&&(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a';
   h+=`<button type="button" class="m-rv-tok" data-ply="${i+1}">${k?`<i class="m-rv-ic" style="background:${k[2]};color:${fg}">${esc(k[0])}</i>`:''}<span>${esc(plSan(m.san))}</span></button>`;
  });
  if(strip&&strip._h!==h){strip._h=h;strip.innerHTML=h}
  if(strip){
   const toks=strip.querySelectorAll('.m-rv-tok');
   for(const b of toks){const on=+b.dataset.ply===S.ply;if(b.classList.contains('on')!==on)b.classList.toggle('on',on)}
+  if(strip._scrollW!==strip.clientWidth){strip._scrollW=strip.clientWidth;strip._scrollKey=''}
   if(strip.scrollWidth>strip.clientWidth){
    const act=strip.querySelector('.m-rv-tok.on');
    const scrollKey=(S.curGameId||'')+'|'+(S.moves.length||0)+'|'+S.ply;
@@ -7856,7 +7861,7 @@ function renderMobileReview(){
  const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
  let expl='';
  if(mv&&c){
-  const k=CL[c.c];let why='';try{const ex=explainMove(i,{lazy:true});why=ex?ex.short:''}catch(e){}
+  const k=CL[c.c]||CL.good;let why='';try{const ex=explainMove(i,{lazy:true});why=ex?ex.short:''}catch(e){}
   if(!why)why='Spokojny ruch pozycyjny — poprawia ustawienie figur';
   expl=`<b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a'}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(anaCp(S.ana[S.ply])))}</span><span class="m-rv-why">${esc(why)}</span>`;
  }else expl='<span class="mu">Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</span>';
