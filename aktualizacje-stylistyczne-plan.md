@@ -1,4 +1,4 @@
-# Aktualizacje stylistyczne — plan i prompt wdrożeniowy
+> **Aktualizacja 18.12:** `S-10` został połączony z `F-4` (`PR-3` w `aktualizacje-plan.md`). W `S-14` punkty 3 i 5 nie obowiązują w czystym Wolnym treningu (brak termometru i ocen, akcje `🏳`/`📊` pod planszą — patrz `F-3`). Nie nadpisuj tych zmian przy pracach stylistycznych.
 
 > **Priorytet:** średni / porządkowy. Najpierw realizuj plan z pliku `aktualizacje-plan.md` (wyższy stopień ważności), a ten plik traktuj jako paczkę poprawek stylistycznych do zrobienia „za jednym razem”, etapami.
 > **Baseline:** wersja aplikacji `v82`, branch `main`.
@@ -39,6 +39,8 @@ Do zrobienia:
 - Sprawdzić: nachodzenie elementów, ucięcia tekstu, poziomy scroll, niespójne fonty/paddingi/ikony, żółte podświetlenia toggle, stale wysokości, elementy poza ekranem, nakładanie się sticky nagłówków.
 
 Wynik: lista `[ekran] [problem] [plik/funkcja] [priorytet]` dopisana do sekcji „Backlog” w tym pliku. **Brak commitów kodu w tym etapie.**
+
+> **Status 18.12:** zrobione (audyt v82, commity `ebffa26`, `d6056ed`). Etapy 1–5: niezrealizowane. Kolejność względem poprawek funkcjonalnych: `aktualizacje-plan.md` → Audyt §5 (etapy stylistyczne na końcu; wyjątki S-10/S-16 → PR-3, S-15 → PR-8, S-17 → PR-6).
 
 ### Etap 1 — Telefon: menu, nagłówki, zwijane elementy
 
@@ -117,28 +119,41 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
 
 - [ ] **S-1 [telefon, wysoki ekran] Pusta przestrzeń nad paskiem notacji** — w otwarciach i wolnym treningu grupa „pasek notacji + plansza” jest wyśrodkowana w pionie, przez co na 390×844 nad paskiem notacji zostaje ~120 px pustej przestrzeni. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings.png`, `plan-screenshots/phone-play.png`
+  **Status 18.12:** niezrealizowane (kod bez zmian od v82; potwierdzone na `phone-play.png`). Realizować w ramach S-14.
 - [ ] **S-2 [telefon, Game Review] Pusty pas między nawigacją a paskiem Opcje** — na wysokich ekranach przyciski ◀ Wstecz / ▶ Dalej są pod planszą, ale nad dolnym paskiem „Opcje” zostaje duża pusta luka; samotny przycisk Opcje na dole wygląda nieproporcjonalnie. [priorytet: niski/średni]
   Zrzut: `plan-screenshots/phone-review.png`
+  **Status 18.12:** niezrealizowane; `#mRvBottom{margin-top:auto}` (style.css:1484) wypycha pasek na dół. Zależne od S-14 i F-4 (stała wysokość `#mRvExpl`).
 - [ ] **S-3 [telefon, nagłówek] Przekreślona żarówka nieczytelna** — ikona 💡 z przekreśleniem (`.m-info-btn:not(.on)::after`) wygląda jak przypadkowy biały znak; poprawić czytelność stanu wyłączonego lub użyć innej ikony. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings.png`, `plan-screenshots/phone-review.png`
+  **Status 18.12:** niezrealizowane (style.css:1452–1454). W czystym Wolnym treningu 💡 ma być ukryta (F-3), więc dotyczy tylko pozostałych trybów.
 - [ ] **S-4 [desktop ≥1280, analiza] Ucięta karta „Najpopularniejsze ruchy”** — przy 1440×900 karta na dole prawej kolumny jest przycięta przez `#rightCol{overflow:hidden}` (widać tylko początek nagłówka); pomóc może przewijanie prawej kolumny lub elastyczny układ. [priorytet: wysoki]
   Zrzut: `plan-screenshots/desktop-analysis.png`
+  **Status 18.12:** niezrealizowane (style.css:655 `#rightCol{overflow:hidden}`).
 - [ ] **S-5 [laptop 1024–1279, analiza 1024×768] „Podsumowanie partii” ściśnięte do ~110 px** — widać tylko nagłówki kolumn, reszta jest w mikro-przewijaniu; karta „Najpopularniejsze ruchy” ucięta na dole. Prawa kolumna nie mieści action + summary + stałej notacji. [priorytet: wysoki]
   Zrzut: `plan-screenshots/laptop-1024x768-analysis.png`
+  **Status 18.12:** niezrealizowane; ten sam mechanizm co S-4 — realizować razem.
 - [ ] **S-6 [laptop 1024×700, otwarcia] Panel „Otwarcia” ucięty pod tabelą „Ruchy sesji”** — prawa kolumna jest przeładowana: dymek trenera 170 px + Ostatnia wymiana 200 px + stała notacja 150 px zostawiają bardzo mało miejsca na kontrolki kursu. [priorytet: wysoki/średni]
   Zrzut: `plan-screenshots/laptop-1024x700-openings.png`
+  **Status 18.12:** niezrealizowane; wspólna przyczyna z S-4/S-5 (prawa kolumna bez przewijania).
 - [ ] **S-7 [desktop, otwarcia] Zdublowana nazwa kursu w banerze** — „Kurs: Gambit Królewski — Gambit Królewski”, gdy nazwa kursu i rozdziału są takie same (STUDY.name == chapter.name). [priorytet: średni]
   Zrzut: `plan-screenshots/desktop-openings.png`
+  **Status 18.12:** niezrealizowane — `renderOpenInfo` składa `STUDY.name+' — '+ch.name` bez porównania (app.js:4783).
 - [ ] **S-8 [iPhone, dźwięk] Brak dźwięku w trybie wyciszonym (wibracje)** — mimo włączonej opcji dźwięku na iPhonie z przełącznikiem wibracji dźwięk nie odtwarza się; obecne `navigator.audioSession.type='playback'` w `SFX` nie wystarcza na zgłaszanym urządzeniu. Sprawdzić realny iPhone i dodać pewne odblokowanie audio (np. element audio / sesja audio / test na Safari PWA). [priorytet: wysoki]
+  **Status 18.12:** niezrealizowane (app.js:402 — tylko `audioSession`); wymaga testu na fizycznym urządzeniu.
 - [ ] **S-9 [dźwięk/ikona] Automatyczna synchronizacja ikony z głośnością** — przy podgłośnieniu ikona dźwięku ma się automatycznie włączać, a przy ściszeniu do 0 wyłączać (powiązać stan ikony z poziomem głośności, jeśli dostępny jest suwak/system). [priorytet: średni]
+  **Status 18.12:** niewykonalne w tej postaci — przeglądarka/PWA nie udostępnia głośności systemowej, a w aplikacji nie ma suwaka głośności (brak w app.js/index.html). Przeformułować: suwak w Ustawieniach + ikona zależna od suwaka.
 - [ ] **S-10 [telefon, Game Review — górny panel] Stały, większy panel nad szachownicą + rozwijany opis ruchu** — górny obszar z aktualizowanymi elementami (notacja ruchów `#mRvMoves`, ocena/opis ruchu `#mRvExpl`, termometr `#bar`) powinien mieć stałą, większą wysokość i nie „skakać”/nie migotać przy zmianie ruchu (zmiana treści nie może zmieniać wysokości ani przesuwać planszy). Opis ruchu ma być domyślnie skrócony (np. stałe 2–3 linie), a po kliknięciu/tapnięciu rozwijany do pełnej treści (np. w dymku/nakładce lub rozwijanym panelu), żeby nie powiększać na stałe górnej sekcji i nie powodować flickeru. [priorytet: wysoki]
   Zrzut: `plan-screenshots/phone-review-360x640.png` (górny panel: notacja + opis ruchu + termometr nad planszą)
+  **Status 18.12:** częściowo — `min-height` 3 linie i skrót do 2 linii (style.css:1148–1151), ale bez stałej wysokości (rozjazd ~2 px przez `border-box` + padding 5+6 px, style.css:1476), bez `nowrap` pierwszej linii i bez rozwijania po tapnięciu. **Duplikat** części F-4 (`aktualizacje-plan.md`, Audyt §2.3) — realizować razem (PR-3).
 - [ ] **S-11 [telefon, Trener AI] Pierwsza karta „Ustawienia API” rozciągnięta na pół ekranu (pusty prostokąt)** — na telefonie karta z `#aiSet` ma wysokość ~450 px i puste wnętrze, a karta czatu nie wypełnia ekranu. Przyczyna: w CSS mobilnym `#t-ai>.card:nth-of-type(2)` łapie pierwszą kartę, bo `initMobileUI` dodaje wcześniej `div.m-head` (zmienia numerację `nth-of-type`). Poprawić selektor (np. `:last-child` / klasa), aby czat zajmował wolną przestrzeń, a karta ustawień była zwinięta. [priorytet: wysoki]
   Zrzut: `plan-screenshots/phone-ai.png`
+  **Status 18.12:** niezrealizowane (style.css:931). Desktop ma już poprawny wzorzec `:last-child` (style.css:673) — skopiować go.
 - [ ] **S-12 [telefon, menu startowe Otwarcia/Powtórki] Zdublowane nagłówki** — na ekranie widać tytuł w górnym pasku („Otwarcia” / „Powtórz błędy”) i zaraz pod nim taki sam nagłówek karty. Ujednolicić: zostawić jeden nagłówek (np. tylko w górnym pasku albo tylko w karcie) we wszystkich menu początkowych. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
+  **Status 18.12:** niezrealizowane (kod bez zmian od v82).
 - [ ] **S-13 [telefon, menu startowe] Niespójny układ ekranów początkowych** — Otwarcia wypełniają cały ekran przewijaną listą, a Powtórki to mała karta u góry z pustym tłem; przyciski główne są w różnych miejscach („Zacznij ćwiczenie” na górze, „Rozpocznij powtórkę” w karcie). Ujednolicić szablon menu: nagłówek, krótki opis, sekcje, główny przycisk na dole/na górze w tym samym miejscu. [priorytet: średni]
   Zrzuty: `plan-screenshots/phone-openings-menu.png`, `plan-screenshots/phone-retry-menu.png`
+  **Status 18.12:** niezrealizowane; realizować razem z S-12.
 - [ ] **S-14 [telefon, wszystkie tryby — wspólny szkielet ekranu gry] Wspólny układ: notacja → dymek/opis → termometr → plansza → strzałki pod planszą** — obecnie każdy tryb układa elementy inaczej:
   - Game Review: notacja przyklejona pod nagłówkiem, opis ruchu pod notacją, termometr nad planszą, strzałki Wstecz/Dalej pod planszą (najbliżej docelowego układu),
   - Otwarcia / Powtórki / Wolny trening: pasek notacji jest wyśrodkowany w pionie z planszą (na 390×844 ~120 px pustki nad nim), dymek trenera w ogóle nie istnieje (F-1), termometr nad planszą, a nawigacja/akcje są w dolnym pasku zamiast pod planszą.
@@ -151,9 +166,24 @@ Format: `- [ ] [ekran] [problem] [priorytet: niski/średni/wysoki]`
   6. **Dolny pasek** — tylko akcje kontekstowe/menu (Opcje, Kurs, Ruchy, Podpowiedź, Rozwiązanie itp.), spójne szerokości i ikony.
   Do tego ujednolicić wysokości/marginesy nagłówków, pasków i dymków między `#t-train`, `#t-analysis`, `#mRvReview`, żeby przełączanie trybów nie powodowało skoków planszy. [priorytet: wysoki]
   Zrzuty: `plan-screenshots/phone-review.png`, `plan-screenshots/phone-openings.png`, `plan-screenshots/phone-retry-board.png`, `plan-screenshots/phone-play.png`
+  **Status 18.12:** niezrealizowane. **Konflikty z F-3** (`aktualizacje-plan.md`, Audyt §2.2):
+  - pkt 3 — w czystym Wolnym treningu nie ma termometru,
+  - pkt 5 — pod planszą Wolnego treningu dochodzą „🏳 Poddaj się” i „📊 Przegląd”,
+  - pkt 2 — dymek trenera vs decyzja S2.1 w `trener-plan-sesji.md` §1 (dymek na planszy zastąpiony 💡) — wymaga decyzji przed F-1.
+
+  Szkielet musi mieć stałe wysokości segmentów, inaczej wraca F-4.
 
 ### Miejsce na kolejne zgłoszenia
 
+- [ ] **S-15 [telefon/desktop, przeciąganie] Wygląd ghosta przy drag & drop** — ghost ma ~98% pola (app.js:3559 × `.ghost .piece` 84% × `scale(1.17)`, style.css:70, 1444), więc palec go zasłania, a reguły `.ghost` są zdublowane (style.css:69–70 i 1442–1445). Docelowo (wzór chess.com, do kalibracji): na dotyku powiększenie ok. 1.3–1.5× i offset Y nad palcem, myszą 1.0×; `transform` zamiast `left/top`; jedna definicja reguł. Logika: F-2 / PR-8. [priorytet: wysoki]
+- [ ] **S-16 [telefon, termometr poziomy] Brak przejścia szerokości i skaczący napis** — `#barw` ma `transition` tylko na `height` (style.css:26), więc w poziomie (`#bar.hbar`) pasek skacze; etykieta zmienia stronę (app.js:3094–3095); brak `tabular-nums`. Część F-4 / PR-3. [priorytet: średni]
+- [ ] **S-17 [Wolny trening] Tryb czystej gry — elementy do ukrycia i nowe przyciski** — klasa `body.pure-game`:
+  - ukryć: `#bar`, `#turnLog`, `#pop`, `.badge`, `.ci`, `.m-rv-ic`, 💡 `train` oraz warstwy/termometr w Ustawieniach,
+  - zostawić: obrót, dźwięk, wygląd, Elo/przeciwnik/kolor/tryb odpowiedzi,
+  - dodać pod planszą: 🏳 / 📊 / Cofnij.
+
+  Logika: F-3 / PR-6–7. [priorytet: wysoki]
+- [ ] **S-18 [CSS, dług] Warstwowe nadpisywanie reguł „per wersja”** — wielokrotne definicje `#mRvExpl` (style.css:1037, 1149, 1476), `#mRvReview #boardBlock` (style.css:1035, 1478, 1495), `#bar` (style.css:828, 1061, 1492–1493), 14× `!important`. Skonsolidować w Etapie 4 przed Etapem 5. [priorytet: średni]
 - [ ] (dopisywać tutaj nowe uwagi użytkownika)
 
 ## Czego nie robić
