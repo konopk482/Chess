@@ -2377,7 +2377,7 @@ function liveSituationArrows(fen,from,to,color){
 function anaCp(a){return a&&!a.error&&Number.isFinite(a.cp)?a.cp:null}
 const TL_BADGE_MAP={book:'book',side:'good',good:'good',best:'best',excellent:'excellent',inaccuracy:'inaccuracy',mistake:'mistake',blunder:'blunder'};
 function tlMyBadge(tl){
- const my=tl&&tl.my;if(!my||!my.to||!my.status)return null;
+ const my=tl&&tl.my;if(!my||!my.to||!my.status||my.status==='pending')return null;
  return{sq:my.to,c:TL_BADGE_MAP[my.status]||'good'};
 }
 function curView(){
@@ -2478,7 +2478,7 @@ function curView(){
   }
   /* Trwała ocena ostatniego ruchu gracza — pozostaje też po automatycznej odpowiedzi przeciwnika */
   let badge=null;
-  if(tl&&tl.my&&tl.my.to&&tl.my.status){
+  if(tl&&tl.my&&tl.my.to&&tl.my.status&&tl.my.status!=='pending'){
    const map={book:'book',side:'good',good:'good',best:'best',excellent:'excellent',inaccuracy:'inaccuracy',mistake:'mistake',blunder:'blunder'};
    badge={sq:tl.my.to,c:map[tl.my.status]||'good'};
   }else if(lm&&lm.byUser&&lm.book){badge={sq:lm.to,c:'book'}}
@@ -2696,6 +2696,7 @@ function tlOppEntry(fenBefore,mvObj,source,elo,cp,extra){
 }
 function tlStatusInfo(code){
  switch(code){
+  case 'pending':return null;
   case 'book':return{text:'📖 Książkowy',bg:'#a88865',fg:'#14171a'};
   case 'side':return{text:'Boczny wariant',bg:'#b08a5a',fg:'#14171a'};
   case 'good':case 'best':case 'excellent':return{text:'✓ Dobry',bg:'#7fb069',fg:'#14171a'};
@@ -2950,7 +2951,13 @@ function renderEngLines(){
  if(!showPanel){if(el._engH!==''){el._engH='';el.innerHTML=''}return}
  if(el._engH!==h){el._engH=h;el.innerHTML=h}
 }
+let drawRaf=0;
+function requestDraw(){
+ if(drawRaf)return;
+ drawRaf=requestAnimationFrame(()=>{drawRaf=0;draw()});
+}
 function draw(){
+ if(drawRaf){cancelAnimationFrame(drawRaf);drawRaf=0}
  try{
  if(PEEK.data&&PEEK.el&&!document.contains(PEEK.el)){PEEK.data=null;PEEK.el=null;PEEK.sticky=false;updatePeekUI()}
  const V=curView(),L=S.layers;
@@ -3186,8 +3193,9 @@ function undoMove(){
   engineStopAll('training');
   closePromo();P.undo();PL.fens.pop();
   while($('#opp').value=='eng'&&PL.fens.length>1&&P.turn()!=PL.uc){P.undo();PL.fens.pop()}
-  if($('#opp').value=='eng'&&PL.fens.length===1&&P.turn()!=PL.uc){startPlay(PL.fens[0]);return}
-  PL.token++;busy=false;PL.cp=null;curCp=null;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
+  const keepCp=curCp;
+  if($('#opp').value=='eng'&&PL.fens.length===1&&P.turn()!=PL.uc){startPlay(PL.fens[0]);curCp=keepCp;try{setBar()}catch(e){};return}
+  PL.token++;busy=false;PL.cp=null;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
   /* Automatyczny powrót do Analizy po cofnięciu eksploracyjnego ruchu do branchPly */
   if(PL.branchPly!=null&&S.fens[PL.branchPly]&&P.fen()===S.fens[PL.branchPly]){
    const bp=PL.branchPly,bf=PL.branchFlip;PL.branchPly=null;
@@ -4589,7 +4597,7 @@ function playMove(m){
  const tl=PL.tl||(PL.tl=tlFresh());
  tl.opp=null;
  /* Bez oceny pozycji przed ruchem (pierwszy ruch sesji) ruch nie dostaje klasy */
- tl.my=tlMyEntry(fenBefore,mv,cpBefore,null,cpBefore!=null?'good':null,{fenAfter});
+ tl.my=tlMyEntry(fenBefore,mv,cpBefore,null,cpBefore!=null?'pending':null,{fenAfter});
  tl.my.pendingEval=true;
  PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;
  playMoveSound(mv,P);msg('');
@@ -4633,12 +4641,12 @@ function applyPlayBestStatus(my){
  if(u===String(PL.branchBest).slice(0,4))my.status='best';
 }
 async function afterMove(){
- const t=++PL.token;draw();
+ const t=++PL.token;requestDraw();
  if(P.game_over()){
   try{if(P.history({verbose:true}).length){finishPlayToReview();return}}catch(e){}
   PL.cp=P.in_checkmate()?(P.turn()=='w'?-10000:10000):0;PL.evalFen=P.fen();PL.pv=[];
   if(PL.tl&&PL.tl.my&&PL.tl.my.pendingEval)updateTlMyEval(PL.tl.my,PL.cp);
-  draw();
+  requestDraw();
   const end=gameEndReason(P.fen());
   if(end&&end.type==='draw'){
    const m=end.short==='Pat'?'<b>Pat.</b> Remis — brak możliwych ruchów.'
@@ -4660,12 +4668,12 @@ async function afterMove(){
    if(cpAfter!=null){PL.cp=cpAfter;PL.evalFen=null}
    updateTlMyEval(my,cpAfter);applyPlayBestStatus(my);
    if(r&&r.lines&&r.lines[0]&&r.lines[0].pv&&r.lines[0].pv.length)my.pvText=lineText(pvSan(P.fen(),r.lines[0].pv,5),P.fen(),5);
-   draw();
+   requestDraw();
   }
   if(replyMode()==='manual'&&my&&my.color===PL.uc){
    PL.pendingReply=true;PL.pendingUci=null;PL.pendingPromise=null;
    msg(`<b>Twój ruch:</b> ${esc(tlMoveText(my))}. <b>Kliknij planszę</b> (lub „Wykonaj ruch przeciwnika ▶”), aby zobaczyć ruch silnika.`);
-   draw();
+   requestDraw();
    prefetchEngineReply(t);
    return;
   }
@@ -4679,7 +4687,7 @@ async function afterMove(){
   const my=PL.tl&&PL.tl.my,opp=PL.tl&&PL.tl.opp;
   if(my&&my.pendingEval){updateTlMyEval(my,PL.cp);applyPlayBestStatus(my);const pv=r.lines[0].pv;if(pv&&pv.length)my.pvText=lineText(pvSan(P.fen(),pv,5),P.fen(),5)}
   if(opp){opp.cp=PL.cp;opp.pendingEval=false;const pv2=r.lines[0].pv;if(pv2&&pv2.length)opp.pvText=lineText(pvSan(P.fen(),pv2,5),P.fen(),5)}
-  draw();
+  requestDraw();
  }
 }
 function engineMoveError(r){
@@ -4730,7 +4738,7 @@ async function playEngineReply(t0){
  if(PL.pendingUci&&!PL.pendingPromise){
   moveUci=PL.pendingUci;PL.pendingUci=null;busy=false;
  }else if(PL.pendingPromise){
-  busy=true;msg(`Silnik (${elo} Elo) kończy obliczenia…`);draw();
+  busy=true;msg(`Silnik (${elo} Elo) kończy obliczenia…`);requestDraw();
   try{moveUci=await PL.pendingPromise}catch(err){}
   if(t!=PL.token||S.mode!=='play')return;
   engErr=PL.pendingErr||null;PL.pendingErr=null;
@@ -4738,15 +4746,15 @@ async function playEngineReply(t0){
  }else{
   const e=await getMainEngine();
   if(t!=PL.token||S.mode!=='play')return;
-  if(!e){busy=false;msg('<span class="L">Silnik nie jest dostępny — sprawdź połączenie z internetem.</span>');draw();return}
-  busy=true;msg(`Silnik (${elo} Elo${elo<1320||!engineHasNativeElo(e)?' — poziom symulowany':''}) myśli…`);draw();
+  if(!e){busy=false;msg('<span class="L">Silnik nie jest dostępny — sprawdź połączenie z internetem.</span>');requestDraw();return}
+  busy=true;msg(`Silnik (${elo} Elo${elo<1320||!engineHasNativeElo(e)?' — poziom symulowany':''}) myśli…`);requestDraw();
   try{moveUci=await chooseEngineMove(e,elo)}catch(err){engErr=err}
   if(t!=PL.token||S.mode!=='play')return;busy=false;
  }
- if(!moveUci){msg(engineReplyErrorMsg(engErr));draw();return}
+ if(!moveUci){msg(engineReplyErrorMsg(engErr));requestDraw();return}
  if(replyMode()==='auto'){await waitOppCooldown(PL.oppStart||Date.now());if(t!=PL.token||S.mode!=='play')return}
  const fenBefore=P.fen();
- let emv=null;try{clearMarks();emv=P.move(uci2m(moveUci))}catch(err){msg('Błąd ruchu silnika: '+esc(err.message));draw();return}
+ let emv=null;try{clearMarks();emv=P.move(uci2m(moveUci))}catch(err){msg('Błąd ruchu silnika: '+esc(err.message));requestDraw();return}
  PL.fens.push(P.fen());PL.evalFen=null;PL.pv=null;
  const tl=PL.tl||(PL.tl=tlFresh());
  tl.opp=tlOppEntry(fenBefore,emv,'Silnik Elo',elo,null,{fenAfter:P.fen()});
@@ -6775,6 +6783,7 @@ function initMobileUI(){
    if(a==='prev')go(S.ply-1);else if(a==='next')go(S.ply+1);
    else if(a==='opts'){const sm=$('#sideMenu');if(sm){sm.classList.add('open');syncInertPanels();const mb=$('#mobMenuBtn');if(mb)mb.setAttribute('aria-expanded','true')}}});
   rev.querySelector('#mRvMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(b)go(+b.dataset.ply)});
+  rev.querySelector('#mRvExpl').addEventListener('click',()=>{const b=rev.querySelector('.m-info-btn[data-info="review"]');if(b)b.click()});
  })();
  /* --- Trener AI --- */
  (function(){const ai=$('#t-ai');if(ai&&!ai.querySelector('.m-head'))ai.prepend(mMakeHead('Trener AI'))})();
@@ -6990,12 +6999,22 @@ function renderMobileReview(){
  else S.moves.forEach((m,i)=>{
   if(i%2===0)h+=`<span class="m-rv-num">${Math.floor(i/2)+1}.</span>`;
   const c=S.cls[i],k=c?CL[c.c]:null,fg=c&&(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a';
-  h+=`<button type="button" class="m-rv-tok${i+1===S.ply?' on':''}" data-ply="${i+1}">${k?`<i class="m-rv-ic" style="background:${k[2]};color:${fg}">${esc(k[0])}</i>`:''}<span>${esc(plSan(m.san))}</span></button>`;
+  h+=`<button type="button" class="m-rv-tok" data-ply="${i+1}">${k?`<i class="m-rv-ic" style="background:${k[2]};color:${fg}">${esc(k[0])}</i>`:''}<span>${esc(plSan(m.san))}</span></button>`;
  });
  if(strip&&strip._h!==h){strip._h=h;strip.innerHTML=h}
- if(strip&&strip.scrollWidth>strip.clientWidth){
-  const act=strip.querySelector('.m-rv-tok.on');
-  if(act){const target=act.offsetLeft-strip.clientWidth/2+act.offsetWidth/2;strip.scrollLeft=Math.max(0,target)}
+ if(strip){
+  const toks=strip.querySelectorAll('.m-rv-tok');
+  for(const b of toks){const on=+b.dataset.ply===S.ply;if(b.classList.contains('on')!==on)b.classList.toggle('on',on)}
+  if(strip.scrollWidth>strip.clientWidth){
+   const act=strip.querySelector('.m-rv-tok.on');
+   if(act){
+    const left=act.offsetLeft-strip.offsetLeft,right=left+act.offsetWidth;
+    if(left<strip.scrollLeft||right>strip.scrollLeft+strip.clientWidth){
+     const target=left-strip.clientWidth/2+act.offsetWidth/2;
+     strip.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+    }
+   }
+  }
  }
  const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
  let expl='';

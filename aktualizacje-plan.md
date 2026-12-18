@@ -64,7 +64,7 @@
   - Stały slot `.m-rv-ic` (`visibility:hidden`, gdy brak klasy).
   - Przeliczyć wzory `calc(100dvh - 286/318px)` (`style.css:1035, 1478, 1494–1495`) i zweryfikować na 360×640 oraz 390×844.
 
-### [ ] PR-4 — F-4: stabilizacja renderów i stanu oceny (flickering)
+### [x] PR-4 — F-4: stabilizacja renderów i stanu oceny (flickering)
 - **Przyczyny (JS):**
   - `playMove` (`app.js:4589`) ustawia optymistycznie `status:'good'`, potem `updateTlMyEval` (`app.js:2714–2718`) podmienia badge „•” na wynik.
   - `setBar(null)` (`app.js:3081, 4573, 3189`) wraca do `0.0` (globalny `curCp=null`); etykieta skacze między stronami (`app.js:3094–3095`).
