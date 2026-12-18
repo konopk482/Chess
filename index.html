@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=88"></head><body>
+<link rel="stylesheet" href="style.css?v=89"></head><body>
 <div id="cornerBar">
 <button id="mobMenuBtn" type="button" aria-controls="sideMenu" aria-expanded="false">☰ Menu</button>
 <button id="hdrPeek" type="button" aria-label="Pokaż pasek wyszukiwania" aria-controls="hdr" aria-expanded="false" title="Szukaj użytkownika"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.4" cy="10.4" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button>
@@ -120,6 +120,14 @@
  <div id="capTop" class="capbar" role="group" aria-label="Zbite figury przeciwnika"></div>
  <div class="bw"><div id="bar"><div id="barw" style="height:50%;bottom:0"></div><span id="bart">0.0</span></div><div class="bwrap"><div id="board"></div><div id="promo" hidden></div><div id="peekTop" class="peek-top" hidden><button id="peekExit" class="peek-exit" type="button" hidden>✕ Wróć do pozycji</button><div id="peekBar" class="peek-bar"></div></div></div></div>
  <div id="capBot" class="capbar" role="group" aria-label="Zbite figury gracza"></div>
+ <div id="playControls" hidden>
+  <div id="playEndBanner" class="play-end-banner" hidden></div>
+  <div id="playActions">
+   <button type="button" id="playResignBtn">🏳 Poddaj się</button>
+   <button type="button" id="playReviewNowBtn">📊 Przegląd do tej chwili</button>
+   <button type="button" id="playReviewBtn" class="pri" hidden>📊 Przegląd partii</button>
+  </div>
+ </div>
  </div>
  <div id="boardNav" class="board-nav" hidden><div class="move-nav-bar" id="moveNav"><button data-nav="p" title="Poprzedni ruch" aria-label="Poprzedni ruch">◀</button><button data-nav="n" title="Następny ruch" aria-label="Następny ruch">▶</button><button id="flip" title="Obróć szachownicę" aria-label="Obróć szachownicę">⇅</button><button id="sndBtn" type="button" title="Dźwięk ruchów">🔊</button></div></div>
  <div id="trainActionBar" class="train-action-bar" hidden></div>
@@ -263,7 +271,7 @@
  </aside>
 </main>
 <script src="vendor/chess.min.js"></script>
-<script src="openings-db.js?v=88"></script>
-<script src="pieces.js?v=88"></script>
-<script src="app.js?v=88"></script>
-<script src="pwa.js?v=88"></script></body></html>
+<script src="openings-db.js?v=89"></script>
+<script src="pieces.js?v=89"></script>
+<script src="app.js?v=89"></script>
+<script src="pwa.js?v=89"></script></body></html>

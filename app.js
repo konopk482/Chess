@@ -358,13 +358,13 @@ window.addEventListener('resize',syncDesktopTools);
  const mb=$('#mobMenuBtn');
  if(mb)mb.addEventListener('click',()=>{const sm=$('#sideMenu');if(sm&&sm.classList.contains('open'))scheduleHeaderHide()});
 })();
-const S={games:[],fens:[START],moves:[],ana:[],barCp:null,cls:[],ply:0,flip:false,mode:'view',uc:'w',sel:null,aid:0,prev:null,D:12,retry:null,open:null,quick:{},marks:{sq:new Set(),arr:[]},sound:true,layers:{engine:true,theory:true,threats:true}};
+const S={games:[],fens:[START],moves:[],ana:[],barCp:null,cls:[],ply:0,flip:false,mode:'view',uc:'w',sel:null,aid:0,prev:null,D:12,retry:null,open:null,quick:{},marks:{sq:new Set(),arr:[]},sound:true,layers:{engine:true,theory:true,threats:true},suspendedReview:false};
 Object.assign(S.layers,LS.get('tp_layers',{}));
 /* Liczba linii silnika (MultiPV): 1 najlepsza vs Top 3 — localStorage (tp_multipv), domyślnie 3 w analizie */
 S.engMpv=Number(LS.get('tp_multipv',1))===3?3:1;
 S.flip=!!LS.get('tp_flip',false);
 try{const sv=localStorage.getItem('tp_sound');if(sv!==null)S.sound=JSON.parse(sv)!==false}catch(e){}
-let P=null,R=null,busy=false,PL={token:0,fens:[],cp:null,uc:'w',pv:null,evalFen:null},DR=null,promo=null,MAIN=null,retryAnimTimer=null,retryBadTimer=null,retryResetTimer=null,retryAutoNextTimer=null;
+let P=null,R=null,busy=false,PL={token:0,fens:[],cp:null,uc:'w',pv:null,evalFen:null},PL_SUSPENDED=null,DR=null,promo=null,MAIN=null,retryAnimTimer=null,retryBadTimer=null,retryResetTimer=null,retryAutoNextTimer=null;
 function clearMarks(){if(S.marks){if(S.marks.sq)S.marks.sq.clear();if(S.marks.arr)S.marks.arr.length=0}}
 /* Procent szans na wygraną z oceny centypionowej: W(cp) = 100 / (1 + exp(-0.00368208 * cp)) */
 const wp=cp=>100/(1+Math.exp(-0.00368208*cp)),mw=(cp,c)=>c=='w'?wp(cp):100-wp(cp);
@@ -944,7 +944,9 @@ const IDB=(()=>{
    rq.onsuccess=()=>{
     const c=rq.result;
     if(!c||out.length>=limit){res();return}
-    out.push(c.value);c.continue();
+    const rec=c.value;
+    if(rec&&rec.source==='play'){c.continue();return}
+    out.push(rec);c.continue();
    };
    rq.onerror=()=>rej(rq.error||new Error('IndexedDB błąd'));
   });
@@ -1005,7 +1007,7 @@ function buildAnalysisRecord(status='complete'){
  });
  const done=ana.filter(Boolean).length;
  const cls=partial?[]:(S.cls||[]).map(c=>c?{c:c.c,loss:c.loss,best:c.best,u:c.u,missed:!!c.missed,stillClear:!!c.stillClear,brilliant:!!c.brilliant,only:!!c.only,book:!!c.book,gap:c.gap||0,pinBreak:c.pinBreak||null}:null);
- return{
+ const rec={
   id:S.curGameId||hashStr(cg.pgn||''),savedAt:Date.now(),ver:ANALYSIS_VER,status,done,engine:(MAIN&&MAIN.name)||'stockfish',
   user:S.user||null,url:cg.url||null,
   headers:cg.headers?Object.assign({},cg.headers):{},
@@ -1015,9 +1017,12 @@ function buildAnalysisRecord(status='complete'){
   fens:S.fens.slice(),
   ana,cls,summary:sm,opening:partial?null:(S.opening||null)
  };
+ if(cg.source==='play'||/^play_/.test(String(S.curGameId||'')))rec.source='play';
+ return rec;
 }
 async function saveAnalysisToIDB(partial=false){
  try{
+  if(S.suspendedReview)return false;
   if(!S.curGameId||!S.moves.length)return false;
   if(partial){
    if(!anaValidCount())return false;
@@ -2636,7 +2641,7 @@ function badgeHtml(c){
  return `<b class="badge${two?' two':''}${lite?' lite':''}${emoji?' emoji':''}" style="background:${k[2]};color:${tagColor(c)}" aria-label="${k[1]}">${k[0]}</b>`;
 }
 function gOf(){if(busy||promo)return null;
- if(S.mode=='play'){if($('#opp').value=='eng'&&P.turn()!=PL.uc)return null;return P}
+ if(S.mode=='play'){if(!P||PL.resigned||P.game_over())return null;if($('#opp').value=='eng'&&P.turn()!=PL.uc)return null;return P}
  if(S.mode=='retry'){
   const r=S.retry;if(r.done||r.show)return null;
   if(r.badAnim)return null;
@@ -3056,7 +3061,7 @@ function draw(){
  if(ovT!==ovTHtml){ovTHtml=ovT;$('#ovT').innerHTML=ovT}
  /* Podgląd ruchu aktualizuje wyłącznie planszę i strzałki — bez przeładowania paneli (brak migotania) */
  if(PEEK.data||peekBoardOnly){setBar(V.cp);renderCaptured(V.fen);if(promo)positionPromo();return}
- setBar(V.cp);renderCaptured(V.fen);renderGameEnd(V);renderPinNotice(V);renderEngLines();drawChart();drawMoves();renderTurnLog();syncStepReply();syncBadBack();renderTrainMoves();placeMoveNav();
+ setBar(V.cp);renderCaptured(V.fen);renderGameEnd(V);renderPinNotice(V);renderEngLines();drawChart();drawMoves();renderTurnLog();syncStepReply();syncBadBack();renderTrainMoves();placeMoveNav();renderPlayControls();renderSuspendedBar();
  if(S.mode=='retry'){$('#pop').hidden=true;renderRetryBox()}
  else if(S.mode=='openings'){
   if(S.open&&S.open.lesson){renderOpenLesson()}
@@ -3185,7 +3190,12 @@ function cancelOpenings(){
 function cancelPlay(){
  engineStopAll('training');
  PL.token++;busy=false;closePromo();
- if(PL){PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.branchPly=null;PL.tl={my:null,opp:null};PL.cp=null;PL.barCp=null;}
+ if(PL){PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.branchPly=null;PL.tl={my:null,opp:null};PL.cp=null;PL.barCp=null;PL.resigned=false;PL.kind=null;}
+ PL_SUSPENDED=null;
+ if(S.suspendedReview){S.suspendedReview=false;if(S.analyzing){S.aid=(S.aid||0)+1;engineStopAll('analysis');S.analyzing=false;}}
+ document.body.classList.remove('pure-game');
+ {const pc=$('#playControls');if(pc)pc.hidden=true;}
+ {const sb=$('#suspendedPlayBar');if(sb)sb.hidden=true;}
  stopRetryAnim(true);
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
  cancelOpenings();
@@ -3193,11 +3203,12 @@ function cancelPlay(){
 function isTrainMode(){return S.mode==='play'||S.mode==='retry'||S.mode==='openings'}
 /* Pomoce wg D-5: czysta gra (free/fromPos) bez pomocy; eksploracja z Analizy zawsze je zachowuje. */
 function aidsOn(){return S.mode!=='play'||!!(PL&&PL.kind==='explore')}
-function syncPureGame(){document.body.classList.toggle('pure-game',S.mode==='play'&&!aidsOn())}
+function isPurePlayMode(){return S.mode==='play'&&!!PL&&(PL.kind==='free'||PL.kind==='fromPos')&&!aidsOn()}
+function syncPureGame(){document.body.classList.toggle('pure-game',isPurePlayMode())}
 function go(i){
  const prevMode=S.mode,prevPly=S.ply,np=Math.max(0,Math.min(S.fens.length-1,i));
  stopRetryAnim(true);cancelOpenings();clearMarks();
- S.mode='view';if(prevMode!=='view')S.barCp=null;S.prev=null;S.ply=np;S.sel=null;cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+ S.mode='view';if(prevMode!=='view')S.barCp=null;S.prev=null;S.ply=np;S.sel=null;if(prevMode!=='view')cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  setOpeningBanner(S.opening);
  /* Dźwięki przeglądania: krok w przód = dźwięk ruchu z partii; krok w tył = zwykły stuk */
  if(np===prevPly+1&&S.moves[prevPly])playMoveSound(S.moves[prevPly],new Chess(S.fens[np]));
@@ -3210,7 +3221,7 @@ function undoMove(){
  if(S.mode==='retry'){undoRetry();return}
  if(S.mode==='openings'){openingsUndo();return}
  if(S.mode==='play'){
-  if(PL.fens.length<2)return;
+  if(PL.fens.length<2||PL.resigned)return;
   engineStopAll('training');
   closePromo();P.undo();PL.fens.pop();
   while($('#opp').value=='eng'&&PL.fens.length>1&&P.turn()!=PL.uc){P.undo();PL.fens.pop()}
@@ -3299,6 +3310,9 @@ function playFromCurrentPosition(){
  return true;
 }
 if($('#playHereBtn'))$('#playHereBtn').onclick=playFromCurrentPosition;
+if($('#playResignBtn'))$('#playResignBtn').onclick=()=>resignPurePlay();
+if($('#playReviewNowBtn'))$('#playReviewNowBtn').onclick=()=>startSuspendedReview();
+if($('#playReviewBtn'))$('#playReviewBtn').onclick=()=>finishPlayToReview();
 const TABS=['games','analysis','train','ai'];
 function tab(t){
  if(isPhoneUI()){
@@ -3932,7 +3946,7 @@ function applyRecordToState(rec){
  if(!rec||!Array.isArray(rec.moves)||!Array.isArray(rec.fens))return false;
  clearMarks();closePromo();
  S.curGameId=rec.id;
- S.curGame={pgn:rec.pgn||'',headers:rec.headers||{},url:rec.url||null,color:rec.color||'w'};
+ S.curGame={pgn:rec.pgn||'',headers:rec.headers||{},url:rec.url||null,color:rec.color||'w',source:rec.source||null};
  S.moves=rec.moves.map(m=>({san:m.san,from:m.from,to:m.to,promotion:m.promotion||undefined,color:m.color,captured:m.captured||undefined,flags:m.flags||''}));
  S.fens=rec.fens.slice();
  S.ana=(rec.ana||[]).slice();
@@ -4598,6 +4612,7 @@ function setAutoFlip(on,silentSave){
 }
 function toggleFlip(){if(autoFlipOn()){setAutoFlip(false);return}S.flip=!S.flip;LS.set('tp_flip',S.flip);draw()}
 function startPlay(fen,silent,kind,resume){
+ PL_SUSPENDED=null;S.suspendedReview=false;
  engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  setOpeningBanner(S.opening);
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
@@ -4608,7 +4623,7 @@ function startPlay(fen,silent,kind,resume){
  const uc=rs&&(rs.uc==='w'||rs.uc==='b')?rs.uc:((pcol==='w'||pcol==='b')?pcol:P.turn());
  const rcp=k==='explore'&&rs&&Number.isFinite(rs.cp)?rs.cp:null;
  const rbar=rs&&Number.isFinite(rs.barCp)?rs.barCp:(rs&&Number.isFinite(rs.cp)?rs.cp:null);
- PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now()};S.barCp=null;
+ PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now(),resigned:false};S.barCp=null;
  if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  syncPureGame();
@@ -4616,7 +4631,7 @@ function startPlay(fen,silent,kind,resume){
  msg('');$('#mSmallPrint')&&($('#mSmallPrint').innerHTML='');
  if(!silent)afterMove();else draw();
 }
-function resetPlaySession(){if(S.mode==='play'){if(isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play'}engineStopAll('training');PL.token++;busy=false;closePromo();startPlay(START)}}
+function resetPlaySession(){if(S.mode==='play'){if(isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play'}engineStopAll('training');PL.token++;busy=false;closePromo();PL_SUSPENDED=null;S.suspendedReview=false;startPlay(START)}}
 function playMove(m){
  clearMarks();
  const fenBefore=P.fen(),cpBefore=PL.cp;
@@ -4627,38 +4642,200 @@ function playMove(m){
  tl.opp=null;
  /* Bez oceny pozycji przed ruchem (pierwszy ruch sesji) ruch nie dostaje klasy */
  tl.my=tlMyEntry(fenBefore,mv,cpBefore,null,cpBefore!=null?'pending':null,{fenAfter});
- tl.my.pendingEval=true;
+ tl.my.pendingEval=aidsOn();
  PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;
  playMoveSound(mv,P);msg('');
  afterMove();
 }
-/* Zakończony wolny trening → automatyczny przegląd (Game Review / Analiza) partii tymczasowej */
-function finishPlayToReview(){
- if(S.mode!=='play'||!P)return false;
- const hv=P.history({verbose:true});if(!hv.length)return false;
- const startFen=(PL.fens&&PL.fens[0])||START;
- let fens=(PL.fens||[]).slice(0,hv.length+1);
+function clearPendingEvalFlags(){
+ if(!PL||!PL.tl)return;
+ for(const e of [PL.tl.my,PL.tl.opp]){if(e){e.pendingEval=false;if(e.status==='pending')e.status=null}}
+}
+function invalidatePlayEngine(){
+ if(PL){PL.token++;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.pendingErr=null;}
+ busy=false;closePromo();engineStopAll('training');
+}
+function playEndMsgHtml(end){
+ if(end&&end.type==='draw'){
+  return end.short==='Pat'?'<b>Pat.</b> Remis — brak możliwych ruchów.'
+   :end.short==='Powtórzenie pozycji'?'<b>Remis.</b> Powtórzenie pozycji (trzykrotne).'
+   :end.short==='50 ruchów'?'<b>Remis.</b> 50 ruchów.'
+   :'<b>Remis.</b> Brak materiału do mata.';
+ }
+ return '<b>Mat.</b>';
+}
+function playPgnData(hv,opts){
+ opts=opts||{};
+ const startFen=(opts.fens&&opts.fens[0])||(PL.fens&&PL.fens[0])||START;
+ let fens=(opts.fens||(PL.fens||[])).slice(0,hv.length+1);
  if(fens.length!==hv.length+1){
   const g=new Chess(startFen);fens=[g.fen()];
   for(const m of hv){try{g.move({from:m.from,to:m.to,promotion:m.promotion})}catch(e){}fens.push(g.fen())}
  }
- let result='*';
- try{if(P.in_checkmate())result=P.turn()==='w'?'0-1':'1-0';else if(P.game_over())result='1/2-1/2'}catch(e){}
- const my=PL.uc==='b'?'b':'w',oppEng=$('#opp')&&$('#opp').value==='eng';
+ const my=PL.uc==='b'?'b':'w';
+ const oppEng=$('#opp')&&$('#opp').value==='eng';
  const oppName=oppEng?'Silnik':'Przeciwnik';
+ let result='*';
+ if(opts.result!=null)result=opts.result;
+ else if(opts.resigned)result=my==='w'?'0-1':'1-0';
+ else try{if(P&&P.in_checkmate())result=P.turn()==='w'?'0-1':'1-0';else if(P&&P.game_over())result='1/2-1/2'}catch(e){}
  const now=new Date(),pad=n=>String(n).padStart(2,'0');
- const hd={Event:'Wolny trening',Site:'Trener szachowy',Date:`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())}`,Round:'-',White:my==='w'?'Ty':oppName,Black:my==='b'?'Ty':oppName,Result:result};
+ const hd={Event:opts.event||'Wolny trening',Site:'Trener szachowy',Date:`${now.getFullYear()}.${pad(now.getMonth()+1)}.${pad(now.getDate())}`,Round:'-',White:my==='w'?'Ty':oppName,Black:my==='b'?'Ty':oppName,Result:result};
  let body='';
  for(let i=0;i<hv.length;i++){if(i%2===0)body+=(Math.floor(i/2)+1)+'. ';body+=hv[i].san+' ';}
  const pgn=Object.keys(hd).map(k=>`[${k} "${hd[k]}"]`).join('\n')+'\n\n'+body.trim()+' '+result;
- clearMarks();engineStopAll('training');cancelPlay();closePromo();
+ return{fens,hd,pgn,my,result};
+}
+function returnExploreToBranch(end){
+ if(!PL||PL.kind!=='explore')return false;
+ const bp=PL.branchPly,bf=PL.branchFlip;
+ const text=(end&&end.text)?end.text:'Koniec partii';
+ invalidatePlayEngine();
+ cancelPlay();
+ document.querySelectorAll('.step-reply-btn').forEach(b=>b.hidden=true);
+ if(bp!=null&&S.fens[bp]){S.ply=bp;if(bf!=null)S.flip=bf}
+ S.prev=null;S.sel=null;clearMarks();
+ msg(playEndMsgHtml(end));
+ try{notify(esc(`${text} — powrót do pozycji wyjściowej eksploracji.`),'stat')}catch(e){}
+ tab('analysis');
+ return true;
+}
+function playPureEndInfo(){
+ if(!PL||!P)return null;
+ if(PL.resigned){const my=PL.uc==='b'?'b':'w';const res=my==='w'?'0–1':'1–0';return{type:'resign',short:'Poddanie',text:`Poddanie • ${res}`};}
+ if(P.game_over())return gameEndReason(P.fen());
+ return null;
+}
+function renderPlayControls(){
+ const box=$('#playControls');if(!box)return;
+ const pure=isPurePlayMode();
+ box.hidden=!pure;
+ if(!pure)return;
+ const end=playPureEndInfo();
+ const banner=$('#playEndBanner');
+ if(banner){
+  const t=end?(end.text||'Koniec partii'):'';
+  if(banner._h!==t){banner._h=t;banner.textContent=t}
+  banner.hidden=!end;
+ }
+ const resign=$('#playResignBtn'),now=$('#playReviewNowBtn'),rev=$('#playReviewBtn');
+ if(resign)resign.hidden=!!end;
+ if(now)now.hidden=!!end;
+ if(rev)rev.hidden=!end;
+ const cnt=(()=>{try{return P&&P.history?P.history({verbose:true}).length:0}catch(e){return 0}})();
+ if(now)now.disabled=!cnt;
+ if(rev)rev.disabled=!cnt;
+}
+function capturePlaySnapshot(){
+ const hv=(()=>{try{return P?P.history({verbose:true}):[]}catch(e){return[]}})();
+ return{
+  kind:PL.kind,uc:PL.uc,cp:PL.cp,barCp:PL.barCp,branchPly:PL.branchPly,branchFlip:PL.branchFlip,branchBest:PL.branchBest,
+  fen:P?P.fen():'',
+  fens:(PL.fens||[]).slice(),
+  moves:hv.map(m=>({from:m.from,to:m.to,promotion:m.promotion||undefined})),
+  pv:PL.pv?PL.pv.slice():null,
+  evalFen:PL.evalFen||null,
+  tl:PL.tl?JSON.parse(JSON.stringify(PL.tl)):{my:null,opp:null},
+  resigned:!!PL.resigned,
+  token:PL.token,
+  flip:!!S.flip,
+  sPly:S.ply,
+  opp:$('#opp')?$('#opp').value:null,
+  replyMode:$('#replyMode')?$('#replyMode').value:null,
+  playCol:$('#playCol')?$('#playCol').value:null
+ };
+}
+function startSuspendedReview(){
+ if(S.mode!=='play'||!P||!PL||aidsOn()||PL.resigned||P.game_over())return false;
+ let hv=[];try{hv=P.history({verbose:true})}catch(e){}
+ if(!hv.length){notify(esc('Wykonaj co najmniej jeden ruch, aby otworzyć przegląd do tej chwili.'),'stat');return false}
+ clearPendingEvalFlags();
+ const data=playPgnData(hv,{fens:(PL.fens||[]).slice(),result:'*'});
+ invalidatePlayEngine();
+ const snap=capturePlaySnapshot();
+ tabCore('analysis');
+ PL_SUSPENDED=snap;S.suspendedReview=true;
+ S.moves=hv;S.fens=data.fens;S.ana=[];S.barCp=null;S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
+ S.curGameId='play_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+ S.curGame={pgn:data.pgn,headers:data.hd,url:null,color:data.my,source:'play'};
+ S.mode='view';S.ply=0;S.uc=data.my;S.flip=data.my==='b';S.sel=null;S.prev=null;S.analyzing=false;S.anaCancelled=false;S.aid=(S.aid||0)+1;
+ setOpeningBanner(null);
+ $('#anaBtn').disabled=false;$('#anaBtn').textContent='Analizuj partię';$('#reanaBtn').hidden=true;$('#exportPgnBtn').hidden=false;
+ $('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#sumCard').hidden=true;$('#summary').innerHTML='';$('#prog').style.width='0';
+ syncPureGame();renderSuspendedBar();
+ if(isPhoneUI())mOpenScreen('analysis');else draw();
+ runGameAnalysis();
+ return true;
+}
+function resumeSuspendedPlay(){
+ const snap=PL_SUSPENDED;if(!snap)return false;
+ PL_SUSPENDED=null;S.suspendedReview=false;
+ if(S.analyzing){S.aid=(S.aid||0)+1;engineStopAll('analysis');S.analyzing=false;}
+ engineStopAll('training');
+ const startFen=(snap.fens&&snap.fens[0])||START;
+ P=new Chess(startFen);
+ if(Array.isArray(snap.moves))for(const m of snap.moves){try{P.move(m)}catch(e){}}
+ PL={token:(snap.token||0)+1,fens:(snap.fens||[startFen]).slice(),cp:snap.cp!=null?snap.cp:null,kind:snap.kind||'free',uc:snap.uc||'w',pv:snap.pv?snap.pv.slice():null,evalFen:snap.evalFen||null,barCp:Number.isFinite(snap.barCp)?snap.barCp:null,tl:snap.tl?JSON.parse(JSON.stringify(snap.tl)):{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,pendingErr:null,branchPly:snap.branchPly!=null?snap.branchPly:null,branchFlip:snap.branchFlip!=null?snap.branchFlip:null,branchBest:snap.branchBest||null,oppStart:Date.now(),resigned:!!snap.resigned};
+ if(snap.opp&&$('#opp'))$('#opp').value=snap.opp;
+ if(snap.replyMode&&$('#replyMode'))$('#replyMode').value=snap.replyMode;
+ if(snap.playCol&&$('#playCol'))$('#playCol').value=snap.playCol;
+ S.mode='play';S.sel=null;S.prev=null;S.flip=!!snap.flip;S.uc=PL.uc;if(snap.sPly!=null)S.ply=snap.sPly;
+ busy=false;closePromo();clearMarks();
+ syncPureGame();
+ $$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train==='whatif'));
+ tab('train');
+ return true;
+}
+function resignPurePlay(){
+ if(S.mode!=='play'||!PL||!P||aidsOn()||PL.resigned||P.game_over())return false;
+ if(!window.confirm('Czy na pewno poddać partię?'))return false;
+ clearPendingEvalFlags();
+ invalidatePlayEngine();
+ PL.resigned=true;
+ PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.pendingErr=null;
+ msg('<b>Poddanie.</b>');
+ syncPureGame();draw();
+ return true;
+}
+function ensureSuspendedBar(){
+ let bar=$('#suspendedPlayBar');
+ const an=$('#t-analysis');
+ if(!bar){
+  bar=document.createElement('div');
+  bar.id='suspendedPlayBar';
+  bar.className='card suspended-play-bar';
+  bar.hidden=true;
+  bar.innerHTML='<span class="susp-txt">Partia zawieszona — przegląd do tej chwili</span><button type="button" id="returnToPlayBtn">↩ Wróć do partii</button>';
+ }
+ if(an&&bar.parentElement!==an)an.prepend(bar);
+ const btn=bar.querySelector('#returnToPlayBtn');
+ if(btn&&!btn._bound){btn._bound=true;btn.onclick=resumeSuspendedPlay}
+ return bar;
+}
+function renderSuspendedBar(){
+ const bar=ensureSuspendedBar();
+ if(bar)bar.hidden=!PL_SUSPENDED;
+}
+/* Zakończony wolny trening → przegląd (Game Review / Analiza) partii tymczasowej */
+function finishPlayToReview(){
+ if(S.mode!=='play'||!P)return false;
+ if(PL&&PL.kind==='explore'){
+  if(P.game_over())returnExploreToBranch(gameEndReason(P.fen()));
+  return false;
+ }
+ const hv=P.history({verbose:true});if(!hv.length)return false;
+ clearPendingEvalFlags();
+ const data=playPgnData(hv,{fens:(PL.fens||[]).slice(),resigned:!!PL.resigned,event:'Wolny trening'});
+ const {fens,hd,pgn,my}=data;
+ clearMarks();invalidatePlayEngine();cancelPlay();closePromo();
  S.moves=hv;S.fens=fens;S.ana=[];S.barCp=null;S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
  S.curGameId='play_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
- S.curGame={pgn,headers:hd,url:null,color:my};
+ S.curGame={pgn,headers:hd,url:null,color:my,source:'play'};
  S.mode='view';S.ply=0;S.uc=my;S.flip=my==='b';S.sel=null;S.prev=null;S.analyzing=false;S.anaCancelled=false;S.aid=(S.aid||0)+1;
  setOpeningBanner(null);
  $('#anaBtn').disabled=false;$('#anaBtn').textContent='Analizuj partię';$('#reanaBtn').hidden=true;$('#exportPgnBtn').hidden=false;
  $('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#sumCard').hidden=true;$('#summary').innerHTML='';$('#prog').style.width='0';
+ syncPureGame();
  if(isPhoneUI()){tabCore('analysis');mOpenScreen('analysis');}
  else tab('analysis');
  runGameAnalysis();
@@ -4671,22 +4848,18 @@ function applyPlayBestStatus(my){
 }
 async function afterMove(){
  const t=++PL.token;syncPureGame();requestDraw();
+ if(PL.resigned)return;
  const on=aidsOn();
  if(P.game_over()){
-  try{if(P.history({verbose:true}).length){finishPlayToReview();return}}catch(e){}
+  const end=gameEndReason(P.fen());
+  if(PL.kind==='explore'){returnExploreToBranch(end);return}
   if(on){
    PL.cp=P.in_checkmate()?(P.turn()=='w'?-10000:10000):0;PL.evalFen=P.fen();PL.pv=[];
    if(PL.tl&&PL.tl.my&&PL.tl.my.pendingEval)updateTlMyEval(PL.tl.my,PL.cp);
   }
+  clearPendingEvalFlags();
   requestDraw();
-  const end=gameEndReason(P.fen());
-  if(end&&end.type==='draw'){
-   const m=end.short==='Pat'?'<b>Pat.</b> Remis — brak możliwych ruchów.'
-    :end.short==='Powtórzenie pozycji'?'<b>Remis.</b> Powtórzenie pozycji (trzykrotne).'
-    :end.short==='50 ruchów'?'<b>Remis.</b> 50 ruchów.'
-    :'<b>Remis.</b> Brak materiału do mata.';
-   msg(m);
-  }else msg('<b>Mat.</b>');
+  msg(playEndMsgHtml(end));
   return;
  }
  const engineOpp=$('#opp').value=='eng'&&P.turn()!=PL.uc;
@@ -4765,7 +4938,7 @@ function engineReplyErrorMsg(err){
 }
 async function playEngineReply(t0){
  const t=t0!=null?t0:++PL.token;
- if(t!=PL.token||S.mode!=='play')return;
+ if(t!=PL.token||S.mode!=='play'||!PL||PL.resigned)return;
  const elo=+$('#elo').value;
  let moveUci=null,engErr=null;
  if(PL.pendingUci&&!PL.pendingPromise){
@@ -4785,20 +4958,20 @@ async function playEngineReply(t0){
   if(t!=PL.token||S.mode!=='play')return;busy=false;
  }
  if(!moveUci){msg(engineReplyErrorMsg(engErr));requestDraw();return}
- if(replyMode()==='auto'){await waitOppCooldown(PL.oppStart||Date.now());if(t!=PL.token||S.mode!=='play')return}
+ if(replyMode()==='auto'){await waitOppCooldown(PL.oppStart||Date.now());if(t!=PL.token||S.mode!=='play'||PL.resigned)return}
  const fenBefore=P.fen();
  let emv=null;try{clearMarks();emv=P.move(uci2m(moveUci))}catch(err){msg('Błąd ruchu silnika: '+esc(err.message));requestDraw();return}
  PL.fens.push(P.fen());PL.evalFen=null;PL.pv=null;
  const tl=PL.tl||(PL.tl=tlFresh());
  tl.opp=tlOppEntry(fenBefore,emv,'Silnik Elo',elo,null,{fenAfter:P.fen()});
- tl.opp.pendingEval=true;
+ tl.opp.pendingEval=aidsOn();
  PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;
  playMoveSound(emv,P);
  return afterMove();
 }
 /* Zmiana przeciwnika w trakcie treningu: przełączenie na silnik od razu wykonuje jego ruch */
 $('#opp').onchange=()=>{
- if(S.mode!='play'||!P)return;
+ if(S.mode!='play'||!P||!PL||PL.resigned)return;
  engineStopAll('training');PL.token++;busy=false;closePromo();
  if($('#opp').value!=='eng')PL.pendingReply=false;
  if($('#opp').value=='eng'&&P.turn()!=PL.uc&&!P.game_over())afterMove();
@@ -4809,7 +4982,7 @@ $('#playCol').onchange=()=>{
  const v=$('#playCol').value;
  if(v==='w'||v==='b'){PL.uc=v;applySessionFlip(v)}
  else{PL.uc=P?P.turn():'w';applySessionFlip(PL.uc)}
- if(S.mode==='play'&&P){
+ if(S.mode==='play'&&P&&PL&&!PL.resigned){
   engineStopAll('training');PL.token++;busy=false;closePromo();PL.pendingReply=false;
   if($('#opp').value=='eng'&&P.turn()!=PL.uc&&!P.game_over())afterMove();
   else{msg('');draw()}

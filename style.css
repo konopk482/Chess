@@ -1518,3 +1518,20 @@ body.pure-game .set-row:has(#depth){display:none!important}
  body.pure-game #mTrainMoves .m-rv-ic:empty{content:none!important;display:none!important;width:0!important;height:0!important}
  body.pure-game #t-train[data-view="board"] #boardBlock{width:min(calc(100vw - 4px),calc(100dvh - 228px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
 }
+
+/* ===== PR-7: akcje czystej gry pod planszą, ekran końca i przegląd do tej chwili ===== */
+#playControls{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:8px}
+#playEndBanner{margin:0;padding:7px 9px;border-radius:8px;background:linear-gradient(135deg,#3a1b1f,#241a1d);border:1px solid #7f3b42;color:#ffe4e0;font-weight:800;font-size:13px;line-height:1.3;text-align:center}
+#playActions{display:flex;align-items:stretch;gap:6px}
+#playActions button{flex:1 1 0;min-width:0;min-height:44px;padding:4px 7px;font-size:12.5px;line-height:1.2;border-radius:9px;white-space:normal}
+#playReviewBtn{flex-basis:100%}
+#t-analysis>#suspendedPlayBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-color:#6b583d;background:linear-gradient(135deg,#332a1c,#25241f);color:#ffe6b0;font-size:12.5px;line-height:1.35}
+#suspendedPlayBar .susp-txt{flex:1 1 auto;min-width:0;font-weight:700}
+#suspendedPlayBar #returnToPlayBtn{flex:none;min-height:38px;padding:5px 10px;font-size:12.5px;font-weight:700}
+@media(max-width:760px){
+ #playControls{margin-top:4px;gap:4px}
+ #playEndBanner{padding:5px 7px;font-size:12.5px}
+ #playActions button{min-height:44px;padding:4px 6px;font-size:12px}
+ #t-analysis>#suspendedPlayBar{flex:none;margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;padding:6px calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left))}
+ #suspendedPlayBar #returnToPlayBtn{min-height:44px}
+}

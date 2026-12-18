@@ -93,7 +93,7 @@
   - Aktywne zostają: obrót/auto-obrót, dźwięk, `#boardTheme`, `#pieceSet`, `#elo`, `#opp`, `#playCol`, `#replyMode`.
   - `afterMove` (`app.js:4653–4660, 4672–4680`): w trybie czystym bez `run()` oceny depth 10 — wyłącznie `chooseEngineMove`.
 
-### [ ] PR-7 — F-3: przepływ partii + bug `finishPlayToReview` + IDB [wymaga D-3, D-4]
+### [x] PR-7 — F-3: przepływ partii + bug `finishPlayToReview` + IDB [wymaga D-3, D-4]
 - **Przyczyny (P1/P2):**
   - `finishPlayToReview` (`app.js:4615`, wywołanie `4635`) przy macie/pacie w `explore` (`PL.branchPly!=null`) nadpisuje `S.moves`/`S.fens`/`S.curGame` samą gałęzią.
   - Natychmiastowy skok do przeglądu (`app.js:4634–4646`) sprawia, że komunikaty mat/pat/remis są martwe, a gracz nie widzi pozycji końcowej.
