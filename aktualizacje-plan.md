@@ -155,7 +155,7 @@
 ### [ ] PR-12 — F-5 (C) [OPCJONALNIE, wymaga D-6]: „Wyjaśnij szerzej (AI)”
 - Przycisk na żądanie → istniejące `callLLM` (`app.js:6336`) z faktami A (JSON) + SAN PV jako jedynym źródłem (zakaz wymyślania wariantów). Wyłącznie plany strategiczne; cache w rekordzie IDB; zweryfikować CSP (`connect-src`).
 
-### [ ] PR-13 — Wydajność i drobny cleanup
+### [x] PR-13 — Wydajność i drobny cleanup
 - Cache historii w `PL` (push przy ruchu zamiast 2× `P.history({verbose:true})` w każdym `draw()`, `app.js:2387, 4475, 2812`).
 - Wersjonowany klucz `tl` zamiast `JSON.stringify(tl)`.
 - `go()` (`app.js:3170–3173`): wołać `cancelPlay` / `engineStopAll('training')` wyłącznie przy wyjściu z trybu treningu (nie przy każdym kroku nawigacji — przy pustej puli analiza idzie na MAIN, `app.js:741–742, 1408–1413`).
