@@ -147,7 +147,7 @@
   - Poprawić `info()`: „bezpieczne pole” wymaga `seeCapture(fenAfter,to)≥0`; uwzględnić związania (`findPins`) i bicie w przelocie w `reach`/`hangingSquares`.
   - Wydajność: leniwie dla bieżącego ruchu (~1–3 ms); po `classify()` wstępnie w `requestIdleCallback` dla `inaccuracy/mistake/blunder`. Dodatkowy `run()` wyłącznie gdy PV refutacji <3 półruchy (`lowPriority`, token `S.aid`, depth ≤12).
 
-### [ ] PR-11 — Etap 1: wyjaśnianie możliwych błędów przeciwnika w otwarciach (na module z PR-10)
+### [x] PR-11 — Etap 1: wyjaśnianie możliwych błędów przeciwnika w otwarciach (na module z PR-10)
 - **Książka (Lichess Explorer + Stockfish):** po poprawnym ruchu gracza sprawdzić Top 3 / ścieżki Lichess + najlepszą linię silnika; jeśli popularna odpowiedź jest wyraźnie słabsza (np. strata ≥5% wg `mw`/`classifyLoss`), pokazać „Przeciwnik może popełnić błąd: **X** — wtedy zagraj **Y**” z uzasadnieniem z `explainMove`/PV. Dymek/panel po prawej (desktop) i `#mCoachBubble` (telefon, po PR-2), bez blokowania gry; strzałka na planszy dopiero po rozwinięciu szczegółów.
 - **Kursy / studia (Lichess + PGN):** komentarz autora o błędzie przeciwnika widoczny w dymku w trakcie ćwiczenia; przy braku komentarza opcjonalna podpowiedź silnika z limitem czasu.
 - **Zasady:** rozwijana sekcja „Możliwe błędy przeciwnika”; **w Teście Wiedzy nie zdradzać odpowiedzi ani błędów przeciwnika**; cache per FEN; unieważnianie przez `token`.

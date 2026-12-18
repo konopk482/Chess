@@ -2629,6 +2629,10 @@ function curView(){
    const u=o.lesson.expUci||o.lesson.bestUci;
    if(u&&u.length>=4)arr.push([u.slice(0,2),u.slice(2,4),'#7fb069',null,'openings',0.58,'openBetter']);
   }
+  /* PR-11: strzałka reakcji na możliwy błąd przeciwnika dopiero po rozwinięciu sekcji (nigdy w Teście Wiedzy) */
+  if(!o.study&&!quizOn&&o.oppErr&&o.oppErr.kind==='book'&&o.oppErrOpen){
+   arr.push([o.oppErr.yFrom,o.oppErr.yTo,'#7fb069',null,'openings',0.78,'study']);
+  }
   /* Strzałki [%cal] i podświetlenia [%csl] autora kursu (ukryte w Teście Wiedzy przed ruchem) */
   let hl=null;
   if(o.study&&lm&&!quizOn){
@@ -2933,7 +2937,7 @@ function turnLogHtml(collapsible){
   const myComment=my.comment||my.studyComment||'';
   const myPinBreak=my.pinBreak||'';
   if(myPinBreak)h+=`<div class="pin-break-note">! <b>Wiązanie pozorne</b> – ${esc(myPinBreak.replace(/^Wiązanie pozorne\s*[–-]\s*/,''))}</div>`;
-  if(myComment)h+=`<div class="tl-comment"><b>Komentarz autora kursu:</b> ${esc(commentDisplay(myComment))}<span class="tc-src">${commentIsTranslated(myComment)?'tłumaczenie Gemini':'oryginał'}</span></div>`;
+  if(myComment&&!quizModeOn())h+=`<div class="tl-comment"><b>Komentarz autora kursu:</b> ${esc(commentDisplay(myComment))}<span class="tc-src">${commentIsTranslated(myComment)?'tłumaczenie Gemini':'oryginał'}</span></div>`;
   let det='';
   if(myPinBreak)det+=`<div class="det-sec"><div class="pin-break-note">! ${esc(myPinBreak)}</div></div>`;
   if(extra.length)det+=`<div class="det-sec"><b>Dodatkowe skutki taktyczne:</b><ul class="det-list">${extra.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -2960,7 +2964,7 @@ function turnLogHtml(collapsible){
   const oppPinBreak=opp.pinBreak||'';
   if(oppPinBreak)h+=`<div class="pin-break-note">! <b>Wiązanie pozorne</b> – ${esc(oppPinBreak.replace(/^Wiązanie pozorne\s*[–-]\s*/,''))}</div>`;
   const oppComment=opp.comment||opp.studyComment||'';
-  if(oppComment)h+=`<div class="tl-comment"><b>Komentarz autora kursu:</b> ${esc(commentDisplay(oppComment))}<span class="tc-src">${commentIsTranslated(oppComment)?'tłumaczenie Gemini':'oryginał'}</span></div>`;
+  if(oppComment&&!quizModeOn())h+=`<div class="tl-comment"><b>Komentarz autora kursu:</b> ${esc(commentDisplay(oppComment))}<span class="tc-src">${commentIsTranslated(oppComment)?'tłumaczenie Gemini':'oryginał'}</span></div>`;
   let det='';
   if(oppPinBreak)det+=`<div class="det-sec"><div class="pin-break-note">! ${esc(oppPinBreak)}</div></div>`;
   if(extra.length)det+=`<div class="det-sec"><b>Dodatkowe skutki taktyczne:</b><ul class="det-list">${extra.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -3386,6 +3390,7 @@ function draw(){
  }
  else if($('#retryBox'))$('#retryBox').hidden=true;
  renderStudyCoach();
+ renderOpenOppErr();
  {const tt=$('#t-train');if(tt){const ph=isPhoneUI()&&MUI.inited&&MUI.screen&&['retry','openings','play'].includes(MUI.screen);tt.dataset.mode=ph?(MUI.trainMode||MUI.screen):(S.mode==='retry'?'retry':S.mode==='openings'?'openings':S.mode==='play'?'play':'idle')}}
  if(isPhoneUI()&&MUI.inited){
   if(MUI.screen==='analysis')renderMobileReview();
@@ -3494,7 +3499,7 @@ function stopRetryAnim(clearView=true){
  }
 }
 function cancelOpenings(){
- if(S.open){S.open.token=(S.open.token||0)+1;S.open.busy=false;S.open.tried=null;S.open.lesson=null;S.open.pendingReply=null;}
+ if(S.open){S.open.token=(S.open.token||0)+1;S.open.busy=false;S.open.tried=null;S.open.lesson=null;S.open.pendingReply=null;invalidateOppErr(S.open);}
  const c=$('#openCtrl');if(c)c.hidden=true;
  const sb=$('#showBookB');if(sb)sb.hidden=true;
  const cb=$('#openContB');if(cb)cb.hidden=true;
@@ -5686,7 +5691,7 @@ function showStudyPreview(ch){
  busy=false;closePromo();S.barCp=null;
  const col=(ch.color&&['w','b'].includes(ch.color))?ch.color:($('#openCol')&&$('#openCol').value==='b'?'b':'w');
  const finalFen=studyFinalFen(ch);
- const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[finalFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(finalFen),finished:false,baseFen:ch.startFen,cps:[0],pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:null,preview:true,finalFen};
+ const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[finalFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(finalFen),finished:false,baseFen:ch.startFen,cps:[0],barCp:null,pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:null,preview:true,finalFen,oppTok:0,oppErr:null,oppErrOpen:false,oppEngineHint:null,oppHintFen:null};
  S.mode='openings';S.sel=null;S.prev=null;applySessionFlip(col);
  $('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#openCtrl').hidden=false;
  const ocb=$('#openContB');if(ocb)ocb.hidden=true;
@@ -5837,6 +5842,7 @@ function refreshOpeningsEval(o){
 /* Wspólne zastosowanie poprawnego ruchu gracza w kursie */
 function applyStudyMove(o,tmp,mv,exp,fenBefore){
  o.game=tmp;o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.prev=null;S.sel=null;clearMarks();
+ invalidateOppErr(o);
  o.fens.push(tmp.fen());
  o.moves.push({san:mv.san,from:mv.from,to:mv.to,color:mv.color,byUser:true,book:true,study:true,comment:(exp&&exp.comment)||'',cal:(exp&&exp.cal)||null,csl:(exp&&exp.csl)||null});
  advanceStudyPly(o);
@@ -5875,6 +5881,7 @@ function studyQuizMove(o,m){
   draw();return;
  }
  o.game=tmp;o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.prev=null;S.sel=null;clearMarks();
+ invalidateOppErr(o);
  o.fens.push(tmp.fen());
  o.moves.push({san:mv.san,from:mv.from,to:mv.to,color:mv.color,byUser:true,book:true,study:true});
  o.cps.push(o.cps.length?o.cps[o.cps.length-1]:0);
@@ -5892,7 +5899,7 @@ function studyQuizMove(o,m){
 function quizNext(o){
  if(!o||!o.quiz||!o.quiz.queue.length)return;
  const q=o.quiz.queue[0];o.quiz.active=q;
- o.game=new Chess(q.fen);o.fens=[q.fen];o.moves=[];o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.sel=null;S.prev=null;clearMarks();o.tl={my:null,opp:null};o.hintStep=0;o.ideaArrows=null;o.altPath=null;
+ o.game=new Chess(q.fen);o.fens=[q.fen];o.moves=[];o.tried=null;o.lesson=null;o.pendingReply=null;o.busy=false;S.sel=null;S.prev=null;clearMarks();invalidateOppErr(o);o.tl={my:null,opp:null};o.hintStep=0;o.ideaArrows=null;o.altPath=null;
  msg(`Test Wiedzy — powtórka: ${o.quiz.queue.length} ${o.quiz.queue.length===1?'pozycja':'pozycji'} do zaliczenia (błędy: ${o.quiz.mistakes}). Zagraj poprawny ruch.`);
  draw();
  refreshOpeningsEval(o);
@@ -5900,7 +5907,7 @@ function quizNext(o){
 function studyFinish(o){
  if(!o)return;
  /* altPath celowo NIE jest zerowany — cofnięcie (◀) po zakończeniu wariantu bocznego musi poprawnie mapować indeks */
- o.finished=true;o.busy=false;o.tried=null;o.pendingReply=null;o.hintStep=0;o.ideaArrows=null;
+ o.finished=true;o.busy=false;o.tried=null;o.pendingReply=null;o.hintStep=0;o.ideaArrows=null;invalidateOppErr(o);
  const ch=o.studyChapter;
  if(o.quiz&&studyMode()==='quiz'&&!o.quiz.done){
   if(o.quiz.queue.length){o.finished=false;quizNext(o);return}
@@ -5935,6 +5942,7 @@ async function studyAutoOpponent(o,token){
  o.moves.push({san:mv.san,from:mv.from,to:mv.to,color:mv.color,byUser:false,book:true,study:true,comment:exp.comment||'',cal:exp.cal||null,csl:exp.csl||null});
  o.cps.push(o.cps.length?o.cps[o.cps.length-1]:0);
  advanceStudyPly(o);
+ invalidateOppErr(o);
  o.hintStep=0;o.ideaArrows=null;
  const tl=o.tl||(o.tl=tlFresh());
  tl.opp=tlOppEntry(fenBefore,mv,(STUDY.kind==='pgn'?'Kurs PGN':'Kurs Lichess'),null,o.cps[o.cps.length-1]||null,{fenAfter:o.game.fen(),comment:exp.comment||''});
@@ -5963,7 +5971,7 @@ function startStudyChapter(idx){
  busy=false;closePromo();S.barCp=null;
  const col=(ch.color&&['w','b'].includes(ch.color))?ch.color:($('#openCol').value==='b'?'b':'w');
  const mode=studyMode();
- const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[ch.startFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(ch.startFen),finished:false,baseFen:ch.startFen,cps:[0],pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:mode==='quiz'?{mistakes:0,queue:[],active:null,done:false}:null};
+ const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[ch.startFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(ch.startFen),finished:false,baseFen:ch.startFen,cps:[0],barCp:null,pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:mode==='quiz'?{mistakes:0,queue:[],active:null,done:false}:null,oppTok:0,oppErr:null,oppErrOpen:false,oppEngineHint:null,oppHintFen:null};
  /* Wspólny początek z ukończonym kursem: rozgrywamy go z góry i zaczynamy od pierwszego zmienionego ruchu */
  const skip=Math.max(0,Math.min(ch.startSkip||0,ch.moves.length-1));
  for(let i=0;i<skip;i++){
@@ -5989,7 +5997,7 @@ function startStudyChapter(idx){
  studyAutoOpponent(o,o.token);
 }
 function studyUndo(o){
- engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.lesson=null;o.pendingReply=null;S.sel=null;S.prev=null;clearMarks();o.hintStep=0;o.ideaArrows=null;
+ engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.lesson=null;o.pendingReply=null;S.sel=null;S.prev=null;clearMarks();invalidateOppErr(o);o.hintStep=0;o.ideaArrows=null;
  if(o.quiz&&o.quiz.active){o.game=new Chess(o.quiz.active.fen);o.fens=[o.quiz.active.fen];o.moves=[];o.tried=null;o.tl={my:null,opp:null};o.altPath=null;msg(openTurnMsg());draw();refreshOpeningsEval(o);return}
  let k=-1;for(let j=o.moves.length-1;j>=0;j--){if(o.moves[j].byUser){k=j;break}}
  if(k<0){msg(openTurnMsg());draw();return}
@@ -6089,6 +6097,206 @@ function studyExpectedExplain(o,exp){
  h+='</div>';
  return h;
 }
+/* =====================================================================
+   PR-11: Możliwe błędy przeciwnika w ćwiczeniach otwarć
+   - książka: słaba popularna odpowiedź z Top 3 Lichess + ocena silnika
+     (strata ≥5% wg mw/classifyLoss) → fakt z PR-10 explainMove + PV,
+   - kursy/studia: komentarz autora do ruchu przeciwnika (capFirst),
+     a bez komentarza krótka wskazówka silnika z limitem czasu,
+   - cache per FEN, token unieważnienia (o.oppTok), Test Wiedzy bez podpowiedzi.
+   ===================================================================== */
+const OPP_ERR_CACHE={},OPP_ERR_PEND={},STUDY_HINT_CACHE={};
+function invalidateOppErr(o,clear=true){
+ if(!o)return 0;
+ o.oppTok=(o.oppTok||0)+1;
+ o.oppHintFen=null;o.oppEngineHint=null;
+ if(clear){o.oppErr=null;o.oppErrOpen=false;}
+ return o.oppTok;
+}
+function afterOpponentReply(o,san){
+ if(!o)return;
+ const keep=!!(!o.study&&o.oppErr&&o.oppErr.kind==='book'&&o.oppErr.xSan===san);
+ o.oppTok=(o.oppTok||0)+1;
+ o.oppHintFen=null;o.oppEngineHint=null;
+ if(keep){o.oppErr.played=true}
+ else{o.oppErr=null;o.oppErrOpen=false}
+}
+/* Wyjaśnienie słabego ruchu przeciwnika liczonym przez ten sam moduł PR-10 (EXC per FEN|ruch). */
+function xSyntheticExplain(fb,fa,mv,cCode,loss,anaBefore,anaAfter,bestUci,uci){
+ const save={moves:S.moves,cls:S.cls,fens:S.fens,ana:S.ana};
+ try{
+  S.moves=[mv];
+  S.cls=[{c:cCode,loss,best:bestUci,u:uci,missed:false,stillClear:false,brilliant:false,only:false,book:false,gap:0,pinBreak:null}];
+  S.fens=[fb,fa];S.ana=[anaBefore,anaAfter];
+  return explainMove(0,{lazy:false});
+ }catch(e){return null}
+ finally{S.moves=save.moves;S.cls=save.cls;S.fens=save.fens;S.ana=save.ana}
+}
+async function buildBookOppErrData(fen,oppColor,cpBefore,pvBefore,repList){
+ const cands=(repList||[]).slice(0,3).filter(l=>l&&l.from&&l.to&&l.share>0);
+ const found=[];
+ for(const cand of cands){
+  const uci=cand.from+cand.to+(cand.promotion||'');
+  if(pvBefore&&pvBefore[0]===uci)continue;
+  const g=new Chess(fen);let mv=null;
+  try{mv=g.move({from:cand.from,to:cand.to,promotion:cand.promotion||undefined})}catch(e){}
+  if(!mv)continue;
+  const f2=g.fen();
+  let cp2=null,pv2=[];
+  if(g.game_over()){
+   cp2=g.in_checkmate()?(g.turn()==='w'?-10000:10000):0;
+  }else{
+   const r=await run(f2,{movetime:300,opts:OFF,timeoutMs:4000});
+   const line=r&&r.lines&&r.lines[0];
+   if(!line)continue;
+   cp2=line.cp;pv2=line.pv||[];
+  }
+  if(cp2==null||!pv2.length)continue;
+  const loss=Math.max(0,mw(cpBefore,oppColor)-mw(cp2,oppColor));
+  if(loss<5)continue;
+  const cls=classifyLoss(loss);
+  if(cls!=='inaccuracy'&&cls!=='mistake'&&cls!=='blunder')continue;
+  let yMv=null;try{yMv=new Chess(f2).move(uci2m(pv2[0]))}catch(e){}
+  if(!yMv)continue;
+  const bestUci=(pvBefore&&pvBefore[0])||'';
+  const ex=xSyntheticExplain(fen,f2,mv,cls,loss,{cp:cpBefore,lines:[{cp:cpBefore,pv:pvBefore||[]}]},{cp:cp2,lines:[{cp:cp2,pv:pv2}]},bestUci,uci);
+  let yi=null;try{yi=infoFromUci(f2,pv2[0])}catch(e){}
+  const reason=capFirst((yi&&yi.t&&yi.t[0])||(ex&&ex.short)||'silnik ocenia ten ruch przeciwnika jako wyraźnie słabszy');
+  const pvs=pvSan(f2,pv2,6);
+  const pvText=pvs.length?lineText(pvs,f2,6):'';
+  let replyTxt='';
+  try{
+   const gy=new Chess(f2);gy.move(uci2m(pv2[0]));
+   if(pv2.length>1){
+    const rep=replyInfo({afterFen:gy.fen(),afterAna:{lines:[{pv:pv2.slice(1)}]}});
+    if(rep&&rep.san){
+     const fp=fen.split(' '),fm=+(fp[5]||1),plyX=(fm-1)*2+(fp[1]==='b'?1:0);
+     replyTxt=xReplySentence(rep,plyX+2);
+    }
+   }
+  }catch(e){}
+  found.push({kind:'book',fen,xSan:plSan(mv.san),xUci:uci,xFrom:mv.from,xTo:mv.to,xProm:mv.promotion||'',
+   ySan:plSan(yMv.san),yFrom:yMv.from,yTo:yMv.to,yProm:yMv.promotion||'',fenAfterWeak:f2,
+   pvText,reason,replyTxt,loss,cls,exShort:(ex&&ex.short)||'',share:cand.share,cpBefore,cpAfter:cp2});
+ }
+ if(!found.length)return null;
+ found.sort((a,b)=>(b.share-a.share)||(b.loss-a.loss));
+ return found[0];
+}
+function computeBookOppError(o,oppTok,token,fen,userSide,cpBefore,pvBefore,repList){
+ if(!o||S.open!==o||S.mode!=='openings')return;
+ const chk=()=>oppTok===(o.oppTok||0)&&token===o.token&&S.open===o&&S.mode==='openings';
+ const apply=(res,redraw)=>{
+  if(!chk())return;
+  o.oppErr=res?Object.assign({},res,{kind:'book'}):null;
+  o.oppErrOpen=false;
+  if(redraw)draw();
+ };
+ if(Object.prototype.hasOwnProperty.call(OPP_ERR_CACHE,fen)){apply(OPP_ERR_CACHE[fen],false);return;}
+ let p=OPP_ERR_PEND[fen];
+ if(!p){
+  p=buildBookOppErrData(fen,userSide==='w'?'b':'w',cpBefore,pvBefore,repList);
+  OPP_ERR_PEND[fen]=p;
+  p.then(res=>{cacheSet(OPP_ERR_CACHE,fen,res,300)}).catch(()=>{}).finally(()=>{if(OPP_ERR_PEND[fen]===p)delete OPP_ERR_PEND[fen]});
+ }
+ p.then(res=>apply(res,true)).catch(()=>{});
+}
+/* Krótka podpowiedź silnika w kursie, gdy autor nie skomentował ruchu przeciwnika (limit czasu). */
+function ensureStudyOppHint(o){
+ if(!o||!o.study||S.open!==o||S.mode!=='openings')return;
+ if(quizModeOn()||studyMode()==='quiz'||o.preview||o.finished||o.busy||o.pendingReply||o.lesson)return;
+ const lm=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
+ if(!lm||lm.byUser||lm.skipped||lm.comment)return;
+ const fen=curOpenFen();if(!fen)return;
+ const tok=o.oppTok||0;
+ if(o.oppHintFen===fen&&o.oppHintTok===tok)return;
+ o.oppHintFen=fen;o.oppHintTok=tok;o.oppEngineHint=null;
+ run(fen,{movetime:350,opts:OFF,timeoutMs:2200,lowPriority:true}).then(r=>{
+  const line=r&&r.lines&&r.lines[0];let hit=null;
+  if(line&&line.pv&&line.pv.length){
+   const pvs=pvSan(fen,line.pv,5);let bm=null;
+   try{bm=new Chess(fen).move(uci2m(line.pv[0]))}catch(e){}
+   if(pvs.length&&bm){
+    let it=null;try{it=infoFromUci(fen,line.pv[0])}catch(e){}
+    hit={fen,san:plSan(pvs[0]),from:bm.from,to:bm.to,pvText:lineText(pvs,fen,5),
+     cp:line.cp!=null?line.cp:null,short:capFirst((it&&it.t&&it.t[0])||'silnik wskazuje najlepszy ruch w tej pozycji')};
+   }
+  }
+  if(hit)cacheSet(STUDY_HINT_CACHE,fen,hit,300);
+  if(tok!==(o.oppTok||0)||S.open!==o||S.mode!=='openings')return;
+  if(quizModeOn()||studyMode()==='quiz'||o.preview||o.finished||o.busy||o.pendingReply||o.lesson)return;
+  if(curOpenFen()!==fen)return;
+  o.oppEngineHint=hit;
+  try{draw()}catch(e){}
+ }).catch(()=>{});
+}
+function studyEngineHintFor(o,fen){
+ if(Object.prototype.hasOwnProperty.call(STUDY_HINT_CACHE,fen)){const hit=STUDY_HINT_CACHE[fen];o.oppEngineHint=hit;return hit;}
+ if(o.oppEngineHint&&o.oppEngineHint.fen===fen)return o.oppEngineHint;
+ ensureStudyOppHint(o);
+ return null;
+}
+function currentOppError(o){
+ if(!o||S.mode!=='openings'||S.open!==o||o.lesson)return null;
+ if(o.study){
+  if(quizModeOn()||studyMode()==='quiz')return null;
+  if(o.preview||o.finished)return null;
+  const lm=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
+  if(!lm||lm.byUser||lm.skipped)return null;
+  if(lm.comment)return{kind:'studyComment',fen:curOpenFen(),san:lm.san,comment:capFirst(commentDisplay(lm.comment))};
+  const fen=curOpenFen();
+  const hint=studyEngineHintFor(o,fen);
+  return hint?Object.assign({kind:'studyEngine'},hint):null;
+ }
+ if(!o.oppErr||o.oppErr.kind!=='book')return null;
+ return o.oppErr;
+}
+function oppErrDetailsHtml(o,err,compact){
+ if(!err)return '';
+ const open=!!o.oppErrOpen;
+ const head=compact?'':`<div class="opp-err-h">Możliwe błędy przeciwnika</div>`;
+ if(err.kind==='book'){
+  const sum=`Przeciwnik może popełnić błąd: <b>${esc(plSan(err.xSan))}</b> — wtedy zagraj <b>${esc(plSan(err.ySan))}</b>`;
+  let body='';
+  if(err.reason)body+=`<p><b>Uzasadnienie:</b> ${esc(capFirst(err.reason))}${/[.!]$/.test(err.reason)?'':'.'}</p>`;
+  if(err.pvText)body+=`<p class="mu"><b>Wariant silnika (PV):</b> ${esc(err.pvText)}</p>`;
+  if(err.replyTxt)body+=`<p class="mu">${esc(err.replyTxt)}</p>`;
+  body+=`<p class="mu small">Strata przeciwnika: ok. ${err.loss.toFixed(1)}% szans (${esc(tlStatusInfo(err.cls).text)}).</p>`;
+  return `<div class="opp-err">${head}<details class="more-det opp-err-det" data-opp-err="1"${open?' open':''}><summary>${sum}</summary><div class="det-body">${body}</div></details></div>`;
+ }
+ if(err.kind==='studyComment'){
+  const c=capFirst(err.comment);
+  const sum=`<b>Komentarz autora:</b> ${esc(plSan(err.san))} — ${esc(c)}`;
+  return `<div class="opp-err">${head}<details class="more-det opp-err-det" data-opp-err="1"${open?' open':''}><summary>${sum}</summary><div class="det-body"><p><b>Komentarz autora o ruchu przeciwnika:</b> ${esc(c)}</p></div></details></div>`;
+ }
+ if(err.kind==='studyEngine'){
+  const sum=`<b>Wskazówka silnika:</b> zagraj <b>${esc(plSan(err.san))}</b>`;
+  let body=`<p>Silnik (krótki limit czasu) sugeruje: <b>${esc(plSan(err.san))}</b>.</p>`;
+  if(err.short)body+=`<p>${esc(capFirst(err.short))}${/[.!]$/.test(err.short)?'':'.'}</p>`;
+  if(err.pvText)body+=`<p class="mu"><b>Wariant (PV):</b> ${esc(err.pvText)}</p>`;
+  return `<div class="opp-err">${head}<details class="more-det opp-err-det" data-opp-err="1"${open?' open':''}><summary>${sum}</summary><div class="det-body">${body}</div></details></div>`;
+ }
+ return '';
+}
+function renderOpenOppErr(){
+ const box=$('#openOppErr');if(!box)return;
+ if(S.mode!=='openings'||!S.open){if(!box.hidden)box.hidden=true;if(box._h||box.innerHTML){box._h='';box.innerHTML=''}return}
+ const err=currentOppError(S.open);
+ const h=err?oppErrDetailsHtml(S.open,err,false):'';
+ if(!h){if(!box.hidden)box.hidden=true;if(box._h||box.innerHTML){box._h='';box.innerHTML=''}return}
+ box.hidden=false;
+ if(box._h!==h){box._h=h;box.innerHTML=h}
+}
+document.addEventListener('toggle',e=>{
+ const d=e.target;
+ if(!(d&&d.tagName==='DETAILS'&&d.classList&&d.classList.contains('opp-err-det')))return;
+ const o=S.open;
+ if(!o||S.mode!=='openings')return;
+ const want=!!d.open;
+ if(!!o.oppErrOpen===want)return;
+ o.oppErrOpen=want;
+ try{draw()}catch(e){}
+},true);
 /* Polecane warianty po ukończeniu kursu: inne warianty tej samej rodziny otwarcia (np. Obrona Pirca → Atak Austriacki, Klasyczny, System 150)
    oraz pozostałe rozdziały bieżącego kursu (Lichess / PGN) */
 function courseBaseName(n){return String(n||'').split(':')[0].trim()}
@@ -6341,7 +6549,7 @@ async function startOpenings(){
    startStudyChapter(STUDY.activeIndex);return;
   }
   const col=$('#openCol').value==='b'?'b':'w';
-  const o=S.open={col,src:'study',study:true,studyChapter:null,studyPly:0,fens:[START],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(),finished:false,baseFen:START,cps:[0],pendingReply:null,tl:{my:null,opp:null}};
+  const o=S.open={col,src:'study',study:true,studyChapter:null,studyPly:0,fens:[START],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(),finished:false,baseFen:START,cps:[0],barCp:null,pendingReply:null,tl:{my:null,opp:null},oppTok:0,oppErr:null,oppErrOpen:false,oppEngineHint:null,oppHintFen:null};
   S.mode='openings';S.sel=null;S.prev=null;applySessionFlip(col);$('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#openCtrl').hidden=false;
   const ocb=$('#openContB');if(ocb)ocb.hidden=true;
   const pop=$('#pop');if(pop)pop.hidden=true;
@@ -6353,7 +6561,7 @@ async function startOpenings(){
   msg('Wybierz kurs / studium Lichess i rozdział po lewej stronie, aby rozpocząć ćwiczenie z komentarzem autora.');draw();return;
  }
  const col=$('#openCol').value==='b'?'b':'w',src=$('#openSrc').value==='start'?'start':'game';
- const o=S.open={col,src,fens:[START],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(),finished:false,baseFen:START,cps:[0],pendingReply:null,tl:{my:null,opp:null}};
+ const o=S.open={col,src,fens:[START],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(),finished:false,baseFen:START,cps:[0],barCp:null,pendingReply:null,tl:{my:null,opp:null},oppTok:0,oppErr:null,oppErrOpen:false,oppEngineHint:null,oppHintFen:null};
  S.mode='openings';S.sel=null;S.prev=null;applySessionFlip(col);$('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#openCtrl').hidden=false;
  const ocb=$('#openContB');if(ocb)ocb.hidden=true;
  setOpeningBanner(null);
@@ -6428,7 +6636,7 @@ function openingsUndo(){
  const o=S.open;if(!o)return;
  if(o.preview){if(isPhoneUI()){MUI.trainView='menu';MUI.trainMode='openings';setOpenCtrlCollapsed(false);draw()}return}
  if(o.study){studyUndo(o);return}
- engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.showBook=false;o.lesson=null;o.pendingReply=null;o.tl={my:null,opp:null};S.sel=null;S.prev=null;clearMarks();
+ engineStopAll('training');o.token=(o.token||0)+1;o.busy=false;o.showBook=false;o.lesson=null;o.pendingReply=null;o.tl={my:null,opp:null};S.sel=null;S.prev=null;clearMarks();invalidateOppErr(o);
  const cb=$('#openContB');if(cb)cb.hidden=true;
  if(o.tried){o.tried=null;msg(openTurnMsg('Cofnięto ruch. '));draw();return}
  let k=-1;for(let j=o.moves.length-1;j>=0;j--){if(o.moves[j].byUser){k=j;break}}
@@ -6450,6 +6658,7 @@ async function openingsMove(m){
  o.showBook=false;o.lesson=null;o.pendingReply=null;clearMarks();S.prev=null;
  const cbtn=$('#openContB');if(cbtn)cbtn.hidden=true;
  const token=++o.token;o.busy=true;const oppStart=Date.now();
+ const oppTok=invalidateOppErr(o);
  o.tried={from:mv.from,to:mv.to,san:mv.san,fen:fenAfter,fenBefore,color:mv.color,pending:true};
  S.sel=null;msg('Oceniam ruch: książka Lichess + silnik…');draw();
  try{
@@ -6494,6 +6703,7 @@ async function openingsMove(m){
   const opTxt=op&&op.name?` Debiut: <b>${esc(op.eco?op.eco+' — ':'')}${esc(op.name)}</b>.`:'';
   playMoveSound(mv,tmp);
   const baseMsg=`<b class="W">📖 ${plSan(mv.san)}</b> — ruch książkowy (top ${hit+1}, ${hitInfo.share.toFixed(0)}% partii w bazie).${opTxt}${pinNoteHtml}`;
+  if(Array.isArray(repList)&&repList.length&&!overAfter&&cpAfter!=null&&pvAfter.length)computeBookOppError(o,oppTok,token,fenAfter,side,cpAfter,pvAfter,repList);
   msg(baseMsg+(repList&&repList.length?' Za chwilę przeciwnik zagra najpopularniejszą odpowiedź…':''));
   draw();
   if(repList===null){
@@ -6540,6 +6750,7 @@ async function openingsMove(m){
   }else{
    m1=`<b>Ruch spoza teorii książkowej, ale silnik potwierdza, że jest solidny (strata ${loss.toFixed(1)}%). Kontynuuję grę silnikiem.</b>${tokNote}`;
   }
+  if(Array.isArray(repList)&&repList.length&&cpAfter!=null&&pvAfter.length)computeBookOppError(o,oppTok,token,fenAfter,side,cpAfter,pvAfter,repList);
   const replyCtx={kind:'side',rep:(Array.isArray(repList)&&repList.length)?repList[0]:null,cpAfter,fenAfter,token,m1};
   if(replyMode()==='manual'){
    o.pendingReply=replyCtx;o.busy=false;
@@ -6597,6 +6808,7 @@ async function resolveOpeningsReply(o,p){
   if(!applied){o.busy=false;o.pendingReply=null;msg('Nie udało się wykonać odpowiedzi przeciwnika z bazy Lichess.');draw();return}
   o.cps.push(p.cpAfter);o.pendingReply=null;
   const {rmv,over}=applied;
+  afterOpponentReply(o,rmv.san);
   const opTxt2=(o.opening&&o.opening.name)?` Debiut: <b>${esc(o.opening.eco?o.opening.eco+' — ':'')}${esc(o.opening.name)}</b>.`:'';
   msg(`Przeciwnik (książkowo): <b>${plSan(rmv.san)}</b> (${rep.share.toFixed(0)}%).${opTxt2}<br>${over?(o.game.in_checkmate()?'<b>Mat</b> — linia zakończona.':'Koniec partii — linia zakończona.'):openTurnMsg()}`);
   draw();return;
@@ -6607,6 +6819,7 @@ async function resolveOpeningsReply(o,p){
    if(applied){
     o.cps.push(p.cpAfter);o.pendingReply=null;
     const {rmv,over,share}=applied;
+    afterOpponentReply(o,rmv.san);
     const opTxt2=(o.opening&&o.opening.name)?` Debiut: <b>${esc(o.opening.eco?o.opening.eco+' — ':'')}${esc(o.opening.name)}</b>.`:'';
     msg(`${p.m1}<br><b>Odpowiedź przeciwnika (Lichess):</b> <b>${plSan(rmv.san)}</b> (${share.toFixed(0)}%).${opTxt2}<br>${over?(o.game.in_checkmate()?'<b>Mat</b> — koniec partii.':'Koniec partii.'):openTurnMsg()}`);
     draw();return;
@@ -6620,6 +6833,7 @@ async function resolveOpeningsReply(o,p){
    o.busy=false;o.pendingReply=null;msg(`${p.m1}<br><span class="L">Nie udało się wykonać odpowiedzi silnika (${esc(er.error)}). Cofnij ruch strzałką ◀.</span>`);draw();return;
   }
   o.cps.push(p.cpAfter);o.pendingReply=null;
+  afterOpponentReply(o,er.mv.san);
   msg(`${p.m1}<br><b>Brak dalszych ruchów w Lichess — odpowiedź przeciwnika przejmuje silnik (${er.elo} Elo):</b> <b>${plSan(er.mv.san)}</b>.<br>${er.over?(o.game.in_checkmate()?'<b>Mat</b> — koniec partii.':'Koniec partii.'):openTurnMsg()}`);
   draw();return;
  }
@@ -7199,7 +7413,12 @@ function mobileTrainDetailsHtml(){
      if(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply&&!o.tried){
       h+=`<div class="m-ov-coach">${studyExpectedExplain(o,exp)}</div>`;
      }
+     const oe=currentOppError(o);
+     if(oe)h+=`<div class="m-ov-coach">${oppErrDetailsHtml(o,oe,false)}</div>`;
     }
+   }else if(S.mode==='openings'&&o&&!o.study){
+    const oe=currentOppError(o);
+    if(oe)h+=`<div class="m-ov-coach">${oppErrDetailsHtml(o,oe,false)}</div>`;
    }
   }
  }catch(e){}
@@ -7401,7 +7620,7 @@ function initMobileUI(){
   wrap.innerHTML=`<div id="mTrainHolder"><div id="mTrainBoard" class="m-board-slot"></div></div>`;
   const movesStrip=document.createElement('div');movesStrip.id='mTrainMoves';movesStrip.setAttribute('aria-label','Notacja ruchów');
   wrap.insertBefore(movesStrip,wrap.firstChild);
-  {const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=()=>{const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};wrap.insertBefore(cb,wrap.querySelector('#mTrainHolder'));}
+  {const cb=document.createElement('div');cb.id='mCoachBubble';cb.hidden=true;cb.setAttribute('role','status');cb.setAttribute('aria-live','polite');cb.title='Pokaż szczegóły trenera';cb.onclick=e=>{if(e.target&&e.target.closest&&e.target.closest('details,summary'))return;const b=document.querySelector('#t-train .m-head .m-info-btn');if(b)b.click()};wrap.insertBefore(cb,wrap.querySelector('#mTrainHolder'));}
   const small=document.createElement('div');small.id='mSmallPrint';
   const bar=document.createElement('div');bar.id='mPlayBar';bar.className='m-only m-simple-bar';
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-mact]');if(b)mTrainAction(b.dataset.mact,b)});
@@ -7621,16 +7840,28 @@ function renderMobileReview(){
 }
 /* --- Tryby treningowe na telefonie: dymek trenera z komentarzem (np. ze studium Lichess) nad planszą --- */
 function mobileCoachBubbleHtml(mode){
- if(mode!=='openings'||!S.open||!S.open.study||studyMode()==='quiz')return '';
- const o=S.open,ch=o.studyChapter;
+ if(mode!=='openings'||!S.open)return '';
+ const o=S.open;
+ if(o.study&&studyMode()==='quiz')return '';
+ if(!o.study){
+  const err=currentOppError(o);
+  if(!err)return '';
+  return `<div class="m-bub-q">⚠️ Możliwe błędy przeciwnika</div><div class="m-bub-t">${oppErrDetailsHtml(o,err,true)}</div>`;
+ }
+ const ch=o.studyChapter;
  if(o.preview||o.finished||o.lesson)return '';
  const exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
- let body='',isComment=false;
- if(exp&&exp.color===o.col&&!o.busy&&!o.pendingReply){
+ let body='',isComment=false,head='';
+ const oe=currentOppError(o);
+ if(oe){
+  body=oppErrDetailsHtml(o,oe,true);
+  isComment=oe.kind==='studyComment';
+  head=isComment?'💬 Możliwe błędy przeciwnika':'⚠️ Możliwe błędy przeciwnika';
+ }else if(exp&&exp.color===o.col&&!o.busy&&!o.pendingReply){
   body=studyExpectedExplain(o,exp);
   isComment=!!exp.comment;
  }else if(last&&last.comment){
-  body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(commentDisplay(last.comment))}</div>`;
+  body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(capFirst(commentDisplay(last.comment)))}</div>`;
   isComment=true;
  }else if(last&&!last.byUser&&o.fens&&o.fens.length>1){
   const fb=o.fens[o.fens.length-2];let why='';
@@ -7639,7 +7870,8 @@ function mobileCoachBubbleHtml(mode){
  }
  if(!body&&ch&&ch.idea)body=`<div class="coach-explain">${esc(commentDisplay(ch.idea))}</div>`;
  if(!body)return '';
- return `<div class="m-bub-q">${isComment?'💬 Komentarz':'🎓 Trener'}</div><div class="m-bub-t">${body}</div>`;
+ if(!head)head=isComment?'💬 Komentarz':'🎓 Trener';
+ return `<div class="m-bub-q">${head}</div><div class="m-bub-t">${body}</div>`;
 }
 function renderMobileCoachBubble(mode){
  const b=$('#mCoachBubble');if(!b)return;
