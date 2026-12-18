@@ -77,7 +77,7 @@
   - `#mRvMoves`: przełączanie klasy `.on` na istniejącym tokenie + `scrollTo({left, behavior:'smooth'})` tylko, gdy token poza widokiem.
 - **Uwaga do PR-5/6:** nie przenosić tu jeszcze pełnego modelu `curCp` per tryb — zrobić to w PR-5.
 
-### [ ] PR-5 — Model sesji (`PL.kind`, `aidsOn()`, `curCp` per tryb) [wymaga D-5]
+### [x] PR-5 — Model sesji (`PL.kind`, `aidsOn()`, `curCp` per tryb) [wymaga D-5]
 - **Przyczyna:** 47 porównań `S.mode==='play'` łączy Wolny trening (`phoneNav` `app.js:6876`, `#playResetBtn` `app.js:3257`), „Graj od tej pozycji” (`app.js:3263`) i eksplorację z Analizy (`tryMove` `app.js:3483–3491`, `PL.branchPly`). Wspólny `curCp` wycieka między trybami.
 - **Zakres (refaktor bez zmian wizualnych w eksploracji):**
   - `PL.kind ∈ {'free','fromPos','explore'}` ustawiane w `startPlay` (parametr).

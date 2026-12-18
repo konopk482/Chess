@@ -358,13 +358,13 @@ window.addEventListener('resize',syncDesktopTools);
  const mb=$('#mobMenuBtn');
  if(mb)mb.addEventListener('click',()=>{const sm=$('#sideMenu');if(sm&&sm.classList.contains('open'))scheduleHeaderHide()});
 })();
-const S={games:[],fens:[START],moves:[],ana:[],cls:[],ply:0,flip:false,mode:'view',uc:'w',sel:null,aid:0,prev:null,D:12,retry:null,open:null,quick:{},marks:{sq:new Set(),arr:[]},sound:true,layers:{engine:true,theory:true,threats:true}};
+const S={games:[],fens:[START],moves:[],ana:[],barCp:null,cls:[],ply:0,flip:false,mode:'view',uc:'w',sel:null,aid:0,prev:null,D:12,retry:null,open:null,quick:{},marks:{sq:new Set(),arr:[]},sound:true,layers:{engine:true,theory:true,threats:true}};
 Object.assign(S.layers,LS.get('tp_layers',{}));
 /* Liczba linii silnika (MultiPV): 1 najlepsza vs Top 3 — localStorage (tp_multipv), domyślnie 3 w analizie */
 S.engMpv=Number(LS.get('tp_multipv',1))===3?3:1;
 S.flip=!!LS.get('tp_flip',false);
 try{const sv=localStorage.getItem('tp_sound');if(sv!==null)S.sound=JSON.parse(sv)!==false}catch(e){}
-let P=null,R=null,busy=false,PL={token:0,fens:[],cp:null,uc:'w',pv:null,evalFen:null},DR=null,curCp=0,promo=null,MAIN=null,retryAnimTimer=null,retryBadTimer=null,retryResetTimer=null,retryAutoNextTimer=null;
+let P=null,R=null,busy=false,PL={token:0,fens:[],cp:null,uc:'w',pv:null,evalFen:null},DR=null,promo=null,MAIN=null,retryAnimTimer=null,retryBadTimer=null,retryResetTimer=null,retryAutoNextTimer=null;
 function clearMarks(){if(S.marks){if(S.marks.sq)S.marks.sq.clear();if(S.marks.arr)S.marks.arr.length=0}}
 /* Procent szans na wygraną z oceny centypionowej: W(cp) = 100 / (1 + exp(-0.00368208 * cp)) */
 const wp=cp=>100/(1+Math.exp(-0.00368208*cp)),mw=(cp,c)=>c=='w'?wp(cp):100-wp(cp);
@@ -1041,7 +1041,7 @@ async function tryRestoreAnalysis(id){
   if(rec.status==='partial'){
    const k=Number.isFinite(rec.done)?rec.done:((rec.ana||[]).filter(a=>a&&!a.error).length||0);
    if(Array.isArray(rec.ana)&&rec.ana.length===S.fens.length){
-    S.ana=rec.ana.slice();S.cls=[];
+    S.ana=rec.ana.slice();S.barCp=null;S.cls=[];
     if(isPhoneUI()&&MUI.screen==='analysis')draw();
    }
    $('#stat').textContent=`Zapisana częściowa analiza (${k} z ${S.fens.length}) — kliknij Analizuj, aby wznowić`;
@@ -1050,7 +1050,7 @@ async function tryRestoreAnalysis(id){
   if(!Array.isArray(rec.ana)||rec.ana.length!==S.fens.length)return false;
   if(rec.ana.some(a=>a&&a.error))return false;
   if(!Array.isArray(rec.cls)||rec.cls.length!==S.moves.length)return false;
-  S.ana=rec.ana;S.cls=rec.cls;
+  S.ana=rec.ana;S.barCp=null;S.cls=rec.cls;
   if(rec.opening)S.opening=rec.opening;
   S.summary=rec.summary||null;
   /* Starsze analizy mogą mieć usuniętą kategorię „Jedyny” — przelicz klasyfikację bez niej */
@@ -1330,7 +1330,7 @@ function loadGame(x,opts){
  if(AE.length)schedulePoolRelease();
  S.curGameId=gameAnalysisId(x);
  S.curGame={pgn:x.g.pgn,headers:hd,url:(x.g&&x.g.url)||null,color:x.c||'w'};
- Object.assign(S,{uc:x.c,flip:x.c=='b',ana:[],cls:[],ply:0,mode:'view',sel:null,prev:null,retry:null,open:null,quick:{},aid:S.aid+1,opening:null,officialAcc,pgnRating});
+ Object.assign(S,{uc:x.c,flip:x.c=='b',ana:[],barCp:null,cls:[],ply:0,mode:'view',sel:null,prev:null,retry:null,open:null,quick:{},aid:S.aid+1,opening:null,officialAcc,pgnRating});
  updatePhoneTitle();
  $('#anaBtn').disabled=false;$('#anaBtn').textContent='Analizuj partię';$('#reanaBtn').hidden=true;$('#exportPgnBtn').hidden=!mv.length;$('#tbtn').hidden=true;$('#retryBox').hidden=true;$('#sumCard').hidden=true;$('#summary').innerHTML='';
  setOpeningBanner(null);
@@ -3084,8 +3084,22 @@ function evalBarText(cp){
  if(Math.abs(cp)>=9000)return 'M'+mateMovesFromCp(cp);
  return (cp>0?'+':'')+(cp/100).toFixed(1);
 }
+function barMem(){
+ if(S.mode==='play')return PL;
+ if(S.mode==='retry')return S.retry||null;
+ if(S.mode==='openings')return S.open||null;
+ return S;
+}
 function setBar(cp){
- if(!Number.isFinite(cp))cp=Number.isFinite(curCp)?curCp:0;else curCp=cp;
+ /* Ostatnia znana ocena termometru żyje per sesja/tryb: gra → PL.cp (pamięć PL.barCp),
+    analiza → S.ana (pamięć S.barCp), powtórka → S.retry.barCp, otwarcia → S.open.barCp. */
+ const mem=barMem();
+ if(!Number.isFinite(cp)){
+  if(mem&&Number.isFinite(mem.barCp))cp=mem.barCp;
+  else if(S.mode==='play'&&PL&&Number.isFinite(PL.cp))cp=PL.cp;
+  else if(S.mode==='view')cp=anaCp(S.ana[S.ply]);
+  if(!Number.isFinite(cp))cp=0;
+ }else if(mem)mem.barCp=cp;
  const mate=Math.abs(cp)>=9000;
  const pct=mate?(cp>0?100:0):wp(cp),w=$('#barw'),t=$('#bart'),bar=$('#bar');
  t.textContent=evalBarText(cp);
@@ -3168,22 +3182,25 @@ function cancelOpenings(){
 function cancelPlay(){
  engineStopAll('training');
  PL.token++;busy=false;closePromo();
- if(PL){PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.branchPly=null;}
+ if(PL){PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.pendingCalc=false;PL.branchPly=null;PL.tl={my:null,opp:null};PL.cp=null;PL.barCp=null;}
  stopRetryAnim(true);
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
  cancelOpenings();
 }
 function isTrainMode(){return S.mode==='play'||S.mode==='retry'||S.mode==='openings'}
+/* Pomoce wg D-5: czysta gra (free/fromPos) bez pomocy; eksploracja z Analizy zawsze je zachowuje. */
+function aidsOn(){return S.mode!=='play'||!!(PL&&PL.kind==='explore')}
 function go(i){
- const prevPly=S.ply,np=Math.max(0,Math.min(S.fens.length-1,i));
+ const prevMode=S.mode,prevPly=S.ply,np=Math.max(0,Math.min(S.fens.length-1,i));
  stopRetryAnim(true);cancelOpenings();clearMarks();
- S.mode='view';S.prev=null;S.ply=np;S.sel=null;cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+ S.mode='view';if(prevMode!=='view')S.barCp=null;S.prev=null;S.ply=np;S.sel=null;cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  setOpeningBanner(S.opening);
  /* Dźwięki przeglądania: krok w przód = dźwięk ruchu z partii; krok w tył = zwykły stuk */
  if(np===prevPly+1&&S.moves[prevPly])playMoveSound(S.moves[prevPly],new Chess(S.fens[np]));
  else if(np===prevPly-1)SFX.play('move');
  draw();
 }
+function playResumeState(){return{kind:PL.kind,uc:PL.uc,branchPly:PL.branchPly,branchFlip:PL.branchFlip,branchBest:PL.branchBest,cp:PL.cp,barCp:PL.barCp}}
 function undoMove(){
  clearMarks();
  if(S.mode==='retry'){undoRetry();return}
@@ -3193,8 +3210,8 @@ function undoMove(){
   engineStopAll('training');
   closePromo();P.undo();PL.fens.pop();
   while($('#opp').value=='eng'&&PL.fens.length>1&&P.turn()!=PL.uc){P.undo();PL.fens.pop()}
-  const keepCp=curCp;
-  if($('#opp').value=='eng'&&PL.fens.length===1&&P.turn()!=PL.uc){startPlay(PL.fens[0]);curCp=keepCp;try{setBar()}catch(e){};return}
+  const keep=playResumeState();
+  if($('#opp').value=='eng'&&PL.fens.length===1&&P.turn()!=PL.uc){startPlay(PL.fens[0],false,keep.kind,keep);try{setBar()}catch(e){};return}
   PL.token++;busy=false;PL.cp=null;PL.evalFen=null;PL.pv=null;PL.pendingReply=false;PL.pendingUci=null;PL.pendingPromise=null;PL.tl={my:null,opp:null};
   /* Automatyczny powrót do Analizy po cofnięciu eksploracyjnego ruchu do branchPly */
   if(PL.branchPly!=null&&S.fens[PL.branchPly]&&P.fen()===S.fens[PL.branchPly]){
@@ -3210,7 +3227,7 @@ function undoMove(){
 function navBack(){if(isTrainMode()){undoMove();return}go(S.ply-1)}
 function navFwd(){if(isTrainMode())return;go(S.ply+1)}
 function navStart(){
- if(S.mode==='play'&&PL&&PL.fens.length){startPlay(PL.fens[0]);return}
+ if(S.mode==='play'&&PL&&PL.fens.length){startPlay(PL.fens[0],false,PL.kind,playResumeState());return}
  if(S.mode==='retry'&&S.retry){showRetry();return}
  if(S.mode==='openings'){startOpenings();return}
  go(0);
@@ -3273,7 +3290,7 @@ function playFromCurrentPosition(){
  const fen=S.fens[S.ply]||START;if(new Chess(fen).game_over())return false;
  tab('train');$$('[data-train]').forEach(x=>x.classList.toggle('on',x.dataset.train==='whatif'));
  if($('#opp').value==='eng')$('#playCol').value='auto';
- startPlay(fen);
+ startPlay(fen,false,'fromPos');
  if(isPhoneUI())mOpenScreen('play');
  return true;
 }
@@ -3294,7 +3311,8 @@ function tabCore(t){
  if(isMobileView())closeSideMenu();
  /* Reset trybu przy zmianie zakładki na Analizę lub Partie */
  if(t=='analysis'||t=='games'){
-  S.mode='view';S.prev=null;S.sel=null;clearMarks();cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
+  const wasView=S.mode==='view';
+  S.mode='view';if(!wasView)S.barCp=null;S.prev=null;S.sel=null;clearMarks();cancelPlay();$('#tbtn').hidden=true;$('#retryBox').hidden=true;
   setOpeningBanner(t=='analysis'?S.opening:null);
  }
  TABS.forEach(k=>{const el=$('#t-'+k);if(el)el.hidden=k!=t;$$(`[data-tab=${k}]`).forEach(b=>b.classList.toggle('on',k==t))});
@@ -3494,8 +3512,8 @@ function tryMove(from,to,promoChoice){
    const bp=S.ply,bf=S.flip;
    const startCp=anaCp(S.ana[bp]);
    const startBest=(S.ana[bp]&&S.ana[bp].lines&&S.ana[bp].lines[0]&&S.ana[bp].lines[0].pv&&S.ana[bp].lines[0].pv[0])||null;
-   tab('train');startPlay(S.fens[bp],true);
-   PL.branchPly=bp;PL.branchFlip=bf;PL.branchBest=startBest;PL.cp=startCp;curCp=startCp;
+   tab('train');startPlay(S.fens[bp],true,'explore');
+   PL.branchPly=bp;PL.branchFlip=bf;PL.branchBest=startBest;PL.cp=startCp;PL.barCp=startCp;
    if(isPhoneUI())mOpenScreen('play');
   }
   playMove(m);
@@ -3914,6 +3932,7 @@ function applyRecordToState(rec){
  S.moves=rec.moves.map(m=>({san:m.san,from:m.from,to:m.to,promotion:m.promotion||undefined,color:m.color,captured:m.captured||undefined,flags:m.flags||''}));
  S.fens=rec.fens.slice();
  S.ana=(rec.ana||[]).slice();
+ S.barCp=null;
  S.cls=(rec.cls||[]).slice();
  S.uc=(rec.color==='b')?'b':'w';
  if(rec.user)S.user=rec.user;
@@ -4035,7 +4054,7 @@ function showRetry(){
  r.done=false;r.show=false;r.solved=false;r.tried=null;r.hint=null;r.hintStep=0;r.doneCp=null;r.lastFrom=null;r.lastTo=null;r.fenAfter=null;r.anim=null;r.badAnim=null;r.cont=null;r.contDone=false;r.tl={my:null,opp:null};r.token=(r.token||0)+1;
  busy=false;
  if(isPhoneUI()){MUI.trainView='board';MUI.trainMode='retry'}
- R=new Chess(S.fens[i]);S.mode='retry';S.sel=null;S.prev=null;cancelPlay();applySessionFlip(S.uc);
+ R=new Chess(S.fens[i]);S.mode='retry';S.barCp=null;S.sel=null;S.prev=null;cancelPlay();applySessionFlip(S.uc);
  setOpeningBanner(S.opening);
  $('#tbtn').hidden=false;
  const m=S.moves[i],c=S.cls[i];
@@ -4574,14 +4593,18 @@ function setAutoFlip(on,silentSave){
  draw();
 }
 function toggleFlip(){if(autoFlipOn()){setAutoFlip(false);return}S.flip=!S.flip;LS.set('tp_flip',S.flip);draw()}
-function startPlay(fen,silent){
+function startPlay(fen,silent,kind,resume){
  engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  setOpeningBanner(S.opening);
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
  closePromo();P=new Chess(fen);
+ const k=(kind==='fromPos'||kind==='explore')?kind:'free';
+ const rs=resume&&resume.kind===k?resume:null;
  const pcEl=$('#playCol'),pcol=pcEl?pcEl.value:'auto';
- const uc=(pcol==='w'||pcol==='b')?pcol:P.turn();
- PL={token:PL.token+1,fens:[fen],cp:null,uc,pv:null,evalFen:null,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:null,branchFlip:null,branchBest:null,oppStart:Date.now()};curCp=null;
+ const uc=rs&&(rs.uc==='w'||rs.uc==='b')?rs.uc:((pcol==='w'||pcol==='b')?pcol:P.turn());
+ const rcp=k==='explore'&&rs&&Number.isFinite(rs.cp)?rs.cp:null;
+ const rbar=rs&&Number.isFinite(rs.barCp)?rs.barCp:(rs&&Number.isFinite(rs.cp)?rs.cp:null);
+ PL={token:PL.token+1,fens:[fen],cp:rcp,kind:k,uc,pv:null,evalFen:null,barCp:rbar,tl:{my:null,opp:null},pendingReply:false,pendingUci:null,pendingPromise:null,pendingCalc:false,branchPly:rs?rs.branchPly:null,branchFlip:rs?rs.branchFlip:null,branchBest:rs?rs.branchBest:null,oppStart:Date.now()};S.barCp=null;
  if(typeof isPhoneUI==='function'&&isPhoneUI&&isPhoneUI()){MUI.trainView='board';MUI.trainMode='play';}
  S.mode='play';S.sel=null;S.prev=null;busy=false;applySessionFlip(uc);$('#tbtn').hidden=true;$('#retryBox').hidden=true;
  msg('');$('#mSmallPrint')&&($('#mSmallPrint').innerHTML='');
@@ -4623,7 +4646,7 @@ function finishPlayToReview(){
  for(let i=0;i<hv.length;i++){if(i%2===0)body+=(Math.floor(i/2)+1)+'. ';body+=hv[i].san+' ';}
  const pgn=Object.keys(hd).map(k=>`[${k} "${hd[k]}"]`).join('\n')+'\n\n'+body.trim()+' '+result;
  clearMarks();engineStopAll('training');cancelPlay();closePromo();
- S.moves=hv;S.fens=fens;S.ana=[];S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
+ S.moves=hv;S.fens=fens;S.ana=[];S.barCp=null;S.cls=[];S.summary=null;S.opening=null;S.officialAcc={w:null,b:null};S.pgnRating={w:null,b:null};
  S.curGameId='play_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
  S.curGame={pgn,headers:hd,url:null,color:my};
  S.mode='view';S.ply=0;S.uc=my;S.flip=my==='b';S.sel=null;S.prev=null;S.analyzing=false;S.anaCancelled=false;S.aid=(S.aid||0)+1;
@@ -5091,7 +5114,7 @@ function showStudyPreview(ch){
  if($('#t-train').hidden)tab('train');
  engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
- busy=false;closePromo();curCp=null;
+ busy=false;closePromo();S.barCp=null;
  const col=(ch.color&&['w','b'].includes(ch.color))?ch.color:($('#openCol')&&$('#openCol').value==='b'?'b':'w');
  const finalFen=studyFinalFen(ch);
  const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[finalFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(finalFen),finished:false,baseFen:ch.startFen,cps:[0],pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:null,preview:true,finalFen};
@@ -5368,7 +5391,7 @@ function startStudyChapter(idx){
  if($('#t-train').hidden)tab('train');
  engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
- busy=false;closePromo();curCp=null;
+ busy=false;closePromo();S.barCp=null;
  const col=(ch.color&&['w','b'].includes(ch.color))?ch.color:($('#openCol').value==='b'?'b':'w');
  const mode=studyMode();
  const o=S.open={col,src:'study',study:true,studyChapter:ch,studyPly:0,fens:[ch.startFen],moves:[],opening:null,tried:null,lesson:null,showBook:false,busy:false,token:0,game:new Chess(ch.startFen),finished:false,baseFen:ch.startFen,cps:[0],pendingReply:null,tl:{my:null,opp:null},altPath:null,hintStep:0,ideaArrows:null,quiz:mode==='quiz'?{mistakes:0,queue:[],active:null,done:false}:null};
@@ -5730,7 +5753,7 @@ async function startOpenings(){
  if(typeof isPhoneUI==='function'&&isPhoneUI())MUI.trainWarn='';
  engineStopAll('training');trimCaches();stopRetryAnim(true);cancelOpenings();clearMarks();
  if(S.retry)S.retry.token=(S.retry.token||0)+1;
- busy=false;closePromo();curCp=null;
+ busy=false;closePromo();S.barCp=null;
  updateOpenModeUI();
  const openMode=$('#openMode')?$('#openMode').value:'book';
  if(openMode==='study'||openMode==='pgn'){
