@@ -3880,8 +3880,9 @@ BD.addEventListener('click',e=>{
  doStepReply();
 });
 let ghost=null,ghostRaf=0,rmbFrom=null;
-/* Kalibracja przeciągania na telefonie: offset w górę ekranu (w wysokościach pola) i skala ghosta */
-const DRAG_TOUCH_OFFSET_SQ=0.7;
+/* Kalibracja przeciągania na telefonie: lekki wizualny offset ghosta nad palcem (w wysokościach pola) i skala;
+   pole docelowe jest liczone dokładnie pod palcem (bez offsetu). */
+const DRAG_TOUCH_OFFSET_SQ=0.25;
 const DRAG_TOUCH_SCALE=1.4;
 const DRAG_MOUSE_SCALE=1.0;
 function dragOffset(pt){
@@ -3968,12 +3969,12 @@ addEventListener('pointermove',e=>{
   setGhostTransform(ghost,DR.tx,DR.ty);
   document.body.append(ghost);ghost.classList.add('lift');
   try{BD.setPointerCapture(DR.pid)}catch(err){}
-  setDropSq(sqAt(DR.tx,DR.ty));
+  setDropSq(sqAt(e.clientX,e.clientY));
   return;
  }
  DR.tx=e.clientX;DR.ty=e.clientY-(DR.off||0);
  startGhostFollow();
- setDropSq(sqAt(DR.tx,DR.ty));
+ setDropSq(sqAt(e.clientX,e.clientY));
 });
 addEventListener('pointerup',e=>{
  /* Prawy przycisk: klik w to samo pole = czerwone oznaczenie pola; przeciągnięcie = własna strzałka */
@@ -3998,8 +3999,7 @@ addEventListener('pointerup',e=>{
  if(e.pointerId!=null&&d.pid!=null&&e.pointerId!==d.pid)return;
  DR=null;
  if(d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
- const off=d.drag?(d.off||0):0;
- const t=sqAt(e.clientX,e.clientY-off);
+ const t=sqAt(e.clientX,e.clientY);
  if(d.drag){
   const wasView=S.mode==='view';
   fromDrag=true;
@@ -4984,7 +4984,6 @@ function renderTrainMoves(){
 /* Automatyczny obrót planszy (opcja do zaznaczenia): moja strona na dole przy starcie sesji */
 function autoFlipOn(){const el=$('#autoFlip');return el?!!el.checked:false}
 function applySessionFlip(color){
- if(S.mode==='play'){if(autoFlipOn())S.flip=color==='b';return}
  S.flip=color==='b';
 }
 /* Przycisk „⇅ Obróć” pod planszą = przełącznik auto obrotu (podświetlony na żółto, gdy włączony) */
@@ -5638,7 +5637,8 @@ function extractStudyId(input){
 /* Wyszukiwanie lokalnych kursów z window.OPENINGS_DB po słowach kluczowych */
 function searchLocalOpenings(q){
  const low=String(q||'').toLowerCase();if(!low||!Array.isArray(window.OPENINGS_DB))return[];
- return window.OPENINGS_DB.filter(e=>String((e.name||'')+' '+(e.keywords||'')+' '+(e.idea||'')).toLowerCase().includes(low));
+ const wantCol=($('#openCol')&&$('#openCol').value==='b')?'b':'w';
+ return window.OPENINGS_DB.filter(e=>(!e.color||e.color===wantCol)&&String((e.name||'')+' '+(e.keywords||'')+' '+(e.idea||'')).toLowerCase().includes(low));
 }
 /* Wspólny początek dwóch kursów: ile pierwszych półruchów linii głównej jest identycznych */
 function sharedPrefixLen(a,b){
@@ -5740,8 +5740,9 @@ function renderStudyCatalog(q){
  const box=$('#studyCatalog');if(!box)return;
  const all=Array.isArray(window.OPENINGS_DB)?window.OPENINGS_DB:[];
  const low=String(q||'').trim().toLowerCase();
+ const wantCol=($('#openCol')&&$('#openCol').value==='b')?'b':'w';
  const hit=e=>!low||String((e.name||'')+' '+(e.keywords||'')+' '+(e.idea||'')).toLowerCase().includes(low);
- const pool=all.filter(hit);
+ const pool=all.filter(e=>(!e.color||e.color===wantCol)&&hit(e));
  const shown=new Set();
  const groups=[];
  const take=(title,pred,order)=>{let items=pool.filter(e=>!shown.has(e.id)&&pred(e));if(order)items=items.slice().sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));items.forEach(e=>shown.add(e.id));if(items.length)groups.push({title,items})};
@@ -5750,7 +5751,7 @@ function renderStudyCatalog(q){
  take('♔ Otwarcia białymi',e=>e.color==='w'&&e.group!=='gambit');
  take('♚ Obrony czarnymi',e=>e.color==='b'&&e.group!=='gambit');
  take('♟ Gambity',e=>e.group==='gambit');
- if(!groups.length){box.innerHTML='<p class="mu small" style="margin:4px 0">Brak kursów dla podanego hasła — spróbuj innej nazwy, np. „włoska”, „sycylijska”, „gambit”.</p>';return}
+ if(!groups.length){box.innerHTML='<p class="mu small" style="margin:4px 0">Brak kursów dla podanego koloru i hasła — zmień kolor lub wpisz inną nazwę, np. „włoska”, „sycylijska”, „gambit”.</p>';return}
  let h='';
  for(const g of groups){
   h+=`<div class="cat-group"><div class="cat-title">${g.title}</div>`;
@@ -5953,7 +5954,6 @@ async function studyAutoOpponent(o,token){
   draw();return;
  }
  o.manualGo=false;
- await waitOppCooldown(o.oppStart||Date.now());
  if(token!=null&&token!==o.token)return;
  if(S.open!==o||S.mode!=='openings')return;
  const fenBefore=o.fens[o.fens.length-1];
@@ -5978,7 +5978,7 @@ async function studyAutoOpponent(o,token){
  if(!nxt){o.busy=false;studyFinish(o);return}
  if(nxt.color!==o.col){
   const t=++o.token;o.busy=true;o.oppStart=Date.now();draw();
-  setTimeout(()=>{if(t!==o.token||S.open!==o||S.mode!=='openings')return;o.busy=false;studyAutoOpponent(o,t)},OPP_MOVE_COOLDOWN_MS);
+  setTimeout(()=>{if(t!==o.token||S.open!==o||S.mode!=='openings')return;o.busy=false;studyAutoOpponent(o,t)},0);
   return;
  }
  o.busy=false;
@@ -6111,6 +6111,7 @@ function studyExpectedExplain(o,exp){
  try{const t=new Chess(fen);const mm=t.move({from:exp.from,to:exp.to,promotion:exp.promotion||undefined});if(mm){mvObj=mm;sanTxt=mm.san}}catch(e){}
  const castle=/^O-O/.test(sanTxt);
  let why=exp.comment?commentDisplay(exp.comment):(mvObj?studyMoveExplain(fen,mvObj):'');
+ if(!exp.comment&&why)why=why.split('; ').filter(x=>!/^⚠/.test(x)).join('; ');
  if(!why&&exp.idea)why=exp.idea;
  const full=sanTxt?plSan(sanTxt):'';
  let h=`<div class="coach-explain"><span class="coach-mv">${esc(full)}</span> — ${castle?'roszada':(NM[(pc&&pc.type)||'p']+' z '+esc(exp.from)+' na '+esc(exp.to))}.`;
@@ -6206,7 +6207,7 @@ async function buildBookOppErrData(fen,oppColor,cpBefore,pvBefore,repList){
  return found[0];
 }
 function computeBookOppError(o,oppTok,token,fen,userSide,cpBefore,pvBefore,repList){
- if(!o||S.open!==o||S.mode!=='openings')return;
+ return;
  const chk=()=>oppTok===(o.oppTok||0)&&token===o.token&&S.open===o&&S.mode==='openings';
  const apply=(res,redraw)=>{
   if(!chk())return;
@@ -6225,7 +6226,7 @@ function computeBookOppError(o,oppTok,token,fen,userSide,cpBefore,pvBefore,repLi
 }
 /* Krótka podpowiedź silnika w kursie, gdy autor nie skomentował ruchu przeciwnika (limit czasu). */
 function ensureStudyOppHint(o){
- if(!o||!o.study||S.open!==o||S.mode!=='openings')return;
+ return;
  if(quizModeOn()||studyMode()==='quiz'||o.preview||o.finished||o.busy||o.pendingReply||o.lesson)return;
  const lm=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
  if(!lm||lm.byUser||lm.skipped||lm.comment)return;
@@ -6259,6 +6260,10 @@ function studyEngineHintFor(o,fen){
  return null;
 }
 function currentOppError(o){
+ return null;
+ /* Ukryte na życzenie użytkownika — sekcja „Możliwe błędy przeciwnika” usunięta z UI */
+}
+function _currentOppErrorLegacy(o){
  if(!o||S.mode!=='openings'||S.open!==o||o.lesson)return null;
  if(o.study){
   if(quizModeOn()||studyMode()==='quiz')return null;
@@ -6560,10 +6565,10 @@ async function startOpenings(){
  const openMode=$('#openMode')?$('#openMode').value:'book';
  if(openMode==='study'||openMode==='pgn'){
   if(openMode==='study'&&STUDY.activeChapter&&STUDY.kind!=='pgn'){
-   /* Wybór „Kolor” w panelu kursu pozwala ćwiczyć także drugą stronę wbudowanego kursu */
+   /* Kolor filtruje katalog kursów wbudowanych; nie zmieniamy koloru wczytanego kursu */
    if(STUDY.kind==='local'){
     const want=$('#openCol')&&$('#openCol').value==='b'?'b':'w';
-    if(STUDY.activeChapter.color!==want)STUDY.activeChapter.color=want;
+    if(STUDY.activeChapter.color!==want)return;
     showStudyPreview(STUDY.activeChapter);return;
    }
    startStudyChapter(STUDY.activeIndex);return;
@@ -6885,7 +6890,13 @@ $('#openContB').onclick=()=>openingsContinueFromLesson();
 $('#stepReplyBtn').onclick=doStepReply;
 $('#stepReplyBtnAlt').onclick=doStepReply;
 $('#replyMode').onchange=()=>{draw()};
-$('#openCol').onchange=()=>{if(S.mode==='openings')startOpenings()};
+$('#openCol').onchange=()=>{
+ renderStudyCatalog($('#studySearch')?$('#studySearch').value:'');
+ if(S.mode!=='openings')return;
+ const want=$('#openCol').value==='b'?'b':'w';
+ if(STUDY.kind==='local'&&STUDY.activeChapter&&STUDY.activeChapter.color!==want)return;
+ startOpenings();
+};
 $('#openSrc').onchange=()=>{if(S.mode==='openings')startOpenings()};
 $('#openMode').onchange=()=>{setOpenCtrlCollapsed(false);updateOpenModeUI();if(S.mode==='openings')startOpenings()};
 $('#keepBothArrows').onchange=()=>{if(S.mode==='openings')draw()};
@@ -7399,11 +7410,14 @@ function mobileReviewOverlayHtml(){
  const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
  if(!(mv&&c))return '<div class="m-ov-h"><b>Szczegóły ruchu</b></div><p>Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</p>';
  const k=CL[c.c]||CL.good||['','','#888'];
- let why='',more='';try{const ex=explainMove(i,{lazy:true});why=ex?ex.short:'';more=ex&&ex.full?explainSectionsHtml(ex):(ex&&ex.fullText?`<p>${esc(ex.fullText)}.</p>`:'')}catch(e){}
- if(!why)why='Spokojny ruch pozycyjny — poprawia ustawienie figur';
+ let why='',more='';try{const ex=explainMove(i,{lazy:true});
+  if(ex&&ex.full)more=explainSectionsHtml(ex);
+  else why=ex?(ex.fullText||ex.short):'';
+ }catch(e){}
+ if(!why&&!more)why='Spokojny ruch pozycyjny — poprawia ustawienie figur';
  const fg=c.c==='blunder'||c.c==='brilliant'||c.c==='only'?'#fff':'#14171a';
  let h=`<div class="m-ov-h"><b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${fg}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(anaCp(S.ana[S.ply])))}</span></div>`;
- h+=`<div class="m-rv-why">${esc(why)}</div>`+more;
+ h+=(why?`<div class="m-rv-why">${esc(why)}</div>`:'')+more;
  if(c.best&&c.u!==c.best)h+=`<div class="m-ov-better"><b>Lepszy ruch:</b> ${esc(plSan(san(S.fens[i],c.best)))}</div>`;
  return h;
 }
@@ -7439,12 +7453,7 @@ function mobileTrainDetailsHtml(){
      if(exp&&exp.color===o.col&&!o.finished&&!o.busy&&!o.pendingReply&&!o.tried){
       h+=`<div class="m-ov-coach">${studyExpectedExplain(o,exp)}</div>`;
      }
-     const oe=currentOppError(o);
-     if(oe)h+=`<div class="m-ov-coach">${oppErrDetailsHtml(o,oe,false)}</div>`;
     }
-   }else if(S.mode==='openings'&&o&&!o.study){
-    const oe=currentOppError(o);
-    if(oe)h+=`<div class="m-ov-coach">${oppErrDetailsHtml(o,oe,false)}</div>`;
    }
   }
  }catch(e){}
@@ -7867,44 +7876,12 @@ function renderMobileReview(){
  }else expl='<span class="mu">Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</span>';
  const expEl=$('#mRvExpl');if(expEl&&expEl._h!==expl){expEl._h=expl;expEl.innerHTML=expl}
 }
-/* --- Tryby treningowe na telefonie: dymek trenera z komentarzem (np. ze studium Lichess) nad planszą --- */
-function mobileCoachBubbleHtml(mode){
- if(mode!=='openings'||!S.open)return '';
- const o=S.open;
- if(o.study&&studyMode()==='quiz')return '';
- if(!o.study){
-  const err=currentOppError(o);
-  if(!err)return '';
-  return `<div class="m-bub-q">⚠️ Możliwe błędy przeciwnika</div><div class="m-bub-t">${oppErrDetailsHtml(o,err,true)}</div>`;
- }
- const ch=o.studyChapter;
- if(o.preview||o.finished||o.lesson)return '';
- const exp=expectedStudyMove(o),last=o.moves&&o.moves.length?o.moves[o.moves.length-1]:null;
- let body='',isComment=false,head='';
- const oe=currentOppError(o);
- if(oe){
-  body=oppErrDetailsHtml(o,oe,true);
-  isComment=oe.kind==='studyComment';
-  head=isComment?'💬 Możliwe błędy przeciwnika':'⚠️ Możliwe błędy przeciwnika';
- }else if(exp&&exp.color===o.col&&!o.busy&&!o.pendingReply){
-  body=studyExpectedExplain(o,exp);
-  isComment=!!exp.comment;
- }else if(last&&last.comment){
-  body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(capFirst(commentDisplay(last.comment)))}</div>`;
-  isComment=true;
- }else if(last&&!last.byUser&&o.fens&&o.fens.length>1){
-  const fb=o.fens[o.fens.length-2];let why='';
-  try{const t=new Chess(fb);const mm=t.move({from:last.from,to:last.to,promotion:last.promotion||undefined});if(mm)why=studyMoveExplain(fb,mm)}catch(e){}
-  if(why)body=`<div class="coach-explain"><span class="coach-mv">${esc(plSan(last.san))}</span> — ${esc(why)}</div>`;
- }
- if(!body&&ch&&ch.idea)body=`<div class="coach-explain">${esc(commentDisplay(ch.idea))}</div>`;
- if(!body)return '';
- if(!head)head=isComment?'💬 Komentarz':'🎓 Trener';
- return `<div class="m-bub-q">${head}</div><div class="m-bub-t">${body}</div>`;
-}
-function renderMobileCoachBubble(mode){
+/* --- Tryby treningowe na telefonie: dymek trenera nad planszą (jedno źródło podpowiedzi, bez duplikatu pod planszą) --- */
+function renderMobileCoachBubble(mode,text){
  const b=$('#mCoachBubble');if(!b)return;
- const h=mobileCoachBubbleHtml(mode);
+ const st=String(text||'').trim();
+ const quiz=mode==='openings'&&S.open&&S.open.study&&studyMode()==='quiz';
+ const h=st?`<div class="m-bub-q">${quiz?'🎯 Test Wiedzy':'🎓 Trener'}</div><div class="m-bub-t">${esc(st)}</div>`:'';
  if(b._h!==h){b._h=h;b.innerHTML=h;b.scrollTop=0}
  b.hidden=!h;
 }
@@ -7948,7 +7925,6 @@ function renderMobileTrain(){
   if(bar._h!==btns){bar._h=btns;bar.innerHTML=btns}
  }
  if(menuView)return;
- renderMobileCoachBubble(mode);
  const small=$('#mSmallPrint');
  let smallText='';
  if(mode==='openings'&&S.open&&S.open.study){
@@ -7994,8 +7970,9 @@ function renderMobileTrain(){
   smallText='';
  }
  if(mode==='openings'&&S.open&&S.open.study&&MUI.trainWarn&&S.open.studyPly===0&&!(S.open.moves||[]).some(m=>m.byUser))smallText=MUI.trainWarn+(smallText?' '+smallText:'');
+ const st=(smallText||'').replace(/\s+/g,' ').trim();
+ renderMobileCoachBubble(mode,st);
  if(small){
-  const st=(smallText||'').replace(/\s+/g,' ').trim();
   if(small._h!==st){small._h=st;small.innerHTML=esc(st)}
  }
 }
