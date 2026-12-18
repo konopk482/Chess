@@ -3009,6 +3009,8 @@ function draw(){
  arr.sort((a,b)=>rank(a)-rank(b));
  const gg=S.sel&&!S.prev&&!promo?gOf():null,legal=gg?gg.moves({square:S.sel,verbose:true}).map(m=>m.to):[],m={};
  new Chess(V.fen).board().forEach((row,i)=>row.forEach((p,j)=>{if(p)m[FILES[j]+(8-i)]=p}));
+ /* Podczas wyboru promocji pion stoi już na polu promocji (także po przeciągnięciu) */
+ if(promo){const pp=m[promo.from];if(pp&&pp.type==='p'){m[promo.to]=pp;delete m[promo.from]}}
  const hangSet=S.mode==='openings'?hangingSquares(V.fen):null;
  /* Pola związane / wyjątek taktyczny */
  const pinSet=new Set(),pinBreakSet=new Set(),pinRes=PIN_CHK[V.fen];
@@ -3553,19 +3555,34 @@ BD.addEventListener('click',e=>{
  doStepReply();
 });
 let ghost=null,ghostRaf=0,rmbFrom=null;
-const dragOffset=pt=>0;
+/* Kalibracja przeciągania na telefonie: offset w górę ekranu (w wysokościach pola) i skala ghosta */
+const DRAG_TOUCH_OFFSET_SQ=0.7;
+const DRAG_TOUCH_SCALE=1.4;
+const DRAG_MOUSE_SCALE=1.0;
+function dragOffset(pt){
+ if(pt!=='touch')return 0;
+ const r=BD.getBoundingClientRect();
+ return DRAG_TOUCH_OFFSET_SQ*(r.height/8);
+}
+function ghostScale(pt){return pt==='touch'?DRAG_TOUCH_SCALE:DRAG_MOUSE_SCALE}
+function setGhostTransform(el,x,y){
+ const s=el._scale!=null?el._scale:DRAG_MOUSE_SCALE;
+ el.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${s})`;
+}
 function stopGhostRaf(){if(ghostRaf){cancelAnimationFrame(ghostRaf);ghostRaf=0}}
 function ghostFollowStep(){
  ghostRaf=0;
  if(!ghost||!DR||!DR.drag)return;
- const tx=DR.tx,ty=DR.ty;
- ghost._x+=(tx-ghost._x)*0.38;ghost._y+=(ty-ghost._y)*0.38;
- const dx=tx-ghost._x,dy=ty-ghost._y;
- if(Math.abs(dx)<0.35&&Math.abs(dy)<0.35){ghost._x=tx;ghost._y=ty}
- ghost.style.left=ghost._x+'px';ghost.style.top=ghost._y+'px';
- if(ghost._x!==tx||ghost._y!==ty)ghostRaf=requestAnimationFrame(ghostFollowStep);
+ setGhostTransform(ghost,DR.tx,DR.ty);
 }
-function startGhostFollow(){stopGhostRaf();ghostRaf=requestAnimationFrame(ghostFollowStep)}
+function startGhostFollow(){
+ if(ghostRaf)return;
+ ghostRaf=requestAnimationFrame(ghostFollowStep);
+}
+function removeGhostInstant(){
+ stopGhostRaf();
+ if(ghost){ghost.remove();ghost=null}
+}
 function animateGhostDrop(targetSq){
  if(!ghost)return;
  const el=ghost;ghost=null;stopGhostRaf();
@@ -3573,7 +3590,7 @@ function animateGhostDrop(targetSq){
  if(!sq){el.remove();return}
  const r=sq.getBoundingClientRect();
  el.classList.remove('lift');el.classList.add('drop-anim');
- el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.top+r.height/2)+'px';
+ setGhostTransform(el,r.left+r.width/2,r.top+r.height/2);
  setTimeout(()=>el.remove(),170);
 }
 function setDropSq(t){
@@ -3582,9 +3599,18 @@ function setDropSq(t){
  DR.drop=t||null;
  if(t&&SQE[t])SQE[t].classList.add('drop');
 }
+function markDragSource(sq){
+ const el=SQE[sq];
+ for(const s in SQE){
+  const x=SQE[s];
+  if(x!==el)x.classList.remove('sel','drag-src');
+ }
+ if(el)el.classList.add('sel','drag-src');
+}
 /* Prawy przycisk myszy na szachownicy: bez menu kontekstowego przeglądarki */
 BD.addEventListener('contextmenu',e=>e.preventDefault());
 BD.addEventListener('pointerdown',e=>{
+ if(DR)return;
  const q=e.target.closest('.sq');if(!q)return;
  if(e.button===2){rmbFrom=q.dataset.sq;return}
  if(e.button>0)return;
@@ -3593,21 +3619,32 @@ BD.addEventListener('pointerdown',e=>{
  if(S.marks.sq.size||S.marks.arr.length){clearMarks();draw()}
  if(promo){closePromo();draw();return}
  if(S.prev){S.prev=null;draw()}
- const g=gOf();if(!g)return;const sq=q.dataset.sq,p=g.get(sq);DR={sq,x:e.clientX,y:e.clientY,drag:false,own:!!(p&&p.color==g.turn()),p,pt:e.pointerType||'mouse',drop:null};
+ const g=gOf();if(!g)return;const sq=q.dataset.sq,p=g.get(sq);
+ DR={sq,x:e.clientX,y:e.clientY,drag:false,own:!!(p&&p.color==g.turn()),p,pt:e.pointerType||'mouse',pid:e.pointerId,drop:null,off:0,scale:1};
 });
-addEventListener('pointermove',e=>{if(!DR||!DR.own)return;
- const touch=DR.pt==='touch',thr=touch?10:6;
- const off=dragOffset(DR.pt);
+addEventListener('pointermove',e=>{
+ if(!DR||!DR.own)return;
+ if(e.pointerId!=null&&DR.pid!=null&&e.pointerId!==DR.pid)return;
  if(!DR.drag){
+  const touch=DR.pt==='touch',thr=touch?10:6;
   if(Math.hypot(e.clientX-DR.x,e.clientY-DR.y)<thr)return;
-  DR.drag=true;DR.tx=e.clientX;DR.ty=e.clientY-off;S.sel=DR.sq;draw();
-  ghost=document.createElement('div');ghost.className='ghost '+DR.p.color;ghost.innerHTML=pieceSvg(DR.p.color,DR.p.type,'ghost');const gs=BD.clientWidth/8;ghost.style.width=gs+'px';ghost.style.height=gs+'px';
-  ghost._x=DR.tx;ghost._y=DR.ty;ghost.style.left=DR.tx+'px';ghost.style.top=DR.ty+'px';
-  document.body.append(ghost);void ghost.offsetWidth;ghost.classList.add('lift');
+  if(!gOf()){DR=null;return}
+  const off=dragOffset(DR.pt),r=BD.getBoundingClientRect(),gs=r.width/8;
+  DR.drag=true;DR.off=off;DR.scale=ghostScale(DR.pt);
+  DR.tx=e.clientX;DR.ty=e.clientY-off;
+  S.sel=DR.sq;markDragSource(DR.sq);
+  ghost=document.createElement('div');ghost.className='ghost '+DR.p.color;ghost.innerHTML=pieceSvg(DR.p.color,DR.p.type,'ghost');
+  ghost.style.width=gs+'px';ghost.style.height=gs+'px';
+  ghost._scale=DR.scale;ghost.style.setProperty('--ghost-scale',String(DR.scale));
+  setGhostTransform(ghost,DR.tx,DR.ty);
+  document.body.append(ghost);ghost.classList.add('lift');
+  try{BD.setPointerCapture(DR.pid)}catch(err){}
+  setDropSq(sqAt(DR.tx,DR.ty));
+  return;
  }
- DR.tx=e.clientX;DR.ty=e.clientY-off;
- if(!ghostRaf)startGhostFollow();
- setDropSq(sqAt(e.clientX,e.clientY-off));
+ DR.tx=e.clientX;DR.ty=e.clientY-(DR.off||0);
+ startGhostFollow();
+ setDropSq(sqAt(DR.tx,DR.ty));
 });
 addEventListener('pointerup',e=>{
  /* Prawy przycisk: klik w to samo pole = czerwone oznaczenie pola; przeciągnięcie = własna strzałka */
@@ -3627,22 +3664,40 @@ addEventListener('pointerup',e=>{
   draw();return;
  }
  rmbFrom=null;
- if(!DR)return;const d=DR;DR=null;
+ if(!DR)return;
+ const d=DR;
+ if(e.pointerId!=null&&d.pid!=null&&e.pointerId!==d.pid)return;
+ DR=null;
  if(d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
- const off=d.drag?dragOffset(d.pt):0;
+ const off=d.drag?(d.off||0):0;
  const t=sqAt(e.clientX,e.clientY-off);
  if(d.drag){
+  const wasView=S.mode==='view';
   let ok=false;if(t)ok=tryMove(d.sq,t);
   if(!ok)S.sel=null;
-  animateGhostDrop(ok?t:d.sq);
-  draw();
+  if(ok)removeGhostInstant();else animateGhostDrop(d.sq);
+  const enteredExplore=wasView&&S.mode==='play'&&PL&&PL.kind==='explore';
+  /* view → explore przenosi DOM planszy w tryMove; draw/pomiary dopiero w następnym rAF */
+  if(enteredExplore)requestDraw();else draw();
  }else{
-  if(ghost){stopGhostRaf();ghost.remove();ghost=null}
+  removeGhostInstant();
   if(t)onSq(t);
  }});
-addEventListener('pointercancel',()=>{
- if(DR&&DR.drop&&SQE[DR.drop])SQE[DR.drop].classList.remove('drop');
- stopGhostRaf();DR=null;rmbFrom=null;if(ghost){ghost.remove();ghost=null}draw()
+addEventListener('pointercancel',e=>{
+ if(DR&&e.pointerId!=null&&DR.pid!=null&&e.pointerId!==DR.pid)return;
+ const d=DR;DR=null;
+ if(d&&d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
+ if(d&&d.drag&&ghost)animateGhostDrop(d.sq);
+ else{stopGhostRaf();if(ghost){ghost.remove();ghost=null}}
+ rmbFrom=null;draw();
+});
+BD.addEventListener('lostpointercapture',e=>{
+ if(e.target!==BD||!DR||!DR.drag)return;
+ if(e.pointerId!=null&&DR.pid!=null&&e.pointerId!==DR.pid)return;
+ const d=DR;DR=null;
+ if(d.drop&&SQE[d.drop])SQE[d.drop].classList.remove('drop');
+ if(ghost)animateGhostDrop(d.sq);else stopGhostRaf();
+ draw();
 });
 
 /* =====================================================================

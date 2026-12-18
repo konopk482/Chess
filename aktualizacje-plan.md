@@ -104,7 +104,7 @@
   - W trakcie partii pod planszą: **„🏳 Poddaj się”** (potwierdzenie; wynik w nagłówku PGN) oraz **„📊 Przegląd do tej chwili”** (`PL_SUSPENDED` w pamięci wg D-4, analiza tylko do bieżącego ruchu, przycisk „↩ Wróć do partii”; czyszczony przy nowej partii / `cancelPlay`).
   - Zapis IDB dla `play_*` zgodnie z D-3 (`source:'play'`).
 
-### [ ] PR-8 — F-2: drag & drop (offset Y, skala, 1:1, snap) [wymaga D-2]
+### [x] PR-8 — F-2: drag & drop (offset Y, skala, 1:1, snap) [wymaga D-2]
 - **Przyczyny:**
   - `const dragOffset=pt=>0;` (`app.js:3511`), choć mechanizm offsetu już istnieje (`app.js:3555, 3565, 3587–3588`).
   - `ghostFollowStep` używa lerp `0.38` (`app.js:3517`, ~80–100 ms poślizgu) i `left/top` (`app.js:3520, style.css:1442`).
