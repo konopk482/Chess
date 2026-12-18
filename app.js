@@ -2958,6 +2958,131 @@ function renderEngLines(){
  if(!showPanel){if(el._engH!==''){el._engH='';el.innerHTML=''}return}
  if(el._engH!==h){el._engH=h;el.innerHTML=h}
 }
+/* ===== PR-9: wspólna warstwa animacji ruchów (FLIP) w .bwrap ===== */
+const FLIP_MS=150;
+let flipPrev=null,flipLayer=null,flipActive=[],flipSeq=0,fromDrag=false;
+function flipPosKey(fen){const p=String(fen||'').split(' ');return (p[0]||'')+' '+(p[1]||'')}
+function flipBoardMap(fen){
+ const map={},rows=String(fen||'').split(' ')[0].split('/');
+ for(let i=0;i<8&&i<rows.length;i++){
+  let j=0;
+  for(const ch of rows[i]){
+   if(ch>='1'&&ch<='8'){j+=+ch;continue}
+   const low=ch.toLowerCase();
+   if(j<8&&'pnbrqk'.includes(low)){map[FILES[j]+(8-i)]={color:ch===low?'b':'w',type:low};j++}
+  }
+ }
+ return map;
+}
+function flipApplyCand(fen,mv,targetKey){
+ try{const g=new Chess(fen),r=g.move({from:mv.from,to:mv.to,promotion:mv.promotion});if(!r)return null;return flipPosKey(g.fen())===targetKey?r:null}catch(e){return null}
+}
+function flipFindTransition(prevFen,newFen,prevLast,newLast){
+ if(!prevFen||!newFen)return null;
+ const newKey=flipPosKey(newFen),oldKey=flipPosKey(prevFen);
+ try{
+  const g=new Chess(prevFen),list=g.moves({verbose:true});
+  const tryFwd=mv=>{const r=flipApplyCand(prevFen,mv,newKey);return r?{dir:1,mv:r}:null};
+  if(Array.isArray(newLast)&&newLast.length===2){
+   for(const mv of list)if(mv.from===newLast[0]&&mv.to===newLast[1]){const hit=tryFwd(mv);if(hit)return hit}
+  }
+  for(const mv of list){const hit=tryFwd(mv);if(hit)return hit}
+ }catch(e){}
+ try{
+  const g=new Chess(newFen),list=g.moves({verbose:true});
+  const tryRev=mv=>{const r=flipApplyCand(newFen,mv,oldKey);return r?{dir:-1,rev:r}:null};
+  if(Array.isArray(prevLast)&&prevLast.length===2){
+   for(const mv of list)if(mv.from===prevLast[0]&&mv.to===prevLast[1]){const hit=tryRev(mv);if(hit)return hit}
+  }
+  for(const mv of list){const hit=tryRev(mv);if(hit)return hit}
+ }catch(e){}
+ return null;
+}
+function flipMovements(tr,newFen){
+ const mv=tr.dir===1?tr.mv:tr.rev,out=[];
+ if(tr.dir===1){
+  out.push({from:mv.from,to:mv.to});
+  if(mv.flags&&mv.flags.includes('k'))out.push({from:mv.color==='w'?'h1':'h8',to:mv.color==='w'?'f1':'f8'});
+  else if(mv.flags&&mv.flags.includes('q'))out.push({from:mv.color==='w'?'a1':'a8',to:mv.color==='w'?'d1':'d8'});
+ }else{
+  out.push({from:mv.to,to:mv.from});
+  if(mv.flags&&mv.flags.includes('k'))out.push({from:mv.color==='w'?'f1':'f8',to:mv.color==='w'?'h1':'h8'});
+  else if(mv.flags&&mv.flags.includes('q'))out.push({from:mv.color==='w'?'d1':'d8',to:mv.color==='w'?'a1':'a8'});
+ }
+ const board=flipBoardMap(newFen);
+ return out.map(m=>{const p=board[m.to];return p?{from:m.from,to:m.to,color:p.color,type:p.type}:null}).filter(Boolean);
+}
+function flipCtx(){
+ const mode=S.mode;
+ return{mode,kind:mode==='play'&&PL?PL.kind:null,pl:mode==='play'?PL:null,retry:mode==='retry'?S.retry:null,retryPos:mode==='retry'&&S.retry?S.retry.pos:null,retryBase:mode==='retry'?R:null,open:mode==='openings'?S.open:null,fens:mode==='view'?S.fens:null};
+}
+function flipCtxSame(a,b){
+ return !!(a&&b&&a.mode===b.mode&&a.kind===b.kind&&a.pl===b.pl&&a.retry===b.retry&&a.retryPos===b.retryPos&&a.retryBase===b.retryBase&&a.open===b.open&&a.fens===b.fens);
+}
+function flipReduced(){
+ try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){return false}
+}
+function flipSquarePos(sq,flip,size){
+ const f=sq.charCodeAt(0)-97,r=+sq.slice(1);
+ const col=flip?7-f:f,row=flip?r-1:8-r;
+ return{x:col*size,y:row*size};
+}
+function flipEnsureLayer(){
+ const wrap=document.querySelector('.bwrap');if(!wrap)return null;
+ if(flipLayer&&flipLayer.parentElement===wrap)return flipLayer;
+ const existing=document.getElementById('flipLayer');
+ flipLayer=existing||document.createElement('div');
+ if(!flipLayer.id)flipLayer.id='flipLayer';
+ flipLayer.className='flip-layer';flipLayer.setAttribute('aria-hidden','true');
+ if(flipLayer.parentElement!==wrap){const promoEl=wrap.querySelector('#promo');wrap.insertBefore(flipLayer,promoEl||null)}
+ return flipLayer;
+}
+function flipFinish(entry){
+ if(!entry||entry.done)return;entry.done=true;
+ if(entry.timer){clearTimeout(entry.timer);entry.timer=0}
+ const i=flipActive.indexOf(entry);if(i>=0)flipActive.splice(i,1);
+ try{entry.el&&entry.el.remove()}catch(e){}
+ if(entry.sq&&SQE[entry.sq]&&!flipActive.some(x=>x.sq===entry.sq))SQE[entry.sq].classList.remove('flip-dst');
+}
+function flipCancel(){
+ const list=flipActive.slice();flipActive=[];
+ for(const a of list){
+  a.done=true;if(a.timer){clearTimeout(a.timer);a.timer=0}
+  try{a.anim&&a.anim.cancel()}catch(e){}
+  try{a.el&&a.el.remove()}catch(e){}
+  if(a.sq&&SQE[a.sq])SQE[a.sq].classList.remove('flip-dst');
+ }
+}
+function flipRehide(){
+ for(const a of flipActive){if(a.sq&&SQE[a.sq])SQE[a.sq].classList.add('flip-dst')}
+}
+function flipAnimateMoves(moves,oldFlip,newFlip){
+ if(!moves||!moves.length||flipReduced())return;
+ const layer=flipEnsureLayer();if(!layer)return;
+ const rect=layer.getBoundingClientRect(),size=rect.width/8;
+ if(!(size>0))return;
+ for(const m of moves){
+  const sqEl=SQE[m.to];if(!sqEl)continue;
+  const start=flipSquarePos(m.from,!!oldFlip,size),end=flipSquarePos(m.to,!!newFlip,size);
+  const clone=document.createElement('div');clone.className='flip-piece';
+  clone.style.width=size+'px';clone.style.height=size+'px';
+  clone.style.transform=`translate3d(${end.x}px,${end.y}px,0)`;
+  clone.innerHTML=pieceSvg(m.color,m.type,'flip-'+(++flipSeq));
+  layer.append(clone);
+  let anim=null;
+  try{anim=clone.animate([
+   {transform:`translate3d(${start.x}px,${start.y}px,0)`},
+   {transform:`translate3d(${end.x}px,${end.y}px,0)`}
+  ],{duration:FLIP_MS,easing:'cubic-bezier(.2,.7,.3,1)'});}catch(e){}
+  if(!anim){clone.remove();continue}
+  sqEl.classList.add('flip-dst');
+  const entry={el:clone,anim,sq:m.to,done:false,timer:0};
+  flipActive.push(entry);
+  anim.onfinish=()=>flipFinish(entry);
+  anim.oncancel=()=>flipFinish(entry);
+  entry.timer=setTimeout(()=>flipFinish(entry),FLIP_MS+100);
+ }
+}
 let drawRaf=0;
 function requestDraw(){
  if(drawRaf)return;
@@ -2973,6 +3098,11 @@ function draw(){
  if(focusedSq)boardFocusSq=focusedSq;
  /* Auto obrót (przycisk pod planszą, tylko wolny trening): plansza po stronie gracza, który ma ruch */
  if(S.mode==='play'&&autoFlipOn()&&V&&V.fen&&!promo){const stm=curSideToMove(V.fen);S.flip=stm==='b'}
+ const flipCtxNow=flipCtx(),flipPosNow=flipPosKey(V.fen),flipPromoKey=promo?(promo.from+promo.to):'',flipCur=!!S.flip;
+ const flipTransient=!!(PEEK.data||peekBoardOnly||S.prev);
+ const flipSameCtx=!!(flipPrev&&flipCtxSame(flipPrev.ctx,flipCtxNow));
+ const flipStateReset=!flipPrev||flipPrev.posKey!==flipPosNow||flipPrev.flip!==flipCur||flipPrev.promoKey!==flipPromoKey||!flipSameCtx;
+ if((flipTransient||flipStateReset)&&flipActive.length)flipCancel();
  if($('#openCtrl'))$('#openCtrl').hidden=S.mode!=='openings';
  {const qr=$('#qbReset');if(qr)qr.hidden=S.mode!=='play';}
  {const qf=$('#qbFlip');if(qf)qf.hidden=S.mode!=='play';}
@@ -3054,6 +3184,15 @@ function draw(){
   const selAttr=S.sel===sq?'true':'false';
   if(d.getAttribute('aria-selected')!==selAttr)d.setAttribute('aria-selected',selAttr);
   const o=S.flip?(r-1)*8+(7-f):(8-r)*8+f;if(d.style.order!=o)d.style.order=o;
+ }
+ if(flipActive.length)flipRehide();
+ if(!flipTransient){
+  if(flipPrev&&flipPrev.posKey!==flipPosNow&&flipPrev.posKey&&flipSameCtx&&!flipPrev.promoKey&&!flipPromoKey&&!fromDrag&&!flipReduced()){
+   const tr=flipFindTransition(flipPrev.fen,V.fen,flipPrev.last,V.last);
+   if(tr){const ms=flipMovements(tr,V.fen);if(ms.length)flipAnimateMoves(ms,flipPrev.flip,flipCur)}
+  }
+  if(fromDrag&&flipPrev&&flipPrev.posKey!==flipPosNow)fromDrag=false;
+  flipPrev={fen:V.fen,last:Array.isArray(V.last)?V.last.slice(0,2):[],posKey:flipPosNow,flip:flipCur,promoKey:flipPromoKey,ctx:flipCtxNow};
  }
  if(focusedSq&&SQE[focusedSq]&&document.contains(SQE[focusedSq])&&document.activeElement!==SQE[focusedSq]){try{SQE[focusedSq].focus({preventScroll:true})}catch(e){}}
  const ob=[],ot=[];
@@ -3673,8 +3812,10 @@ addEventListener('pointerup',e=>{
  const t=sqAt(e.clientX,e.clientY-off);
  if(d.drag){
   const wasView=S.mode==='view';
+  fromDrag=true;
   let ok=false;if(t)ok=tryMove(d.sq,t);
-  if(!ok)S.sel=null;
+  if(!ok){S.sel=null;fromDrag=false}
+  else if(promo)fromDrag=false;
   if(ok)removeGhostInstant();else animateGhostDrop(d.sq);
   const enteredExplore=wasView&&S.mode==='play'&&PL&&PL.kind==='explore';
   /* view → explore przenosi DOM planszy w tryMove; draw/pomiary dopiero w następnym rAF */

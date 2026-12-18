@@ -121,7 +121,7 @@
   - Start dragu: aktualizacja wyłącznie klas pól (bez `draw()`). Przy `view` → `explore`: animacje/pomiary po przeniesieniu DOM (następny `rAF`).
   - Edge case'y: `pointercancel`, utrata pointer capture, drugi palec (nie blokować/nie zawieszać ghosta), krawędź ekranu, blokada zoomu.
 
-### [ ] PR-9 — F-2: warstwa animacji ruchów (FLIP) we wszystkich trybach
+### [x] PR-9 — F-2: warstwa animacji ruchów (FLIP) we wszystkich trybach
 - **Przyczyna:** `draw()` podmienia `innerHTML` pól (`app.js:3029–3031`). Ruch kliknięciem, `playEngineReply` (`app.js:4746`), `openingsEngineReply` (`app.js:5646`), `studyAutoOpponent` (`app.js:5312`), `retryEngineReply` (`app.js:4077`), `go()` (`app.js:3170`) i warianty w powtórkach (`setInterval` `app.js:4374`) przeskakują bez animacji.
 - **Zakres:**
   - Wspólna warstwa FLIP w `.bwrap`: porównanie poprzedniego `V.fen` + `V.last` z nowym. Dla różnicy 1 półruchu: animacja `transform` 120–180 ms (z obsługą roszady — obie figury, bicia w przelocie i promocji).

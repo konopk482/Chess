@@ -29,6 +29,9 @@ main{display:grid;grid-template-columns:265px minmax(500px,680px) minmax(340px,1
 #bart.mate{font-size:11px;letter-spacing:.02em;background:#0b0f13;border-color:#ffffff;box-shadow:0 1px 5px #000d,0 0 0 1px rgba(255,255,255,.35)}
 @media(max-width:520px){#bar{width:22px}#bart{font-size:8px;left:1px;right:1px;padding:1px 0;line-height:1.15}}
 .bwrap{position:relative;flex:1;min-width:0}
+.flip-layer{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;border-radius:6px}
+.flip-piece{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;pointer-events:none;will-change:transform}
+.sq.flip-dst .piece{visibility:hidden}
 #board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));position:relative;container-type:inline-size;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 8px 28px #0008}
 .sq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;font-size:11.5cqw;line-height:1;position:relative;cursor:pointer}
 .sq.l{background:var(--l)}.sq.d{background:var(--d)}
