@@ -1636,6 +1636,7 @@ function classify(){
  }
  S.opening=opening;
  setOpeningBanner(opening);
+ try{explainWarm()}catch(e){}
  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
  const mkSide=side=>({
   acc:acc[side].length?avg(acc[side]):null,
@@ -1847,16 +1848,16 @@ function pinExceptionNote(fenBefore,mv,side,cpAfter,isBest){
 /* Pola z wiszącymi / darmowymi figurami: brak obrońcy pod biciem albo atak figury o niższej wartości */
 function hangingSquares(fen){
  const out=new Set();let g;try{g=new Chess(fen)}catch(e){return out}
- const M=bmap(g),squares=Object.keys(M);
+ const M=bmap(g),squares=Object.keys(M),cx=reachCtx(fen);
  const defended=(sq,color)=>{
-  for(const s of squares){if(s===sq)continue;const p=M[s];if(p.color!==color)continue;if(reach(M,s).includes(sq))return true}
+  for(const s of squares){if(s===sq)continue;const p=M[s];if(p.color!==color)continue;if(reach(M,s,cx).includes(sq))return true}
   return false;
  };
  for(const color of ['w','b']){
   const opp=color==='w'?'b':'w',attackers={};
   for(const s of squares){
    const p=M[s];if(p.color!==opp)continue;
-   for(const t of reach(M,s)){
+   for(const t of reach(M,s,cx)){
     const q=M[t];if(!q||q.color!==color||q.type==='k')continue;
     (attackers[t]||(attackers[t]=[])).push(p.type);
    }
@@ -1869,11 +1870,21 @@ function hangingSquares(fen){
  }
  return out;
 }
-function reach(m,sq){const p=m[sq],f=sq.charCodeAt(0)-97,r=+sq[1]-1,o=[],add=(a,b)=>{if(a>=0&&a<8&&b>=0&&b<8)o.push(sqn(a,b))};
- if(p.type=='p'){const d=p.color=='w'?1:-1;add(f-1,r+d);add(f+1,r+d)}
+/* Kontekst dla reach: pole bicia w przelocie i związania bezwzględne (figura związana atakuje/broni tylko wzdłuż linii wiązania) */
+function reachCtx(fen){
+ const f=fen.split(' '),pins={},ep=f[3]&&f[3]!=='-'?f[3]:null;
+ const add=l=>l.forEach(p=>{if(p.b.type==='k')pins[p.a.sq]=[p.attacker.sq,p.b.sq]});
+ try{add(findPins(fen))}catch(e){}
+ if(f.length>=4){f[1]=f[1]==='w'?'b':'w';f[3]='-';try{add(findPins(f.join(' ')))}catch(e){}}
+ return{ep,pins};
+}
+function reach(m,sq,x){const p=m[sq],f=sq.charCodeAt(0)-97,r=+sq[1]-1,o=[],add=(a,b)=>{if(a>=0&&a<8&&b>=0&&b<8)o.push(sqn(a,b))};
+ if(p.type=='p'){const d=p.color=='w'?1:-1;
+  for(const tf of [f-1,f+1]){add(tf,r+d);if(x&&x.ep&&tf>=0&&tf<8&&sqn(tf,r+d)===x.ep&&x.ep[1]===(p.color=='w'?'6':'3'))add(tf,r)}}
  else if(p.type=='n')KN.forEach(([a,b])=>add(f+a,r+b));
  else if(p.type=='k')[...DR_R,...DR_B].forEach(([a,b])=>add(f+a,r+b));
  else(p.type=='r'?DR_R:p.type=='b'?DR_B:[...DR_R,...DR_B]).forEach(([a,b])=>{let x=f+a,y=r+b;while(x>=0&&x<8&&y>=0&&y<8){const s=sqn(x,y);o.push(s);if(m[s])break;x+=a;y+=b}});
+ if(x&&x.pins&&x.pins[sq]){const pn=x.pins[sq];return o.filter(t=>onBoardSegment(t,pn[0],pn[1]))}
  return o}
 /* Opis ruchu po ludzku: najpierw skutki taktyczne (szach, ucieczka, bicie, obrona, atak, wiązanie, odsłonięcie),
    na końcu spokojne zmiany pozycyjne. Zwraca listę zdań t[] i strzałki a[] do rysowania na planszy. */
@@ -1885,11 +1896,12 @@ function info(fen,mv){
  let to=r.to;if(/^O-O/.test(r.san))to=c==='w'?(r.san==='O-O'?'g1':'c1'):(r.san==='O-O'?'g8':'c8');
  const p=B[to]||A[from]||{type:'p',color:c};
  const t=[],a=[],ks=Object.keys(B),po=Object.keys(A);
- const attackersOf=(M,byCol,sq)=>Object.keys(M).filter(s=>s!==sq&&M[s].color===byCol&&reach(M,s).includes(sq));
- /* Pola atakowane przez przeciwnika: przed ruchem (A) i po ruchu (B) */
+ const cxA=reachCtx(fen),cxB=reachCtx(g.fen());
+ const attackersOf=(M,byCol,sq)=>Object.keys(M).filter(s=>s!==sq&&M[s].color===byCol&&reach(M,s,M===A?cxA:cxB).includes(sq));
+ /* Pola atakowane przez przeciwnika: przed ruchem (A) i po ruchu (B) — z uwzględnieniem związań i bicia w przelocie */
  const hitBefore=new Set(),hit=new Set();
- po.forEach(s=>{if(A[s].color===opp)reach(A,s).forEach(x=>hitBefore.add(x))});
- ks.forEach(s=>{if(B[s].color===opp)reach(B,s).forEach(x=>hit.add(x))});
+ po.forEach(s=>{if(A[s].color===opp)reach(A,s,cxA).forEach(x=>hitBefore.add(x))});
+ ks.forEach(s=>{if(B[s].color===opp)reach(B,s,cxB).forEach(x=>hit.add(x))});
  const nmB=s=>B[s]?NM[B[s].type]+' '+s:'';
  /* ===== 1. Szach / mat / obrona przed szachem ===== */
  const gaveCheck=g.in_check();
@@ -1900,13 +1912,15 @@ function info(fen,mv){
  const wasAttacked=attackersOf(A,opp,from);
  if(wasAttacked.length&&!r.captured){
   const names=[...new Set(wasAttacked.map(s=>NM[A[s].type]+' z '+s))];
-  if(!hit.has(to)){t.push(`ucieka spod ataku (${names.join(', ')}) na bezpieczne pole ${to}`);a.push([wasAttacked[0],from,'#e0a030',null,'threats',0.8,'escape'])}
+  const safeSq=-seeCapture(g.fen(),to,0)>=0;
+  t.push(safeSq?`ucieka spod ataku (${names.join(', ')}) na bezpieczne pole ${to}`:`ucieka spod ataku (${names.join(', ')}), ale na polu ${to} nadal grozi bicie`);
+  a.push([wasAttacked[0],from,'#e0a030',null,'threats',0.8,'escape']);
  }
  /* ===== 3. Bicie ===== */
  if(r.captured){
   const ownAfter=attackersOf(B,c,to).length;
   const oppAfter=attackersOf(B,opp,to).length;
-  let txt=`bije ${NM[r.captured]} na ${to}`;
+  let txt=`bije ${NM[r.captured]}${r.flags&&r.flags.indexOf('e')>=0?' w przelocie':''} na ${to}`;
   if(oppAfter&&VAL[p.type]>VAL[r.captured])txt+=` — wymiana: przeciwnik może odbić ${NM[p.type]}`;
   else if(!oppAfter)txt+=ownAfter?' — figura zostaje broniona':' — zdobyta figura jest niebroniona';
   t.push(txt);
@@ -1991,6 +2005,161 @@ function threatsSentence(fen){
  const ts=threatSummary(fen),oppName=ts.opp=='w'?'białe':'czarne';
  if(!ts.items.length)return `Przeciwnik (${oppName}) nie ma w tej chwili bezpośrednich zagrożeń materiałowych na Twoje figury.`;
  return `Przeciwnik (${oppName}) zagraża: `+ts.items.slice(0,4).map(it=>`${NM[it.piece]} z ${it.from} atakuje ${NM[it.target]} na ${it.to}${it.undef?' (niebroniony)':''}`).join('; ')+'.';
+}
+/* =====================================================================
+   explainMove(i): Warstwa A (fakty z chess.js + PV + SEE + wiązania + bicie w przelocie)
+   i Warstwa B (ranking + szablony PL w 4 sekcjach). Cache: fen|uci|ANALYSIS_VER (bez IDB).
+   Brak PV / analiza częściowa → fallback do info().
+   ===================================================================== */
+const EXC={},XPV={},XREQ={};
+const capFirst=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const xBal=g=>{let s=0;g.board().forEach(r=>r.forEach(p=>{if(p)s+=(p.color==='w'?1:-1)*(VAL[p.type]||0)}));return s};
+const xMateN=cp=>Math.max(1,Math.round((10000-Math.abs(cp))/10));
+function xPlay(fen,pv,max){
+ const g=new Chess(fen),bal=[],caps=[];
+ for(let k=0;k<pv.length&&k<max;k++){let m=null;try{m=g.move(uci2m(pv[k]))}catch(e){}if(!m)break;caps.push(m.captured?{by:m.color,p:m.captured}:null);bal.push(xBal(g))}
+ return{bal,caps};
+}
+/* Horyzont materiału: 4 półruchy, wydłużany (max 6), dopóki ostatni półruch jest biciem */
+function xCut(p){let n=Math.min(p.bal.length,4);while(n<Math.min(p.bal.length,6)&&p.caps[n-1])n++;return n}
+/* Jedyny dodatkowy run(): PV po ruchu krótsze niż 3 półruchy (lowPriority, token S.aid, depth ≤12) */
+function xNeedPv(fa){
+ if(XPV[fa]||XREQ[fa]||S.analyzing)return;
+ XREQ[fa]=1;const tok=S.aid;
+ run(fa,{depth:Math.min(12,S.D||12),opts:OFF,lowPriority:true}).then(r=>{
+  if(tok!==S.aid){delete XREQ[fa];return}
+  const pv=r&&!r.error&&r.lines&&r.lines[0]&&r.lines[0].pv;
+  if(pv&&pv.length){XPV[fa]=pv;capCache(XPV,200);try{if(S.mode==='retry'&&S.retry)renderRetryBox();renderMobileReview()}catch(e){}}
+ }).catch(()=>{});
+}
+function xReplySentence(rip,ply){
+ if(!rip||!rip.san)return '';
+ let s=`Przeciwnik może zagrać ${moveLabel(ply,rip.san)}`;const v=rip.vm;
+ if(v){
+  if(v.captured)s+=` — zabiera ${NM[v.captured]} z pola ${v.to}`;
+  if(v.san.includes('#'))s+=' i daje mata';else if(v.san.includes('+'))s+=' z szachem';
+  if(v.captured&&VAL[v.captured]>=3)s+=' (zdobywa materiał)';
+ }
+ return s+'.';
+}
+function xFallback(fb,m){
+ let t=[];try{t=info(fb,m).t||[]}catch(e){}
+ const all=t.length?t.join('; '):'spokojny ruch pozycyjny — poprawia ustawienie figur';
+ return{facts:[],sections:{},titles:{},short:capFirst(t.length?t[0]:all),fullText:capFirst(all),reply:null,full:false};
+}
+function xBuild(i,m,c,fb,fa,lazy){
+ const a=S.ana[i],b=S.ana[i+1];
+ if(!(c.c==='inaccuracy'||c.c==='mistake'||c.c==='blunder')||!a||!b||a.error||b.error)return null;
+ const bl=a.lines&&a.lines[0],rl=b.lines&&b.lines[0],bestPv=(bl&&bl.pv)||[],pv0=(rl&&rl.pv)||[];
+ const over=new Chess(fa).game_over();
+ if(lazy&&pv0.length<3&&!over)xNeedPv(fa);
+ const refPv=XPV[fa]&&XPV[fa].length>pv0.length?XPV[fa]:pv0;
+ if(!bestPv.length||(!refPv.length&&!over))return null;
+ const side=m.color,sgn=side==='w'?1:-1,opp=side==='w'?'b':'w';
+ const ii=info(fb,m),to=ii.to||m.to;
+ let bestSan=bestPv[0];try{bestSan=san(fb,bestPv[0])}catch(e){}
+ const rep=replyInfo({afterFen:fa,afterAna:{lines:[{pv:refPv}]}});
+ let ri=null;if(rep.vm){try{ri=info(fa,rep.vm)}catch(e){}}
+ const bi=infoFromUci(fb,bestPv[0]);
+ const F=[],push=(k,pri,txt)=>F.push({k,pri,txt:capFirst(txt)});
+ const cpA=a.cp,cpB=b.cp,oppMates=Math.abs(cpB)>=9000&&(cpB>0)!==(side==='w');
+ /* ranking: mat > materiał > figura wisząca > tempo > król > struktura */
+ if(oppMates)push('mate',100,`przeciwnik ma wymuszony mat w ${xMateN(cpB)}${rep.san?` (zaczyna od ${plSan(rep.san)})`:''}`);
+ else if(c.missed&&Math.abs(cpA)>=9000)push('mate',100,`przeoczony wymuszony mat w ${xMateN(cpA)} (${plSan(bestSan)})`);
+ try{
+  const pr=xPlay(fa,refPv,7),cr=xCut(pr),pb=xPlay(fb,bestPv,8),cb=Math.min(pb.bal.length,cr+1);
+  const bal0=xBal(new Chess(fb)),endR=cr?pr.bal[cr-1]:xBal(new Chess(fa)),endB=cb?pb.bal[cb-1]:bal0;
+  const loss=sgn*(endB-bal0)-sgn*(endR-bal0);
+  if(loss>=1){
+   const taken=pr.caps.slice(0,cr).filter(x=>x&&x.by===opp).map(x=>NM[x.p]);
+   push('material',80,taken.length&&rep.san?`po ${plSan(rep.san)} przeciwnik zabiera ${[...new Set(taken)].join(', ')} (ok. −${loss} pkt materiału)`:`zamiast ${plSan(bestSan)} (zysk ok. ${loss} pkt materiału) ten ruch go nie zdobywa`);
+  }
+ }catch(e){}
+ try{
+  const hb=hangingSquares(fb),ha=hangingSquares(fa),Ab=bmap(new Chess(fb)),Ba=bmap(new Chess(fa)),cxb=reachCtx(fb),hung=[];
+  for(const sq of ha){
+   const p=Ba[sq];if(!p||p.color!==side||p.type==='k')continue;
+   if(hb.has(sq)&&sq!==to)continue;
+   const see=-seeCapture(fa,sq,0);if(see>=0)continue;
+   hung.push({sq,p,see});
+  }
+  hung.sort((x,y)=>x.see-y.see);
+  for(const h of hung.slice(0,2)){
+   const left=Ab[m.from]&&m.from!==h.sq&&reach(Ab,m.from,cxb).includes(h.sq);
+   push('hang',60,h.sq===to?`${NM[h.p.type]} na ${h.sq} przegrywa wymianę (atak przeważa nad obroną)`:left?`${NM[Ab[m.from].type]} opuszcza obronę — ${NM[h.p.type]} na ${h.sq} zostaje bez dostatecznej obrony`:`${NM[h.p.type]} na ${h.sq} zostaje bez dostatecznej obrony`);
+  }
+  if(m.piece==='p'&&m.flags.indexOf('b')>=0){
+   const ge=new Chess(fa),ep=ge.moves({verbose:true}).find(x=>x.flags.indexOf('e')>=0);
+   if(ep){ge.move(ep);if(!ge.moves({verbose:true}).some(x=>x.to===ep.to&&x.captured))push('hang',58,`pion na ${to} można zbić w przelocie (${plSan(ep.san)}) bez odbicia`)}
+  }
+ }catch(e){}
+ if(bi&&bi.t){
+  const mine=ii.t||[],miss=bi.t.filter(t=>/^(bije|szach|wiązanie|widełki|szpila|atakuje|odsłania)/.test(t)&&!mine.includes(t));
+  if(miss.length)push('missed',55,`przegapiona okazja: ${plSan(bestSan)} — ${miss[0]}`);
+ }
+ if(ri&&ri.t&&rep.vm&&!rep.vm.captured){const t=ri.t.find(x=>/^(szach|atakuje|widełki|wiązanie|szpila)/.test(x));if(t)push('tempo',40,`przeciwnik zyskuje tempo: ${plSan(rep.san)} — ${t}`)}
+ try{
+  const shield=(fen,col)=>{const M=bmap(new Chess(fen)),ks=Object.keys(M).find(s=>M[s].type==='k'&&M[s].color===col);if(!ks)return null;const kf=ks.charCodeAt(0)-97,kr=+ks[1]-1,d=col==='w'?1:-1;if(Math.abs(kr-(col==='w'?0:7))>1)return null;let n=0;for(let f=kf-1;f<=kf+1;f++)for(let s=1;s<=2;s++){const x=f,y=kr+d*s;if(x<0||x>7||y<0||y>7)continue;const q=M[sqn(x,y)];if(q&&q.type==='p'&&q.color===col)n++}return n};
+  const sb=shield(fb,side),sa=shield(fa,side);
+  if(m.piece==='p'&&sb!=null&&sa!=null&&sa<sb)push('king',30,'osłabia osłonę własnego króla (pion opuszcza jego tarczę)');
+  if(m.piece==='p'){
+   const pf=(fen,col)=>{const M=bmap(new Chess(fen)),f=Array(8).fill(0);Object.keys(M).forEach(s=>{if(M[s].type==='p'&&M[s].color===col)f[s.charCodeAt(0)-97]++});return f};
+   const p0=pf(fb,side),p1=pf(fa,side),iso=(p,f)=>p[f]>0&&!(p[f-1]>0)&&!(p[f+1]>0);
+   for(let f=0;f<8;f++){
+    if(p1[f]>=2&&p0[f]<2){push('struct',20,`podwojone piony na kolumnie ${'abcdefgh'[f]}`);break}
+    if(iso(p1,f)&&!iso(p0,f)){push('struct',20,`izolowany pion na kolumnie ${'abcdefgh'[f]}`);break}
+   }
+  }
+ }catch(e){}
+ if(ii.t&&/^ucieka/.test(ii.t[0]||'')&&!oppMates)push('escape',45,`to tylko ucieczka (${ii.t[0]}), a silnik woli ${plSan(bestSan)}`);
+ const mob=(ii.t||[]).find(x=>/traci \d+ pól ruchu/.test(x));if(mob)push('mob',10,mob);
+ F.sort((x,y)=>y.pri-x.pri);
+ const opp1=[],lose=F.map(f=>f.txt),watch=[],why=[];
+ if(rep.san){opp1.push(xReplySentence(rep,i+1));if(ri&&ri.t&&ri.t.length&&!(rep.vm&&rep.vm.captured))opp1.push(capFirst(ri.t[0])+'.')}
+ else if(over)opp1.push('Po tym ruchu partia jest zakończona.');
+ if(!lose.length)lose.push('Strata wynika z pogorszenia pozycji (aktywność figur, struktura, bezpieczeństwo króla).');
+ if(rep.vm&&rep.vm.san.includes('+')&&!rep.vm.san.includes('#'))watch.push('Przeciwnik odpowiada szachem — sprawdź, czy król ma bezpieczne pole.');
+ try{
+  if(rep.vm){const gr=new Chess(fa);gr.move(rep.vm.san);
+   threatSummary(gr.fen()).items.slice(0,2).forEach(it=>watch.push(`${capFirst(NM[it.piece])} z ${it.from} atakuje ${NM[it.target]} na ${it.to}${it.undef?' (niebroniony)':''}.`));}
+ }catch(e){}
+ if(oppMates)watch.push(`Grozi mat w ${xMateN(cpB)} — szukaj obrony przed matem.`);
+ if(!watch.length)watch.push('Brak bezpośrednich zagrożeń po odpowiedzi przeciwnika — uważaj na tempo i aktywność jego figur.');
+ if(bi&&bi.t&&bi.t.length)why.push(`Najlepszy ruch ${plSan(bestSan)}: ${bi.t.slice(0,2).join('; ')}.`);
+ why.push(`Ocena zmienia się z ${evalShort(cpA)} na ${evalShort(cpB)}${c.loss!=null?` (−${Math.max(1,Math.round(c.loss))}% szans)`:''}.`);
+ const sections={opp:opp1,lose:lose.map(x=>/[.!]$/.test(x)?x:x+'.'),watch,why};
+ const titles={opp:'Co może zrobić przeciwnik',lose:'Co tracisz',watch:'Na co uważać',why:`Dlaczego gorsze od ${plSan(bestSan)}`};
+ return{facts:F,sections,titles,short:F.length?F[0].txt:capFirst(ii.t&&ii.t.length?ii.t[0]:'pogorszenie pozycji bez bezpośredniego zagrożenia'),reply:rep,full:true,cacheable:!(refPv.length<3&&!over&&!XPV[fa])};
+}
+function explainMove(i,opt){
+ const m=S.moves[i],c=S.cls[i],fb=S.fens[i],fa=S.fens[i+1];
+ if(!m||!c||!fb||!fa)return null;
+ const key=fb+'|'+m.from+m.to+(m.promotion||'')+'|'+ANALYSIS_VER;
+ if(Object.prototype.hasOwnProperty.call(EXC,key))return EXC[key];
+ let out=null;try{out=xBuild(i,m,c,fb,fa,!!(opt&&opt.lazy))}catch(e){out=null}
+ if(!out)return xFallback(fb,m);
+ if(out.cacheable)cacheSet(EXC,key,out);
+ return out;
+}
+/* Pełny opis (💡 / retry); hideWhy ukrywa „Dlaczego gorsze od X”, gdy rozwiązanie ma pozostać ukryte */
+function explainSectionsHtml(ex,{hideWhy=false,skip=[]}={}){
+ if(!ex||!ex.full)return '';
+ return ['opp','lose','watch','why'].filter(k=>!(k==='why'&&hideWhy)&&!skip.includes(k)&&ex.sections[k]&&ex.sections[k].length)
+  .map(k=>`<p><b>${esc(ex.titles[k])}:</b> ${ex.sections[k].map(esc).join(' ')}</p>`).join('');
+}
+/* Po classify(): wstępne policzenie złych ruchów w czasie bezczynności (bez run()) */
+function explainWarm(){
+ const tok=S.aid,cls=S.cls,ids=[];
+ cls.forEach((c,i)=>{if(c&&(c.c==='inaccuracy'||c.c==='mistake'||c.c==='blunder'))ids.push(i)});
+ if(!ids.length)return;
+ const ric=typeof requestIdleCallback==='function'?f=>requestIdleCallback(f):f=>setTimeout(()=>f(null),80);
+ let k=0;
+ const step=dl=>{
+  if(tok!==S.aid||cls!==S.cls)return;
+  while(k<ids.length){try{explainMove(ids[k])}catch(e){}k++;if(!dl||!dl.timeRemaining||dl.timeRemaining()<3)break}
+  if(k<ids.length)ric(step);
+ };
+ ric(step);
 }
 
 /* =====================================================================
@@ -4058,8 +4227,8 @@ function replyInfo(last){
 }
 function retryExplain(i,reveal){
  const m=S.moves[i],c=S.cls[i],a=S.ana[i],b=S.ana[i+1];if(!m||!c)return '';
- const ii=info(S.fens[i],m),label=moveLabel(i,m.san),cl=CL[c.c];
- const first=ii.t&&ii.t.length?ii.t[0]:'pogorszenie pozycji bez bezpośredniego zagrożenia';
+ const ii=info(S.fens[i],m),label=moveLabel(i,m.san),cl=CL[c.c],ex=explainMove(i,{lazy:true});
+ const first=ex&&ex.full?ex.short:(ii.t&&ii.t.length?capFirst(ii.t[0]):'pogorszenie pozycji bez bezpośredniego zagrożenia');
  /* Krótkie podsumowanie (1–2 linijki) */
  let h=`<div class="rx-sum"><div class="rx-sum-top"><span class="rx-move">${esc(label)}</span> <span class="tag" style="background:${cl[2]};color:${tagColor(c.c)}">${cl[0]} ${cl[1]}</span> <span class="rx-eval">Ocena: <b>${evalShort(a&&a.cp)}</b> → <b>${evalShort(b&&b.cp)}</b></span></div><div class="rx-first">Skutek: ${esc(first)}${c.loss!=null?` <span class="mu">(−${Math.max(1,Math.round(c.loss))}% szans${c.missed?' · przeoczenie mata':''})</span>`:''}</div></div>`;
  let det='';
@@ -4068,18 +4237,14 @@ function retryExplain(i,reveal){
  const why=[];
  if(c.missed)why.push(c.stillClear?'Przed Twoim ruchem silnik widział wymuszony mat, a po nim przewaga pozostaje wyraźna (co najmniej +2.00), ale mat nie jest już wymuszony — dlatego to niedokładność, a nie podstawka.':'Przed Twoim ruchem silnik widział wymuszony mat, a po nim przewaga została zaprzepaszczona.');
  else if(c.loss>=20)why.push(`Ruch oddaje przeciwnikowi ok. ${Math.round(c.loss)}% szans na wygraną — to praktycznie oddanie partii.`);
- if(ii.t.length)why.push('Po Twoim ruchu: <b>'+esc(ii.t.join('; '))+'</b>.');
+ if(ex&&ex.full){}
+ else if(ii.t.length)why.push('Po Twoim ruchu: <b>'+esc(ii.t.join('; '))+'</b>.');
  else why.push('Ruch nie stwarza bezpośredniego zagrożenia — strata wynika z pogorszenia pozycji (aktywność figur, struktura pionów, bezpieczeństwo króla).');
- det+='<ul>'+why.map(x=>`<li>${x}</li>`).join('')+'</ul>';
- const rip=replyInfo({afterFen:S.fens[i+1],afterAna:b});
+ if(why.length)det+='<ul>'+why.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+ const rip=ex&&ex.reply&&ex.reply.san?ex.reply:replyInfo({afterFen:S.fens[i+1],afterAna:b});
+ if(ex&&ex.full)det+=explainSectionsHtml(ex,{hideWhy:!reveal,skip:['opp']});
  if(rip.san){
-  let s=`Przeciwnik mógł odpowiedzieć <b>${esc(moveLabel(i+1,rip.san))}</b>`;
-  if(rip.vm){
-   if(rip.vm.captured)s+=` — zabiera ${NM[rip.vm.captured]} z pola ${rip.vm.to}`;
-   if(rip.vm.san.includes('#'))s+=' i daje mata';else if(rip.vm.san.includes('+'))s+=' z szachem';
-   if(rip.vm.captured&&VAL[rip.vm.captured]>=3)s+=' (zdobywa materiał)';
-  }
-  det+=`<p>${s}.</p>`;
+  det+=`<p>${esc(xReplySentence(rip,i+1))}</p>`;
   if(rip.arr.length>1)det+=`<p class="mu">Silnik widzi kontynuację: ${renderInteractiveMoves(lineText(rip.arr.slice(0,6),S.fens[i+1],6),S.fens[i+1])}.</p>`;
  }else{
   const ga=new Chess(S.fens[i+1]);
@@ -5919,7 +6084,7 @@ function studyExpectedExplain(o,exp){
  if(!why&&exp.idea)why=exp.idea;
  const full=sanTxt?plSan(sanTxt):'';
  let h=`<div class="coach-explain"><span class="coach-mv">${esc(full)}</span> — ${castle?'roszada':(NM[(pc&&pc.type)||'p']+' z '+esc(exp.from)+' na '+esc(exp.to))}.`;
- if(why)h+=`<br>${esc(why)}`;
+ if(why)h+=`<br>${esc(capFirst(why))}`;
  if(exp.idea&&exp.comment)h+=`<br><span class="mu small">${esc(exp.idea)}</span>`;
  h+='</div>';
  return h;
@@ -6994,11 +7159,11 @@ function mobileReviewOverlayHtml(){
  const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
  if(!(mv&&c))return '<div class="m-ov-h"><b>Szczegóły ruchu</b></div><p>Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</p>';
  const k=CL[c.c]||CL.good||['','','#888'];
- let why='';try{const ii=info(S.fens[i],mv);why=ii.t&&ii.t.length?ii.t.join('; '):''}catch(e){}
- if(!why)why='spokojny ruch pozycyjny — poprawia ustawienie figur';
+ let why='',more='';try{const ex=explainMove(i,{lazy:true});why=ex?ex.short:'';more=ex&&ex.full?explainSectionsHtml(ex):(ex&&ex.fullText?`<p>${esc(ex.fullText)}.</p>`:'')}catch(e){}
+ if(!why)why='Spokojny ruch pozycyjny — poprawia ustawienie figur';
  const fg=c.c==='blunder'||c.c==='brilliant'||c.c==='only'?'#fff':'#14171a';
  let h=`<div class="m-ov-h"><b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${fg}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(anaCp(S.ana[S.ply])))}</span></div>`;
- h+=`<div class="m-rv-why">${esc(why)}</div>`;
+ h+=`<div class="m-rv-why">${esc(why)}</div>`+more;
  if(c.best&&c.u!==c.best)h+=`<div class="m-ov-better"><b>Lepszy ruch:</b> ${esc(plSan(san(S.fens[i],c.best)))}</div>`;
  return h;
 }
@@ -7448,9 +7613,9 @@ function renderMobileReview(){
  const i=S.ply-1,mv=i>=0?S.moves[i]:null,c=mv&&S.cls[i];
  let expl='';
  if(mv&&c){
-  const k=CL[c.c];let why='';try{const ii=info(S.fens[i],mv);why=ii.t&&ii.t.length?ii.t.join('; '):''}catch(e){}
-  if(!why)why='spokojny ruch pozycyjny — poprawia ustawienie figur';
-  expl=`<b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a'}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(anaCp(S.ana[S.ply])))}</span><br><span class="m-rv-why">${esc(why)}</span>`;
+  const k=CL[c.c];let why='';try{const ex=explainMove(i,{lazy:true});why=ex?ex.short:''}catch(e){}
+  if(!why)why='Spokojny ruch pozycyjny — poprawia ustawienie figur';
+  expl=`<b>${esc(moveLabel(i,mv.san))}</b> <span class="m-rv-tag" style="background:${k[2]};color:${(c.c==='blunder'||c.c==='brilliant'||c.c==='only')?'#fff':'#14171a'}">${esc(k[0])} ${esc(k[1])}</span> <span class="mu">${esc(evalShort(anaCp(S.ana[S.ply])))}</span><span class="m-rv-why">${esc(why)}</span>`;
  }else expl='<span class="mu">Początek partii — naciśnij ▶, aby przejść do pierwszej oceny ruchu.</span>';
  const expEl=$('#mRvExpl');if(expEl&&expEl._h!==expl){expEl._h=expl;expEl.innerHTML=expl}
 }

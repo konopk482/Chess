@@ -128,7 +128,7 @@
   - Pominąć przy `fromDrag`, skoku >1 półruchu, przerwaniu kolejnym ruchem oraz `prefers-reduced-motion`.
   - Respektować cache `SC[sq]` oraz animacje wariantów powtórek (`r.anim`/`r.badAnim`) — zero duchów i podwójnych figur.
 
-### [ ] PR-10 — F-5 (A+B): moduł faktów i głębsze opisy ruchów („Lampka” 💡)
+### [x] PR-10 — F-5 (A+B): moduł faktów i głębsze opisy ruchów („Lampka” 💡)
 - **Zrzut:** `plan-screenshots/phone-review-360x640.png` (dowód: sam `info().t`).
 - **Przyczyny:**
   - `mobileReviewOverlayHtml` (`app.js:6554–6565`) i `renderMobileReview` (`app.js:6997–7002`) pokazują wyłącznie `info(fen,mv).t` i SAN najlepszego ruchu.
